@@ -64,6 +64,7 @@ Start with the overall rollup and recurse down =================================
 >                                              where evalEach gd = gd ^. gOccur
 >       CM.mapM_ printLeader leaders
 >       where
+>         printLeader    :: GenData → IO ()
 >         printLeader gd                   =
 >           let
 >             gen        :: GenEnum        = gd ^. gGen
@@ -122,15 +123,17 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         ix                               = fromEnum gen
 >         spec                             = specVector VB.! ix
 >
->         noData, noDefault, noStats
+>         noData, noDefault, noClip, noStats
 >                        :: Bool
 >         noData                           = isEmptyGenData genData
 >         noDefault                        = isNothing (spec ^. gDefault)
 >         noClip                           = isNothing (spec ^. gClip)
 >         noStats                          = (spec ^. gUnit) == NoUnit
+>
 >         safeDefault    :: Int            = fromMaybe 0 (spec ^. gDefault)
 >         safeClip       :: (Int, Int)     = fromMaybe (0, 0) (spec ^. gClip)
 >
+>         strUnit        :: String
 >         mcv            :: Maybe (Double → Double)
 >         (strUnit, mcv)                   = unitAction (spec ^. gUnit)
 >
@@ -138,6 +141,8 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         n              :: Int            = (gensum ^. gsZoneCount) - (genData ^. gOccur) 
 >         defaults       :: IntMap Int     = IntMap.fromList [(safeDefault, n)]
 >
+>         pMean, pStdDev, sMean, sStdDev, uMean, uStdDev, vMean, vStdDev
+>                        :: Double
 >         (pMean, pStdDev)                 = dispersion (IntMap.unionWith (+) m defaults) Nothing
 >         (sMean, sStdDev)                 = dispersion m                                 Nothing
 >         (uMean, uStdDev)                 = dispersion (IntMap.unionWith (+) m defaults) mcv

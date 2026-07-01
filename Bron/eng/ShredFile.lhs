@@ -164,19 +164,17 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 >           | isNothing staticClip_        = val_
 >           | otherwise                    = clip staticClip val_
 >
->         
->         wild_                            = genData ^. gWildValues
->         wild                             = maybe wild_ (`IntSet.insert` wild_) (valMaybe >>= isWild)
->                                              where isWild v = if v /= val
->                                                                 then Just v
->                                                                 else Nothing
->
->         genData'                         = (  (gOccur +~ 1)
->                                             . (gHisto .~ IntMap.insertWith (+) val 1 (genData ^. gHisto))
->                                             . (gWildValues .~ wild)) genData
+>         isWild                           = maybe False (/= val) valMaybe
+>         genData'                         = (  (gOccur      +~ 1)
+>                                             . (gHisto      %~ tickUp val)
+>                                             . (gWildValues %~ if isWild then tickUp val_ else id)) genData
+>           where
+>             tickUp     :: Int → IntMap Int → IntMap Int
+>             tickUp tickVal               = IntMap.insertWith (+) tickVal 1
+> 
 >
 >     shredGen           :: VB.Vector GenData → F.Generator → VB.Vector GenData   
->     -- 0..4
+>         -- 0..4
 >     shredGen is (F.StartAddressOffset val)
 >                                          = upd is StartAddressOffset (Just val)
 >     shredGen is (F.EndAddressOffset val)

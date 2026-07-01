@@ -15,8 +15,6 @@ April 16, 2023
 > import Data.Int ( Int8, Int16 )
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
-> import Data.IntSet ( IntSet )
-> import qualified Data.IntSet             as IntSet
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Set (Set)
@@ -55,11 +53,11 @@ The per-file diagnostic data (GenSum) includes:
 >     _gGen              :: GenEnum
 >   , _gOccur            :: Int
 >   , _gHisto            :: IntMap Int
->   , _gWildValues       :: IntSet}
+>   , _gWildValues       :: IntMap Int}
 >   deriving (Eq, Show)
 > makeLenses ''GenData
 > initGenData            :: GenEnum → GenData
-> initGenData gen                          = GenData gen 0 IntMap.empty IntSet.empty
+> initGenData gen                          = GenData gen 0 IntMap.empty IntMap.empty
 > isEmptyGenData gd                        = (gd ^. gOccur) == 0
 > getAccum gd                              = maybe 0 fst (IntMap.lookupMin (gd ^. gHisto))
 > addGenDatas gd1 gd2                      =
@@ -67,7 +65,7 @@ The per-file diagnostic data (GenSum) includes:
 >     (gd1 ^. gGen)
 >     ((gd1 ^. gOccur) + (gd2 ^. gOccur))
 >     (IntMap.unionWith (+) (gd1 ^. gHisto) (gd2 ^. gHisto))
->     ((gd1 ^. gWildValues) `IntSet.union` (gd2 ^. gWildValues))
+>     (IntMap.unionWith (+) (gd1 ^. gWildValues) (gd2 ^. gWildValues))
 >     
 > type BagIndex                            = Int
 > type GenSlate                            = VB.Vector GenData
@@ -127,7 +125,7 @@ The per-file diagnostic data (GenSum) includes:
 > makeGenSum             :: GenSumLevel → String → VB.Vector GenData → VB.Vector GenSum
 >                           → Int → Map EConfig Int → Map EConfig Int → GenSum
 > makeGenSum                               = GenSum
-> addGenSums         :: GenSum → GenSum → GenSum
+> addGenSums             :: GenSum → GenSum → GenSum
 > addGenSums (GenSum level tagAdd slate1 _ nz1 mod1 vol1) (GenSum _ _ slate2 _ nz2 mod2 vol2)
 >                                          =
 >   GenSum
@@ -336,11 +334,11 @@ Generator Shredding ============================================================
 >       , 0, 0                                  -- ModLfoToFc, ModEnvToFc
 >       , 0                                     -- EndAddressCoarseOffset
 >       , 0                                     -- ModLfoToVol
->       , 0                                     -- Unused1
+>       , -1                                    -- Unused1
 >       , 0, 0, 0                               -- Chorus, Reverb, Pan
->       , 0, 0, 0                               -- Unused2, Unused3, Unused4
+>       , -1, -1, -1                            -- Unused2, Unused3, Unused4
 >       , -12_000, 0                            -- DelayModLfo, FreqModLfo
->       , -12_000, 0
+>       , -12_000, 0                            -- DelayVibLfo, FreqVibLfo
 >       , -12_000, -12_000, -12_000             -- DelayModEnv, AttackModEnv, HoldModEnv
 >       , -12_000, 0, -12_000                   -- DecayModEnv, SustainModEnv, ReleaseModEnv
 >       , 0, 0                                  -- KeyToModEnvHold, KeyToModEnvDecay
@@ -352,13 +350,13 @@ Generator Shredding ============================================================
 >       , 0                                     -- LoopStartAddressCoarseOffset
 >       , -1, -1                                -- Key, Vel
 >       , 0                                     -- InitAtten
->       , 0, 0                                  -- Reserved2, LoopEndAddressCoarseOffset
+>       , -1, 0                                 -- Reserved2, LoopEndAddressCoarseOffset
 >       , 0, 0                                  -- CoarseTune, FineTune
->       , 0, 0, 0                               -- SampleModes
+>       , -1, -1, -1                            -- SampleModes
 >       , 100                                   -- ScaleTuning
->       , 0                                     -- ExclusiveClass
+>       , -1                                    -- ExclusiveClass
 >       , -1                                    -- RootKey
->       , 0, 0]                                 -- Unused5, ReservedGen
+>       , -1, -1]                               -- Unused5, ReservedGen
 >
 > allUnits               :: VB.Vector Unit
 > allUnits                                 = VB.update clear changes
