@@ -58,7 +58,7 @@ The per-file diagnostic data (GenSum) includes:
 > makeLenses ''GenData
 > initGenData            :: GenEnum → GenData
 > initGenData gen                          = GenData gen 0 IntMap.empty IntMap.empty
-> isEmptyGenData gd                        = (gd ^. gOccur) == 0
+> isEmpty gd                               = (gd ^. gOccur) == 0
 > getAccum gd                              = maybe 0 fst (IntMap.lookupMin (gd ^. gHisto))
 > addGenDatas gd1 gd2                      =
 >   GenData

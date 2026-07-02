@@ -59,7 +59,7 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 >                                              where (modEC, volEC) = VB.foldl' examineIf (initEC, initEC) slate
 >
 >             examineIf  :: (EConfig, EConfig) → GenData → (EConfig, EConfig)
->             examineIf acc genData        = if isEmptyGenData genData
+>             examineIf acc genData        = if isEmpty genData
 >                                               then acc
 >                                               else examine acc (genData ^. gGen, getAccum genData)
 >           in
@@ -87,16 +87,18 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 >           let
 >             firstZone  :: GenSlate       = head slates_
 >             others     :: [GenSlate]     = tail slates_
->             globalZone :: Bool           = isEmptyGenData $ firstZone VB.! fromEnum SampleIndex
->             applyGlobalZone gz oz
->               | not (isEmptyGenData gz) && isEmptyGenData oz
+>             globalZone :: Bool           = isEmpty $ firstZone VB.! fromEnum SampleIndex
+> 
+>             apply      :: GenData → GenData → GenData
+>             apply gz oz
+>               | (not . isEmpty) gz && isEmpty oz
 >                                          = gz
 >               | otherwise                = oz
 >           in
 >             if globalZone
 >               then if null others
 >                       then error "shredInst: file corrupt"
->                       else map (VB.zipWith applyGlobalZone firstZone) others
+>                       else map (VB.zipWith apply firstZone) others
 >               else slates_        
 >
 >     loadInst kinst                       = sffile.zFileArrays.ssInsts ! fromIntegral kinst
@@ -172,7 +174,6 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 >             tickUp     :: Int → IntMap Int → IntMap Int
 >             tickUp tickVal               = IntMap.insertWith (+) tickVal 1
 > 
->
 >     shredGen           :: VB.Vector GenData → F.Generator → VB.Vector GenData   
 >         -- 0..4
 >     shredGen is (F.StartAddressOffset val)

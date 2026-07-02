@@ -59,7 +59,7 @@ Start with the overall rollup and recurse down =================================
 >       putStrLn $ unwords [show (gensum ^. gsLevel), gensum ^. gsTag]
 >     outputLeaders                        = do
 >       putStrLn $ unwords ["\nGenerators by popularity:", show (gensum ^. gsZoneCount), "zones"]
->       let genDatas                       = VB.toList $ VB.filter (not . isEmptyGenData) (gensum ^. gsGenSlate)
+>       let genDatas                       = VB.toList $ VB.filter (not . isEmpty) (gensum ^. gsGenSlate)
 >       let leaders                        = sortOn (Down . evalEach) genDatas
 >                                              where evalEach gd = gd ^. gOccur
 >       CM.mapM_ printLeader leaders
@@ -91,7 +91,7 @@ Start with the overall rollup and recurse down =================================
 >     outputSlate                          = do
 >       CM.unless skipRaw
 >         (do
->            let genDatas                  = VB.filter (not . isEmptyGenData) (gensum ^. gsGenSlate)
+>            let genDatas                  = VB.filter (not . isEmpty) (gensum ^. gsGenSlate)
 >            CM.mapM_ print genDatas)
 
 Conditionally propagate showGenSum to subservients ====================================================================
@@ -123,12 +123,12 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         ix                               = fromEnum gen
 >         spec                             = specVector VB.! ix
 >
->         noData, noDefault, noClip, noStats
+>         noData, noDefault, noClip, noUnits
 >                        :: Bool
->         noData                           = isEmptyGenData genData
+>         noData                           = isEmpty genData
 >         noDefault                        = isNothing (spec ^. gDefault)
 >         noClip                           = isNothing (spec ^. gClip)
->         noStats                          = (spec ^. gUnit) == NoUnit
+>         noUnits                          = (spec ^. gUnit) == NoUnit
 >
 >         safeDefault    :: Int            = fromMaybe 0 (spec ^. gDefault)
 >         safeClip       :: (Int, Int)     = fromMaybe (0, 0) (spec ^. gClip)
@@ -160,9 +160,9 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >                                              strUnit
 >                                              (BF.bimap (converti mcv) (converti mcv) safeClip)
 >                                              (converti mcv safeDefault)
->             tResult    :: Text           = if noDefault || noClip
->                                              then Text.empty
->                                              else largeIndent `Text.append` Text.show genResult
+>             tResult    :: [Text]         = [Text.pack (replicate 37 ' ')
+>                                             `Text.append`
+>                                              Text.show genResult | not (noDefault || noClip)]
 >             t1, t2, u1, u2, tt, uu
 >                        :: [Text]
 >             t1                           = [showDispersion noDefault    False True  (pMean, pStdDev)]
@@ -172,13 +172,10 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >
 >             tt                           = t1 ++ t2
 >             uu                           = if isNothing mcv then [] else u1 ++ u2
->
 >           in
->             if noStats
->               then    [tHead, tOccur]
->               else    [tHead, tOccur] ++ tt ++ [tResult] ++ uu
->
->         largeIndent                      = Text.pack (replicate 37 ' ')
+>             if noUnits
+>               then [tHead, tOccur]
+>               else [tHead, tOccur] ++ tt ++ tResult ++ uu
 >
 > showDispersion         :: Bool → Bool → Bool → (Double, Double) → Text
 > showDispersion noDispersion isUnit isPop (mean, stdDev)
@@ -194,12 +191,11 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         showMean                         = Text.justifyRight 24 ' ' (Text.show mean)
 >         showStdDev                       = Text.justifyLeft  24 ' ' (Text.show stdDev)
 >
->     makeLabel                            = smallIndent
+>     makeLabel                            = Text.pack (replicate 5 ' ')
 >                                              `Text.append`
 >                                              (if isPop then Text.pack "pop." else Text.pack "sample.")
 >                                              `Text.append`
 >                                              (if isUnit then Text.pack "unit" else Text.pack "raw")
->     smallIndent                          = Text.pack (replicate 5 ' ')
 >
 > dispersion             :: IntMap Int → Maybe (Double → Double) → (Double, Double)
 > dispersion m mcv
