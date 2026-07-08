@@ -64,11 +64,11 @@ _Overall_                =
 >     endT                                 = fromRational (endEv.eTime + endEv.eDur)
 >     changeRate                           = (endV - startV) / (endT - startT)
 > velocity               :: Double → Overall → Double
-> velocity tIn over                        =
+> velocity tIn overall                     =
 >   profess
->     (tIn > (over.oStartT - epsilon))
->     (unwords ["velocity: input tIn out of range", show (tIn, over)])
->     (clip (0, 128) (over.oStartV + (tIn - over.oStartT) * over.oChangeRate))
+>     (tIn > (overall.oStartT - epsilon))
+>     (unwords ["velocity: input tIn out of range", show (tIn, overall)])
+>     (clip (0, 128) (overall.oStartV + (tIn - overall.oStartT) * overall.oChangeRate))
 > twoVelos               :: Double → Double → Overall → Either Velocity (VB.Vector Double)
 > twoVelos onset delta over                = branchVelos $ VB.fromList
 >                                            [ velocity onset               over
@@ -132,7 +132,7 @@ _Overall_                =
 >     startLoudness                        = getMarkingLoudness $ enriched VB.! 0
 >     music                                = foldl' enFix (rest 0) enriched
 
-Insert note attributes to define the later input to runtime synthesizer ===============================================
+Insert note attributes to code later input to runtime synthesizer =====================================================
 
 >     enFix              :: Music1 → MekNote → Music1 
 >     enFix music mek                      = music :+: case mek.mPrimitive of
@@ -321,9 +321,7 @@ Model the topology of given MekNote sequence, using SelfIndex to identify nodes 
 >         _                                → VB.empty
 >     nodes                                = VB.foldl' append VB.empty meks
 >                                              where append sis mek = sis VB.++ getSelfIndex mek
->
 >     nodeMates                            = VB.zip nodes (VB.tail nodes)
->
 >     nodeGroups                           = VB.groupBy inflected nodes
 >       where
 >         inflected _ si                   =

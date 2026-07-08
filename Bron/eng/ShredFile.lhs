@@ -30,6 +30,8 @@ From one SoundFont file we produce one GenSum, to collect interesting data about
 Later on, a rollup GenSum will be produced - i. e.,per-file GenSums added together. Similarly, GenSums 
 for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled up to File GenSums.
 
+The type GenSlate is Vector with the 61 GenDatas, one for each Generator. 
+
 > shredFile              :: SF2 → GenSum
 > shredFile sffile                         = rollupGenSums GSFileLevel ("f " ++ sffile.zFilename) vInstGenSum
 >   where
@@ -88,12 +90,8 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 >             firstZone  :: GenSlate       = head slates_
 >             others     :: [GenSlate]     = tail slates_
 >             globalZone :: Bool           = isEmpty $ firstZone VB.! fromEnum SampleIndex
-> 
->             apply      :: GenData → GenData → GenData
->             apply gz oz
->               | (not . isEmpty) gz && isEmpty oz
->                                          = gz
->               | otherwise                = oz
+>             apply gz oz                  =
+>               if (not . isEmpty) gz && isEmpty oz then gz else oz
 >           in
 >             if globalZone
 >               then if null others

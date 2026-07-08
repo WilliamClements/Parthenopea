@@ -54,7 +54,7 @@ smashup to reflect the new zonage.
 
 (3) two resources in jeopardy - zone owners and instrument smashups - see clean and shrink tasks
 
-(4) supporting cross instrument pairing byadds complexity
+(4) supporting cross instrument pairing adds complexity
 
 (5) How does _crossInstrumentPairing_ interact with _doAbsorption_?
 a...If both True, a valid cross instrument pairing can still work even if absorption didn't fix it
@@ -1075,8 +1075,7 @@ To build the map
 >         groups                           = filter noSingletons (groupBy closeEnough instNames)
 >                                              where noSingletons x = 1 < length x
 >         instNames                        = IntMap.foldl' extract [] (fWork ^. fwZRecs)
->           where
->             extract ns zrec              = (zrec.zswChanges.cnName, zrec.zswInst) : ns
+>                                              where extract ns zrec = (zrec.zswChanges.cnName, zrec.zswInst) : ns
 >         rewire ns                        =
 >           IntMap.insert ((snd . head) ns) (IntSet.fromList (map snd ns)) IntMap.empty
 >
