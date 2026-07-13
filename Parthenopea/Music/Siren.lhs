@@ -790,6 +790,7 @@ Conversion functions between midi file path and Song ===========================
 >   let midi                               = case midi_ of
 >                                              Left err → error err
 >                                              Right m  → m
+>   putStrLn "fromMidi"
 >   return $ Song (removeExtension path) (fromMidi midi) Map.empty
 >   where
 >     removeExtension fp                   =

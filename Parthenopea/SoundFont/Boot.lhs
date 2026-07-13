@@ -1201,7 +1201,7 @@ perI task ======================================================================
 >
 >         owned                            =
 >           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners))
->         crossing                        =
+>         crossing                         =
 >           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneCrossing))
 >         perI                             = 
 >           PerInstrument 

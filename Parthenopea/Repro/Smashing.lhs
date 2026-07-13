@@ -79,7 +79,9 @@ You see there is some overlap between Zone 1 and Zone 2.
 
 > smashSubspaces         :: ∀ i . (Integral i, Ix i, Show i, VU.Unbox i) ⇒
 >                           String → [i] → IntMap [Maybe (i, i)] → Smashing i
-> smashSubspaces tag dims spaces_          =
+> smashSubspaces tag dims spaces_
+>   | traceIf trace_SSS False              = undefined
+>   | otherwise                            =
 >   Smashing 
 >     tag 
 >     dims
@@ -87,30 +89,29 @@ You see there is some overlap between Zone 1 and Zone 2.
 >     (developSmashStats svector)
 >     svector
 >   where
+>     fName                                = "smashSubspaces"
+>     trace_SSS                            = unwords [fName, tag, show spaces_]
+>
 >     spaces                               = IntMap.map (zipWith expand dims) spaces_
 >                                              where expand dim = fromMaybe (0, dim-1)
 >     mag                :: Int            = fromIntegral $ product dims
->     svector                              = IntMap.foldlWithKey sfolder (VU.replicate mag (0, 0)) spaces
->     sfolder            :: VU.Vector (i, i) → Int → [(i, i)] → VU.Vector (i, i)
->     sfolder vec spaceId rngs          =
->       let
->         enumAssocs     :: [(Int, (i, i))]
->         enumAssocs                       =
+>     svector                              = IntMap.foldlWithKey blendIn (VU.replicate mag (0, 0)) spaces
+>
+>     blendIn            :: VU.Vector (i, i) → Int → [(i, i)] → VU.Vector (i, i)
+>     blendIn vec spaceId rngs
+>       | traceIf trace_EA False           = undefined
+>       | otherwise                        = VU.accum smashCell vec eAssocs
+>       where
+>         fName                            = "blendIn"
+>         trace_EA                         = unwords [fName, show (spaceId, rngs)]
+>
+>         coords                           = traverse walkRange rngs
+>                                              where walkRange (x, y) = [x..y]
+>         eAssocs                          =
 >           profess
 >             (0 <= mag && mag <= 32_768 && all (uncurry validRange) (zip dims rngs))
 >             (unwords [fName, "range violation", tag, show mag, show dims, show spaces])
->             (map (, (fromIntegral spaceId, 1)) is)
->           where
->             fName                        = "enumAssocs"
->
->             is         :: [Int]
->             is                           =
->               map (computeCellIndex dims) (traverse walkRange rngs)
->
->         walkRange      :: (i, i) → [i]
->         walkRange (x, y)                 = if x > y || y < 0 then [] else [x..y]
->       in
->         VU.accum smashCell vec enumAssocs
+>             (map ((, (fromIntegral spaceId, 1)) . computeCellIndex dims) coords)
 
 Smashing smashings ====================================================================================================
 
@@ -119,7 +120,7 @@ as a zipper to carry out the you-know-what (smashing, stupid!)
 
 > smashSmashings         :: ∀ i . (Integral i, Show i, VU.Unbox i) ⇒ Smashing i → Smashing i → Smashing i
 > smashSmashings s1 s2
->   | traceNot trace_SS False              = undefined
+>   | traceIf trace_SS False               = undefined
 >   | otherwise                            =
 >   Smashing
 >     fName

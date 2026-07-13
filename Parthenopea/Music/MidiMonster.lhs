@@ -1,7 +1,5 @@
-> {-# LANGUAGE NumericUnderscores  #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
-> {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 MidiMonster
@@ -16,7 +14,6 @@ July 7, 2026
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
 > import Parthenopea.Music.Siren
-> import Parthenopea.SoundFont.Directives
 
 Conversion functions between midi file path and Song ==================================================================
  
