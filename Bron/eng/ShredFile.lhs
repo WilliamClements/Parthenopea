@@ -21,7 +21,7 @@ May 28, 2026
 > import Data.Maybe
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
-> import Eng.SFSpec
+> import Eng.GenSpec
 
 Getting down to business ==============================================================================================
    

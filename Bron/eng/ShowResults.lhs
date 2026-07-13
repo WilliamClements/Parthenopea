@@ -20,7 +20,7 @@ May 28, 2026
 > import qualified Data.Text               as T
 > import Data.Text ( Text )
 > import qualified Data.Vector.Strict      as VB
-> import Eng.SFSpec
+> import Eng.GenSpec
   
 Modifiers to filter ouput =============================================================================================
 

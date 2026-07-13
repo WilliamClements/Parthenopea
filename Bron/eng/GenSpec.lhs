@@ -1,11 +1,11 @@
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
-SFSpec
+GenSpec
 William Clements
 April 16, 2023
 
-> module Eng.SFSpec where
+> module Eng.GenSpec where
 >
 > import qualified Codec.SoundFont         as F
 > import Control.Lens hiding ( element, ix )

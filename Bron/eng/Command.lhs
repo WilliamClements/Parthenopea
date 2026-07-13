@@ -10,7 +10,7 @@ May 18, 2026
 > import qualified Control.Monad           as CM
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
-> import Eng.SFSpec
+> import Eng.GenSpec
 > import Eng.ShowResults
 > import Eng.ShredFile
 > import qualified System.FilePattern.Directory
