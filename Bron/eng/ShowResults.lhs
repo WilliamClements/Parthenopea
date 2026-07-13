@@ -17,7 +17,7 @@ May 28, 2026
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Ord
-> import qualified Data.Text               as Text
+> import qualified Data.Text               as T
 > import Data.Text ( Text )
 > import qualified Data.Vector.Strict      as VB
 > import Eng.SFSpec
@@ -69,12 +69,12 @@ Start with the overall rollup and recurse down =================================
 >           let
 >             gen        :: GenEnum        = gd ^. gGen
 >             ix                           = fromEnum gen
->             sout       :: Text           = Text.unwords [  Text.justifyLeft 3 ' ' (Text.show ix)
->                                                          , Text.justifyLeft 32 ' ' (Text.show gen)
+>             sout       :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show ix)
+>                                                          , T.justifyLeft 32 ' ' (T.show gen)
 >                                                          , sPercent]
->             sPercent   :: Text           = Text.pack $ percent (gd ^. gOccur) (gensum ^. gsZoneCount)
+>             sPercent   :: Text           = T.pack $ percent (gd ^. gOccur) (gensum ^. gsZoneCount)
 >           in
->             putStrLn $ Text.unpack sout
+>             putStrLn $ T.unpack sout
 >     outputStats                          = do
 >       putStrLn $ unwords ["\nGenerator statistics:"]
 >       CM.mapM_ statsOneGen allGens
@@ -117,7 +117,7 @@ Compute and show numerical statistics for each value-bearing generator type ====
 
 >     statsOneGen genOne                   = statsOneGenData ((gensum ^. gsGenSlate) VB.! fromEnum genOne)
 >     statsOneGenData genData              = do
->       CM.unless noData (putStrLn $ Text.unpack $ Text.unlines stats)
+>       CM.unless noData (putStrLn $ T.unpack $ T.unlines stats)
 >       where
 >         gen            :: GenEnum        = genData ^. gGen
 >         ix                               = fromEnum gen
@@ -151,18 +151,18 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         stats          :: [Text]
 >         stats                            =
 >           let
->             tHead      :: Text           = Text.unwords [  Text.justifyLeft 3 ' ' (Text.show ix)
->                                                          , Text.justifyLeft 32 ' ' (Text.show gen)
->                                                          , Text.show spec]
->             tOccur     :: Text           = Text.justifyRight 68 ' ' (Text.pack (unwords ["Occurence:", sPercent]))
+>             tHead      :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show ix)
+>                                                          , T.justifyLeft 32 ' ' (T.show gen)
+>                                                          , T.show spec]
+>             tOccur     :: Text           = T.justifyRight 68 ' ' (T.pack (unwords ["Occurence:", sPercent]))
 >             sPercent                     = percent (genData ^. gOccur) (gensum ^. gsZoneCount)
 >             genResult                    = InUnits
 >                                              strUnit
 >                                              (BF.bimap (converti mcv) (converti mcv) safeClip)
 >                                              (converti mcv safeDefault)
->             tResult    :: [Text]         = [Text.pack (replicate 37 ' ')
->                                             `Text.append`
->                                              Text.show genResult | not (noDefault || noClip)]
+>             tResult    :: [Text]         = [T.pack (replicate 37 ' ')
+>                                             `T.append`
+>                                              T.show genResult | not (noDefault || noClip)]
 >             t1, t2, u1, u2, tt, uu
 >                        :: [Text]
 >             t1                           = [showDispersion noDefault    False True  (pMean, pStdDev)]
@@ -184,18 +184,18 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >     then showNa
 >     else showDis
 >   where
->     tLabel                               = Text.justifyLeft 16 ' ' makeLabel
->     showNa                               = Text.unwords [tLabel, Text.justifyRight 32 ' ' (Text.pack "n/a")]
->     showDis                              = Text.unwords [tLabel, showMean, Text.pack "+-", showStdDev]
+>     tLabel                               = T.justifyLeft 16 ' ' makeLabel
+>     showNa                               = T.unwords [tLabel, T.justifyRight 32 ' ' (T.pack "n/a")]
+>     showDis                              = T.unwords [tLabel, showMean, T.pack "+-", showStdDev]
 >       where
->         showMean                         = Text.justifyRight 24 ' ' (Text.show mean)
->         showStdDev                       = Text.justifyLeft  24 ' ' (Text.show stdDev)
+>         showMean                         = T.justifyRight 24 ' ' (T.show mean)
+>         showStdDev                       = T.justifyLeft  24 ' ' (T.show stdDev)
 >
->     makeLabel                            = Text.pack (replicate 5 ' ')
->                                              `Text.append`
->                                              (if isPop then Text.pack "pop." else Text.pack "sample.")
->                                              `Text.append`
->                                              (if isUnit then Text.pack "unit" else Text.pack "raw")
+>     makeLabel                            = T.pack (replicate 5 ' ')
+>                                              `T.append`
+>                                              (if isPop then T.pack "pop." else T.pack "sample.")
+>                                              `T.append`
+>                                              (if isUnit then T.pack "unit" else T.pack "raw")
 >
 > dispersion             :: IntMap Int → Maybe (Double → Double) → (Double, Double)
 > dispersion m mcv
@@ -240,9 +240,9 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >   let
 >     frac               :: Double         = fromIntegral n / fromIntegral denom
 >     nPercent           :: Int            = round (frac * 100)
->     tPercent           :: Text           = Text.justifyRight 8 ' ' (Text.pack $ show nPercent ++ "%")
->     tOccur             :: Text           = Text.justifyRight 12 ' ' (Text.pack $ "(" ++ show n ++ ")")
+>     tPercent           :: Text           = T.justifyRight 8 ' ' (T.pack $ show nPercent ++ "%")
+>     tOccur             :: Text           = T.justifyRight 12 ' ' (T.pack $ "(" ++ show n ++ ")")
 >   in
->     Text.unpack $ tPercent `Text.append` tOccur
+>     T.unpack $ tPercent `T.append` tOccur
 
 The End

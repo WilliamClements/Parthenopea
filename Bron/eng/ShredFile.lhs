@@ -19,7 +19,7 @@ May 28, 2026
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
-> import qualified Data.Text               as Text
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Eng.SFSpec
 
@@ -47,13 +47,13 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >           then Nothing
 >           else Just zones 
 >       where
->         itag           :: String         = "i " ++ Text.unpack (Text.pack $ fixName $ F.instName (loadInst kinst))
+>         itag           :: String         = "i " ++ T.unpack (T.pack $ fixName $ F.instName (loadInst kinst))
 > 
 >         shredSlate     :: GenSlate → GenSum
 >         shredSlate slate                 =
 >           let
 >             ksamp      :: Int            = getAccum (slate VB.! fromEnum SampleIndex)
->             ztag       :: String         = "z " ++ Text.unpack (Text.pack $ fixName $ F.sampleName (loadShdr ksamp))
+>             ztag       :: String         = "z " ++ T.unpack (T.pack $ fixName $ F.sampleName (loadShdr ksamp))
 >
 >             modMap, volMap
 >                        :: Map EConfig Int
