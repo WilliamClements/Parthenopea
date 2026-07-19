@@ -611,7 +611,7 @@ examine song for instrument and percussion usage ===============================
 >       let
 >         getGMKind MEvent{eInst, ePitch}  =
 >           case eInst of
->             Percussion                   → Right $ toEnum (ePitch - 35)
+>             Percussion                   → Right $ fromMaybe AcousticBassDrum (pitchToPerc ePitch)
 >             _                            → Left eInst
 >         upd _ shred                      =
 >           Shred

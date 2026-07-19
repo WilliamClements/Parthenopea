@@ -9,9 +9,9 @@ July 7, 2026
 > module Parthenopea.Music.MidiMonster where
 >
 > import qualified Codec.Midi              as M
+> import Control.Monad                     as CM  
 > import qualified Data.Map.Strict         as Map
 > import Euterpea.IO.MIDI ( fromMidi )
-> import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
 > import Parthenopea.Music.Siren
 
@@ -27,16 +27,20 @@ Conversion functions between midi file path and Song ===========================
 >   print path
 >   print midi.fileType
 >   print midi.timeDiv
->   print $ length midi.tracks
+>   let trax                               = length midi.tracks
+>   print trax
+>   CM.when (trax > 1) (putStrLn "Warning: only first track is processed")
+>
 >   let track0                             = head midi.tracks
 >   print $ length track0
 >   
 >   mapM_ monster track0
 >
->   let goof                               = concatMap (uncurry histo) track0
->   print goof
->   let bling                              = fromMidi midi
->   print $ dur bling
+>   let trackOut                           = concatMap (uncurry histo) track0
+>   print trackOut
+>   let song                               = fromMidi midi
+>   print $ dur song
+>   print $ dur song
 >   return $ Song (removeExtension path) (rest 0) Map.empty
 >   where
 >     monster :: (Int, M.Message) → IO ()
@@ -61,9 +65,5 @@ Conversion functions between midi file path and Song ===========================
 >         if null fp
 >           then error "missing path"
 >           else reverse fpRev''
-> 
-> convertToMidi        :: FilePath → Song → IO ()
-> convertToMidi path song                  = do
->   writeMidi2 path song.songMusic
 
 The End

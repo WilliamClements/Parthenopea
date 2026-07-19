@@ -30,6 +30,7 @@ February 1, 2025
 > import Euterpea.IO.Audio.Types ( AudRate, Stereo, Clock, Signal )
 > import Euterpea.Music
 > import Parthenopea.Debug
+> import Parthenopea.Music.Siren
 > import Parthenopea.Repro.Smashing
 > import Parthenopea.Repro.Synthesizer ( eutSynthesize )
 > import Parthenopea.Repro.Zone
@@ -186,13 +187,13 @@ define signal functions and instrument maps to support rendering ===============
 >         kind           :: PercussionSound
 >         kind                             =
 >           let
->             percNum                      = pch - 35
->             spread                       = fromEnum OpenTriangle - fromEnum AcousticBassDrum + 1
+>             percProbe                    = pitchToPerc pch
+>             percNum                      = fromJust percProbe
 >           in
 >             profess
->               (inZRange percNum spread)
+>               (isJust percProbe)
 >               (unwords ["assignPercussion illegal pch", show pch])
->               (toEnum percNum)
+>               percNum
 >
 > instrumentSF           :: ∀ p . Clock p ⇒
 >                           SFRuntime

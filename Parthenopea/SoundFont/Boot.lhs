@@ -284,7 +284,7 @@ Boot executive function ========================================================
 >                                            $ dropWhile unfinished
 >                                            $ iterate' nextGen (makeFileIterate dives sffile rost)
 >           where
->             unfinished fiIn              = not (null fiIn.fiTaskIfs)
+>             unfinished fiIn              = (not . null) fiIn.fiTaskIfs
 >             nextGen fiIn@FileIterate{ .. }
 >                                          = fiIn{ fiFw = (snd . head) fiTaskIfs fiFw
 >                                                , fiTaskIfs = tail fiTaskIfs}

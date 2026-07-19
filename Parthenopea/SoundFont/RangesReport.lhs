@@ -134,11 +134,9 @@ check all the incoming music for instrument range violations ===================
 >   where
 >     delta              :: Double
 >     delta                                = diffZonedTime tsFinish tsStart
->     ratio                                =
->       profess
->         (durS /= 0)
->         (unwords ["bad division:", show delta, "over", show durS])
->         (delta / durS)
+>     ratio                                = if durS == 0
+>                                              then 0
+>                                              else delta / durS
 >
 > skipSong               :: [Emission]
 > skipSong                                 =  [Unblocked "skipping...", EndOfLine, EndOfLine]
