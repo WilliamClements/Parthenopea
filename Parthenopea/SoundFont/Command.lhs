@@ -1,5 +1,4 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -79,8 +78,8 @@ Implement PCommand =============================================================
 >   CM.when (20 < nSongs && not (null sf2s)) runUnitTests
 >
 >   let ding                               = Map.unionsWith combineShreds (map shreds songs)
->   CM.when (dForPassage > 0 && 0 < nSongs) (writePassageReport dives songs)
->   CM.when (dForRanges > 0 && 0 < nSongs) (writeRangesReport dives songs ding)
+>   CM.when (verbo.dForPassage > 0 && 0 < nSongs) (writePassageReport dives songs)
+>   CM.when (verbo.dForRanges > 0 && 0 < nSongs) (writeRangesReport dives songs ding)
 >
 >   rost                                   ← identifyRoster ding songs
 >
@@ -102,8 +101,7 @@ Implement PCommand =============================================================
 >     identifyRoster ding songs            = return $ if null songs
 >                                                       then allKinds
 >                                                       else partitionEithers (Map.keys ding)
->     ReportVerbosity{ .. }               
->                                          = dives.dReportVerbosity
+>     verbo                                = dives.dReportVerbosity
 >
 > buildRuntime           :: Directives → ([InstrumentName], [PercussionSound]) → VB.Vector SFFileBoot → IO SFRuntime
 > buildRuntime dives rost vFilesBoot_      = do
@@ -121,16 +119,15 @@ Implement PCommand =============================================================
 >                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
 >                                              (candI, candP)
 >
->   CM.when (dForTournament > 0)           (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
+>   CM.when (verbo.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
 >   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
->   CM.when (dForScan > 0)                 (writeScanReport dives dForScan vFilesBoot rd')
+>   CM.when (verbo.dForScan > 0)           (writeScanReport dives verbo.dForScan vFilesBoot rd')
 >   runt                                   ← prepareRuntime dives rost vFilesBoot insts (wonI, wonP)
 >   return runt{zWinners = (wonI, wonP)}
 >   where
 >     fName                                = "buildRuntime"
 >
->     ReportVerbosity{ .. }
->                                          = dives.dReportVerbosity
+>     verbo                                = dives.dReportVerbosity
 >
 > renderSong             :: SFRuntime → Song → IO ()
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds)

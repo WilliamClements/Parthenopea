@@ -1,6 +1,5 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 ModulationTest
@@ -237,18 +236,18 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >         (map fromIntegral fks)
 >
 > doFilters              :: (BenchSpec → Modulation → [(Double, Double)]) → BenchRanges → IO ()
-> doFilters fun BenchRanges{ .. }          = mapM_ doRt ranges_rts
+> doFilters fun branges                    = mapM_ doRt branges.ranges_rts
 >   where
 >     doRt               :: ResonanceType → IO ()
 >     doRt currentRt                       =
 >       if varyFc
->         then mapM_ doQ ranges_qs
->         else mapM_ doFc ranges_fcs
+>         then mapM_ doQ branges.ranges_qs
+>         else mapM_ doFc branges.ranges_fcs
 >       where
 >         doFc           :: Double → IO ()
 >         doFc currentFc                   = do
 >           putStrLn $ unwords ["doFc", show currentFc]
->           doQs ranges_qs
+>           doQs branges.ranges_qs
 >           where
 >             doQs       :: [Double] → IO ()
 >             doQs qs                      = do
@@ -260,22 +259,26 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >                 calc   :: Double → [(Double, Double)]
 >                 calc currentQ            = fun bs m8n
 >                   where
->                     bs@BenchSpec{ .. }   
->                                          = BenchSpec currentRt filterTestDur currentFc currentQ ranges_fks
+>                     bs                   = BenchSpec 
+>                                              currentRt
+>                                              filterTestDur
+>                                              currentFc
+>                                              currentQ
+>                                              branges.ranges_fks
 >                     ks                   = KernelSpec
->                                              (toAbsoluteCents bench_fc)
+>                                              (toAbsoluteCents bs.bench_fc)
 >                                              (round currentQ)
 >                                              44_100
 >                                              True
 >                                              256
 >
->                     m8n                  = defModulation{mLowpass = Lowpass bench_rt ks}
+>                     m8n                  = defModulation{mLowpass = Lowpass bs.bench_rt ks}
 >
 >         doQ           :: Double → IO ()
 >         doQ currentQ                     = do
 >           putStrLn $ unwords ["doQ", show currentQ]
 >           ts1                            ← getCurrentTime
->           doFcs ranges_fcs
+>           doFcs branges.ranges_fcs
 >           ts2                            ← getCurrentTime 
 >           putStrLn $ unwords ["doQ elapsed=: ", show (diffUTCTime ts2 ts1)]
 >           where
@@ -292,24 +295,28 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >                 calc   :: Double → [(Double, Double)]
 >                 calc currentFc           = fun bs m8n
 >                   where
->                     bs@BenchSpec{ .. }   = BenchSpec currentRt filterTestDur currentFc currentQ ranges_fks
+>                     bs                   = BenchSpec 
+>                                              currentRt
+>                                              filterTestDur
+>                                              currentFc
+>                                              currentQ
+>                                              branges.ranges_fks
 >                     ks                   = KernelSpec
->                                              (toAbsoluteCents bench_fc)
+>                                              (toAbsoluteCents bs.bench_fc)
 >                                              (round currentQ)
 >                                              44_100
 >                                              True
 >                                              256
->                     m8n                  = defModulation{mLowpass = Lowpass bench_rt ks}
+>                     m8n                  = defModulation{mLowpass = Lowpass bs.bench_rt ks}
 >
 > measureResponse        :: BenchSpec → Modulation → [(Double, Double)]
-> measureResponse BenchSpec{ .. } Modulation{ .. }
->                                          = map doFk bench_fks
+> measureResponse bs m8n                   = map doFk bs.bench_fks
 >   where
 >     doFk               :: Double → (Double, Double)
 >     doFk fk                              = (fk, maxSample filterTestDur sf)
 >       where
 >         sf             :: AudSF () Double
->         sf                               = createFilterTest sineTable mLowpass fk
+>         sf                               = createFilterTest sineTable m8n.mLowpass fk
 > 
 
 The End

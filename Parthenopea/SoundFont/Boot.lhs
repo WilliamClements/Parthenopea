@@ -1,6 +1,5 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -285,9 +284,8 @@ Boot executive function ========================================================
 >                                            $ iterate' nextGen (makeFileIterate dives sffile rost)
 >           where
 >             unfinished fiIn              = (not . null) fiIn.fiTaskIfs
->             nextGen fiIn@FileIterate{ .. }
->                                          = fiIn{ fiFw = (snd . head) fiTaskIfs fiFw
->                                                , fiTaskIfs = tail fiTaskIfs}
+>             nextGen fiIn                 = fiIn{ fiFw = (snd . head) fiIn.fiTaskIfs fiIn.fiFw
+>                                                , fiTaskIfs = tail fiIn.fiTaskIfs}
 >         vFiles'                          = vFiles `VB.snoc` sffile{zPreZonesBoot = sy.sPreZones}
 >         sy'                              =
 >           sy{sPerInstruments             = Map.union cacheIn sy.sPerInstruments
@@ -321,10 +319,9 @@ pre-sample task ================================================================
 
 > preSampleTaskIf sffile _ fWork           = foldl' sample fWork (formComprehension sffile ssShdrs)
 >   where
->     Directives{ .. }
->                                          = fWork ^. fwDirectives                     
->
 >     fName                                = "preSampleTaskIf"
+>
+>     dives                                = fWork ^. fwDirectives                     
 >
 >     violated, accepted :: Impact → String → [Scan]
 >     violated imp clue                    =
@@ -361,7 +358,7 @@ pre-sample task ================================================================
 >           | isNothing mtype              = violated BadSampleType (show shdr.sampleType)
 >           | not (sampleSizeOk shdr.start shdr.end)
 >                                          = violated BadSampleLimits (show (shdr.start, shdr.end))
->           | not (goodName raw)           = badButMaybeFix fixBadNames BadName fName raw good
+>           | not (goodName raw)           = badButMaybeFix dives.fixBadNames BadName fName raw good
 >           | otherwise                    = accepted ToProgram stereo
 >
 >         (ssSample, changes, name)        = if wasRescued BadName ssSample_
@@ -445,8 +442,7 @@ instrument task ================================================================
 >   where
 >     fName                                = "instrumentTaskIf"
 >
->     Directives{ .. }
->                                          = fWork ^. fwDirectives                     
+>     dives                                = fWork ^. fwDirectives                     
 >
 >     processed          :: ZRecRunner     = foldl' instInst (spawn fWork defZRec) (formComprehension sffile ssInsts)
 >     work               :: FileWork       = imbibe fWork processed
@@ -482,7 +478,7 @@ instrument task ================================================================
 >         ssSurvey
 >           | iinst.instBagNdx == jinst.instBagNdx
 >                                          = violated NoZones (show iinst.instName)
->           | not (goodName raw)           = badButMaybeFix fixBadNames BadName fName raw good
+>           | not (goodName raw)           = badButMaybeFix dives.fixBadNames BadName fName raw good
 >           | otherwise                    = accepted ToProgram (show pergm.pgkwInst)
 >
 >     violated imp clue                    =
@@ -497,10 +493,8 @@ capture task ===================================================================
 >   where
 >     fName_                               = "captureTaskIf"
 >
->     Directives{ .. }
->                                          = fWork ^. fwDirectives
->     SynthSwitches{ .. }                  
->                                          = synthSwitches
+>     dives                                = fWork ^. fwDirectives
+>     sw                                   = dives.synthSwitches
 >
 >     processed          :: Capture        = LazyI.foldl' capture (spawn fWork defCapture) (fWork ^. fwZRecs)
 >     work               :: FileWork       = imbibe fWork processed
@@ -700,7 +694,7 @@ consume zone ===================================================================
 >         amtSrc                           = unpackModSrc fmod.amtSrcOper
 >
 >         mmod
->           | not useModulators            = Nothing
+>           | not sw.useModulators            = Nothing
 >           | isNothing modSrc || isNothing amtSrc
 >                                          = Nothing
 >           | otherwise                    =
@@ -730,9 +724,7 @@ pair task ======================================================================
 >   where
 >     fName__                              = "pairTaskIf"
 >
->     Directives{ .. }
->                                          = fWork ^. fwDirectives 
->                    
+>     dives                                = fWork ^. fwDirectives           
 >     pzdb                                 = fWork ^. fwPreZones
 
 pairing approach ======================================================================================================
@@ -782,7 +774,7 @@ Pairing algorithm phases =======================================================
 >         (bixenL, bixenR)                  = IntSet.partition isLeft (sy ^. psUnpaired)
 >         isLeft bix                        = isLeftPZ $ pzdb LazyI.! bix 
 >       in
->         if linklessPairing
+>         if dives.linklessPairing
 >           then inducePairs False bixenL bixenR
 >           else IntMap.empty
 >
@@ -821,8 +813,8 @@ Induce Pairs ===================================================================
 >                           → IntMap Int                 {- [BagIndex → BagIndex]                  -}
 >     inducePairs exo bixenL bixenR        = Map.foldlWithKey ((pin . peg) bixenR) IntMap.empty (peg bixenL) 
 >       where
->         allowCross                       = exo && crossInstrumentPairing
->         allowParallel                    = exo && parallelPairing
+>         allowCross                       = exo && dives.crossInstrumentPairing
+>         allowParallel                    = exo && dives.parallelPairing
 >
 >         peg            :: IntSet                       {- [BagIndex]                             -}
 >                           → Map PairingSlot IntSet     {- [ps → [BagIndex]]                      -}
@@ -921,8 +913,7 @@ vet task =======================================================================
 
 > vetTaskIf _ _ fWork                      = (fwPairing . fwDirtyZs .~ IntMap.empty) work
 >   where
->     Directives{ .. }
->                                          = fWork ^. fwDirectives                     
+>     dives                                = fWork ^. fwDirectives                     
 >
 >     processed          :: Vet            = IntMap.foldl' vetter (spawn fWork defVet) (fWork ^. fwZRecs)
 >     work               :: FileWork       = imbibe fWork processed
@@ -939,7 +930,7 @@ vet task =======================================================================
 >       where
 >         fName                            = "vetActions"
 >
->         actionFun                        = if switchBadStereoZonesToMono 
+>         actionFun                        = if dives.switchBadStereoZonesToMono 
 >                                              then makeThemMono
 >                                              else killThem
 >
@@ -1036,14 +1027,13 @@ To build the map
  5. implement a suitability calculation 
 
 > reorgTaskIf _ _ fWork                    =
->   if not doAbsorption
+>   if not dives.doAbsorption
 >     then fWork
 >     else ((fwPreZones  .~ rebased)
 >           . (fwDirtyIs .~ IntMap.keysSet absorptionMap)) work
 >   where
->     Directives{ .. }  
->                                          = fWork ^. fwDirectives
->     closeEnough x y                      = absorbThreshold < howClose (fst x) (fst y)
+>     dives                                = fWork ^. fwDirectives
+>     closeEnough x y                      = dives.absorbThreshold < howClose (fst x) (fst y)
 >     pzdb                                 = fWork ^. fwPreZones
 >     work                                 = zrecTask reorger fWork
 >

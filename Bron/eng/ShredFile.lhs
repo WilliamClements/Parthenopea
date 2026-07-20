@@ -99,14 +99,15 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >                       else map (VB.zipWith apply firstZone) others
 >               else slates_        
 >
->     loadInst kinst                       = sffile.zFileArrays.ssInsts ! fromIntegral kinst
->     loadBag kbag                         = sffile.zFileArrays.ssIBags ! fromIntegral kbag
->     loadShdr kshdr                       = sffile.zFileArrays.ssShdrs ! fromIntegral kshdr
->     loadGen kgen                         = sffile.zFileArrays.ssIGens ! fromIntegral kgen
+>     zfa                :: FileArrays     = sffile.zFileArrays
+>     loadInst kinst                       = zfa.ssInsts ! fromIntegral kinst
+>     loadBag kbag                         = zfa.ssIBags ! fromIntegral kbag
+>     loadShdr kshdr                       = zfa.ssShdrs ! fromIntegral kshdr
+>     loadGen kgen                         = zfa.ssIGens ! fromIntegral kgen
 >
 >     owners             :: IntMap IntSet  = foldl' erect IntMap.empty [ii..(ij-1)]
 >       where
->         (wi, wj)                         = bounds sffile.zFileArrays.ssInsts
+>         (wi, wj)                         = bounds zfa.ssInsts
 >         (ii, ij)       :: (Int, Int)     = BF.bimap fromIntegral fromIntegral (wi, wj)
 >
 >         erect m kinst                    =

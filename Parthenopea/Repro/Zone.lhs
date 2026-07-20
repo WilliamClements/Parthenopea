@@ -1,5 +1,4 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -294,15 +293,13 @@ February 15, 2026
 >     iOk = kLim /= infinite || vLim /= infinite
 >
 > normalizeLooping       :: Recon → (Double, Double)
-> normalizeLooping Recon{ .. }
->                                          = ((loopst - fullst) / denom, (loopen - fullst) / denom)
+> normalizeLooping r                       = ((loopst - fullst) / denom, (loopen - fullst) / denom)
 >   where
->     AppliedLimits{ .. }                        
->                                          = rApplied
+>     a                                    = r.rApplied
+>     (fullst, fullen)                     = (fromIntegral a.rStart, fromIntegral a.rEnd)                        
 >     fullst, fullen, loopst, loopen, denom
 >                        :: Double
->     (fullst, fullen)                     = (fromIntegral rStart, fromIntegral rEnd)
->     (loopst, loopen)                     = (fromIntegral rLoopStart, fromIntegral rLoopEnd)
+>     (loopst, loopen)                     = (fromIntegral a.rLoopStart, fromIntegral a.rLoopEnd)
 >     denom                                = fullen - fullst
 
 reconcile zone and sample header ======================================================================================

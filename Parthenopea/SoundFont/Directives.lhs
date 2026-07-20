@@ -1,5 +1,4 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -152,19 +151,19 @@ Override here only if this is a Parthenopea library sandbox. ===================
 >         allOff
 >
 > okDirectives           :: Directives → Bool
-> okDirectives Directives{ .. }
+> okDirectives dives
 >                                          = 
->   okReportVerbosity dReportVerbosity
->   && okSwitches synthSwitches
->   && inARange (1 % 10, 10 % 1) proConRatio     -- higher ratio attenuates the con component
->   && inARange (1 % 10,      1) absorbThreshold -- lower threshold results in more absorptions permitted
+>   okReportVerbosity dives.dReportVerbosity
+>   && okSwitches dives.synthSwitches
+>   && inARange (1 % 10, 10 % 1) dives.proConRatio     -- higher ratio attenuates the con component
+>   && inARange (1 % 10,      1) dives.absorbThreshold -- lower threshold results in more absorptions permitted
 >
 > okSwitches             :: SynthSwitches → Bool
-> okSwitches SynthSwitches{ .. }
+> okSwitches sw
 >                                          =
->   (useModulators || not useDefModulators)
->   && inARange (0.1, 100) chorusRate
->   && inARange (0.00001, 1.1) chorusDepth
+>   (sw.useModulators || not sw.useDefModulators)
+>   && inARange (0.1, 100) sw.chorusRate
+>   && inARange (0.00001, 1.1) sw.chorusDepth
 
 Remarks on directives and defaults 18-Mar-2026:
 

@@ -1,7 +1,6 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 DiscreteTest
@@ -149,15 +148,15 @@ Feed chart =====================================================================
 >   mapM_ mapfun [freakStart..freakStart + 50]
 >   where
 >     mapfun             :: Double → IO ()
->     mapfun xIn                           = print (xIn, friCompute xIn)
+>     mapfun xIn                           = print (xIn, fritem.friCompute xIn)
 >
->     FrItem{ .. }                         =
+>     fritem                               =
 >       FrItem
 >         (freakStart + 50)
 >         xformDecline
 >       where
 >         xformDecline   :: Double → Double
->         xformDecline                     =
+>         xformDecline                     =    
 >             fromCentibels
 >           . ddLinear2 (-dropoffRate) 0 -- hcent
 >           . flip (-) (logBase 2 freakStart)

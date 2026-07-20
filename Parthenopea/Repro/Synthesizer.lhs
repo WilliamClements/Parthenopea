@@ -1,6 +1,5 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -97,8 +96,6 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >     pumpMonoSample     :: Signal p Double Double
 >     pumpStereoSample   :: Signal p Double (Double, Double)
 >
->     SampleArrays{ .. }                   
->                                          = samplea
 >     pumpMono                             =
 >       eutDriver
 >         >>> pumpMonoSample
@@ -155,15 +152,14 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >
 >     pumpMonoSample                       =
 >       proc pos                           → do
->         let pos'       :: Double         = fromIntegral (rEnd - rStart) * pos
+>         let pos'       :: Double         = fromIntegral (a.rEnd - a.rStart) * pos
 >         let ix         :: Int            = truncate pos'
 >         let offset     :: Double         = pos' - fromIntegral ix
 >
->         let a1L                          = samplePointInterp offset (fromIntegral rStart + ix)
+>         let a1L                          = samplePointInterp offset (fromIntegral a.rStart + ix)
 >         outA                             ⤙ a1L * ampL
 >       where
->         AppliedLimits{ .. }
->                                          = reconL.rApplied
+>         a                                = reconL.rApplied
 >         cAttenL        :: Double         =
 >           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten reconL.rM8n.mModsMap noon)
 >         ampL                             = fromIntegral noon.noteOnVel / 100 / cAttenL
@@ -193,10 +189,10 @@ Returns sample point as (normalized) Double
 
 >     {-# INLINE samplePoint #-}
 >     samplePoint        ::Int → Double
->     samplePoint ix                       = maybe (A.toSample n16) (const $ A.toSample n32) ssM24
+>     samplePoint ix                       = maybe (A.toSample n16) (const $ A.toSample n32) samplea.ssM24
 >       where
->         n16            :: Int16          = ssData ! ix
->         n32            :: Int32          = fromIntegral n16 * 2 ^ 16 + fromIntegral (fromJust ssM24 ! ix)
+>         n16            :: Int16          = samplea.ssData ! ix
+>         n32            :: Int32          = fromIntegral n16 * 2 ^ 16 + fromIntegral (fromJust samplea.ssM24 ! ix)
 >
 >     {-# INLINE samplePointInterp #-}
 >     samplePointInterp  :: Double → Int → Double
@@ -409,20 +405,19 @@ Amplification ==================================================================
 Effects ===============================================================================================================
 
 > eutEffectsMono       :: ∀ p . Clock p ⇒ SynthSwitches → Effects → Signal p Double Double
-> eutEffectsMono sw Effects{ .. }
->                                          =
+> eutEffectsMono sw ef                     =
 >   proc aL → do
->     chL ← eutChorus sw.chorusRate sw.chorusDepth efChorus
+>     chL ← eutChorus sw.chorusRate sw.chorusDepth ef.efChorus
 >                                                          ⤙ aL
->     rbL ← eutReverb efReverb                             ⤙ aL
+>     rbL ← eutReverb ef.efReverb                          ⤙ aL
 >
->     let mixL = (  efChorus       * chL
->                 + efReverb       * rbL
->                 + (1 - efChorus) * aL
->                 + (1 - efReverb) * aL) / 2
+>     let mixL = (  ef.efChorus       * chL
+>                 + ef.efReverb       * rbL
+>                 + (1 - ef.efChorus) * aL
+>                 + (1 - ef.efReverb) * aL) / 2
 >
 >     let pL                                               =
->           if sw.noStereoNoPan then mixL else fst $ doPan (efPan, efPan) (mixL, mixL)
+>           if sw.noStereoNoPan then mixL else fst $ doPan (ef.efPan, ef.efPan) (mixL, mixL)
 >
 >     pL' ←          if not sw.useDCBlock
 >                      then delay 0                        ⤙ pL

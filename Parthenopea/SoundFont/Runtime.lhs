@@ -1,6 +1,5 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Runtime
@@ -242,11 +241,11 @@ zone selection for rendering ===================================================
 >     eyeOnTheFly        :: Either PreZone (PreZone, PreZone)
 >     eyeOnTheFly
 >       | traceIf trace_EOTF False         = undefined
->       | null smashSpaces                 = error $ unwords [fName, show smashup, "has no subspaces"]
+>       | null sm.smashSpaces              = error $ unwords [fName, show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
 >                                          = error $ unwords [fName, show noon, "cell contains nonsense"
 >                                                                  , show ((spL, cntL), (spR, cntR))
->                                                                  , show smashStats]
+>                                                                  , show sm.smashStats]
 >       | isNothing foundL || isNothing foundR
 >                                          = error $ unwords [fName, "spL, spR"
 >                                                                  , show (spL, spR)
@@ -256,20 +255,19 @@ zone selection for rendering ===================================================
 >       | otherwise                        = Right (pzL, pzR)
 >       where
 >         fName                            = unwords [fName_, "eyeOnTheFly"]
->         trace_EOTF                       = unwords [fName, show (spL, spR), smashTag]
+>         trace_EOTF                       = unwords [fName, show (spL, spR), sm.smashTag]
 >
->         smashup@Smashing{ .. }
->                                          = perI.pSmashing
+>         sm                               = perI.pSmashing
 >         (index1, index2)                 = noonAsCoords noon
 >
 >         ((spL, cntL), (spR, cntR))       = if dives.hackWildJumps
 >                                              then useTwoLookupCells
 >                                              else useOneGetLeafCells
 >           where
->             useTwoLookupCells            = (lookupCell index1 smashup, lookupCell index2 smashup)
+>             useTwoLookupCells            = (lookupCell index1 sm, lookupCell index2 sm)
 >             useOneGetLeafCells           =
 >               let
->                 vu                       = getLeafCells index1 smashup
+>                 vu                       = getLeafCells index1 sm
 >                 lvu                      = VU.length vu
 >               in
 >                 profess
