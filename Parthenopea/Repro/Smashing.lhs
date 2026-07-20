@@ -1,6 +1,5 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE RecordWildCards #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -25,28 +24,27 @@ February 10, 2025
 > import Parthenopea.Debug
 > import Parthenopea.SoundFont.Utility
 
-Range theory ==========================================================================================================
+Ranged lookup =========================================================================================================
 
-"Write once, read many" characterizes a cache. A "smashing" caches values that identify the winner of a game. Later 
-executed code will require those identities fast. There is no upper limit on the number of times these queries will be
-issued.
+"Write once, read many" characterizes a cache. A "smashing" summarizes all winners of a game for quick lookup.
 
-When you have an Instrument and a NoteOn, the "game" pinpoints which Zone to use to play the note. The smashing for
-this purpose is 128 x 128 x 2 covering all possible NoteOns, and Left/Right (channels). We use a flat vector for the
-cache and custom-index it by the three coordinates.
+When you have an Instrument, a NoteOn, and the LR of target channel, the "game" pinpoints which Zone to use to play
+the note. The smashing for this purpose is 128 x 128 x 2 covering all possible NoteOns, and Left/Right. We use
+a flat vector for the cache and custom-index it by the three coordinates. (See computeInstSmashup.)
 
-The winning Zone(s) drive the note synthesis. 
+The winning Zone(s) drive the note synthesis. We get the "subspaces" (range specifications) up front which we
+"smash" together to populate the flat vector.
 
-This source file implements a generalization of above definition. See computeInstSmashup. We must know all the
-"subspaces" (range specifications) up front which we "smash" together to populate the flat vector.
-          
+This source file implements a _generalization_ of above definition (going to arguably comical lengths to support (and
+test!) spaces with more than three dimensions). 
+
 > data Smashing i                          =
 >   Smashing {
->     smashTag            :: !String
->     , smashDims         :: ![i]
->     , smashSpaces       :: IntMap [(i, i)]
->     , smashStats        :: SmashStats
->     , smashVec          :: VU.Vector (i, i)}
+>     smashTag           :: !String
+>     , smashDims        :: ![i]
+>     , smashSpaces      :: IntMap [(i, i)]
+>     , smashStats       :: SmashStats
+>     , smashVec         :: VU.Vector (i, i)}
 > instance ∀ i . Show i ⇒ Show (Smashing i) where
 >   show Smashing{smashTag, smashStats}    = unwords ["Smashing", show (smashTag, smashStats)]
 > data SmashStats                          =
@@ -56,8 +54,7 @@ This source file implements a generalization of above definition. See computeIns
 >   , countMultiples     :: Int}
 >   deriving (Eq, Show)
 >
-> developSmashStats      :: ∀ i. (Integral i, Show i, VU.Unbox i) ⇒
->                           VU.Vector (i,i) → SmashStats
+> developSmashStats      :: ∀ i. (Ix i, Num i, Show i, VU.Unbox i) ⇒ VU.Vector (i,i) → SmashStats
 > developSmashStats                        = VU.foldl' sfolder (SmashStats 0 0 0)
 >   where
 >     sfolder            :: SmashStats → (i, i) → SmashStats
@@ -92,33 +89,36 @@ You see there is some overlap between Zone 1 and Zone 2.
 >     fName                                = "smashSubspaces"
 >     trace_SSS                            = unwords [fName, tag, show spaces_]
 >
->     spaces                               = IntMap.map (zipWith expand dims) spaces_
+>     spaces              :: IntMap [(i, i)]
+>                                          = IntMap.map (zipWith expand dims) spaces_
 >                                              where expand dim = fromMaybe (0, dim-1)
 >     mag                :: Int            = fromIntegral $ product dims
 >     svector                              = IntMap.foldlWithKey blendIn (VU.replicate mag (0, 0)) spaces
 >
 >     blendIn            :: VU.Vector (i, i) → Int → [(i, i)] → VU.Vector (i, i)
->     blendIn vec spaceId rngs
+>     blendIn vec spaceId_ rngs
 >       | traceIf trace_EA False           = undefined
 >       | otherwise                        = VU.accum smashCell vec eAssocs
 >       where
 >         fName                            = "blendIn"
 >         trace_EA                         = unwords [fName, show (spaceId, rngs)]
 >
->         coords                           = traverse walkRange rngs
+>         spaceId        :: i              = fromIntegral spaceId_
+>         coords         :: [[i]]          = traverse walkRange rngs
 >                                              where walkRange (x, y) = [x..y]
->         eAssocs                          =
+>         eAssocs        :: [(Int, (i, i))]
+>                                          =
 >           profess
 >             (0 <= mag && mag <= 32_768 && all (uncurry validRange) (zip dims rngs))
 >             (unwords [fName, "range violation", tag, show mag, show dims, show spaces])
->             (map ((, (fromIntegral spaceId, 1)) . computeCellIndex dims) coords)
+>             (map ((, (spaceId, 1)) . computeCellIndex dims) coords)
 
 Smashing smashings ====================================================================================================
 
 We smash smashings together in the Midi case when we merge multiple Instruments into one. The function smashCell acts
 as a zipper to carry out the you-know-what (smashing, stupid!)
 
-> smashSmashings         :: ∀ i . (Integral i, Show i, VU.Unbox i) ⇒ Smashing i → Smashing i → Smashing i
+> smashSmashings         :: ∀ i . (Ix i, Num i, Show i, VU.Unbox i) ⇒ Smashing i → Smashing i → Smashing i
 > smashSmashings s1 s2
 >   | traceIf trace_SS False               = undefined
 >   | otherwise                            =
@@ -140,64 +140,54 @@ as a zipper to carry out the you-know-what (smashing, stupid!)
 >         (unwords [fName, "dims mismatch?!?"])
 >         s1.smashDims
 >
-> smashCell              :: ∀ i . (Integral i) ⇒ (i, i) → (i, i) → (i, i)
+> {-# INLINE smashCell #-}
+> smashCell              :: ∀ i . (Ix i, Num i) ⇒ (i, i) → (i, i) → (i, i)
 > smashCell (spaceId1, cnt1) (spaceId2, cnt2)
 >   | cnt2 == 0                            = (spaceId1, cnt1)
 >   | otherwise                            = (spaceId2, cnt1 + cnt2)
 >
-> validRange             :: ∀ i . (Integral i, Ix i) ⇒ i → (i, i) → Bool
+> validRange             :: ∀ i . (Ix i, Num i) ⇒ i → (i, i) → Bool
 > validRange dim (r, s)                    = 0 <= dim && r <= s && inZRange r dim && inZRange s dim
 >
-> validCoords            :: ∀ i . (Integral i, Ix i, VU.Unbox i) ⇒ [i] → Smashing i → Bool
-> validCoords coords Smashing{ .. }
->                                          = and $ zipWith inZRange coords smashDims
+> validCoords            :: ∀ i . (Ix i, Num i, VU.Unbox i) ⇒ [i] → Smashing i → Bool
+> validCoords coords s                     = and $ zipWith inZRange coords s.smashDims
 
 Navigation ============================================================================================================
 
-> getLeafCells           :: ∀ i . (Integral i, Ix i, Show i, VU.Unbox i) ⇒ [i] → Smashing i → VU.Vector (i, i)
-> getLeafCells coords smashup@Smashing{ .. }
->   | not (validCoords coords smashup)     = error $ unwords [fName, "invalid coords"]
->   | otherwise                            = VU.slice cellix leafDim smashVec
+> getLeafCells           :: ∀ i . (Integral i, Ix i, Num i, Show i, VU.Unbox i) ⇒ [i] → Smashing i → VU.Vector (i, i)
+> getLeafCells coords s
+>   | not (validCoords coords s)           = error $ unwords [fName, "invalid coords"]
+>   | otherwise                            = VU.slice cellix leafDim s.smashVec
 >   where
 >     fName                                = "getLeafCells"
 >
->     leafDim                              = (fromIntegral . last) smashDims
->     cellix                               = computeCellIndex smashDims (init coords ++ [0])
+>     leafDim, cellix    :: Int
+>     leafDim                              = (fromIntegral . last) s.smashDims
+>     cellix                               = computeCellIndex s.smashDims (init coords ++ [0])
 >
-> lookupCell             :: ∀ i . (Integral i, Ix i, Show i, VU.Unbox i) ⇒ [i] → Smashing i → (i, i)
-> lookupCell coords smashup@Smashing{ .. }
->                                          = cell
+> lookupCell             :: ∀ i . (Integral i, Ix i, Num i, Show i, VU.Unbox i) ⇒ [i] → Smashing i → (i, i)
+> lookupCell coords s
+>   | not (validCoords coords s)           = error $ unwords [fName, "invalid coords"]
+>   | null measured                        = error $ unwords [fName, "smashup has no subspaces"]
+>   | snd cell > 0                         = cell
+>   | otherwise                            = (snd $ minimum measured, 1)
 >   where
 >     fName                                = "lookupCell"
 >
->     cell
->       | not (validCoords coords smashup) = error $ unwords [fName, "invalid coords"]
->       | null measured                    = error $ unwords [fName, "smashup has no subspaces"]
->       | snd cell_ > 0                    = cell_
->       | otherwise                        = (snd $ minimum measured, 1)
+>     cell               :: (i, i)         = s.smashVec VU.! computeCellIndex s.smashDims coords
+>     measured           :: IntMap (Double, i)
+>     measured                             = IntMap.mapWithKey measure s.smashSpaces
 >       where
->         measured                         = IntMap.mapWithKey (measure coords) smashSpaces
->         cell_                            = smashVec VU.! computeCellIndex smashDims coords
+>         measure spaceId space            =
+>           minimum (map (distance (fromIntegral spaceId) coords) (listOutPoints space))
 >
->     measure            :: [i] → Int → [(i, i)] → (Double, i)   
->     measure coordsM spaceId space        =
->       let
->         listOut                          = listOutPoints space
->       in
->         profess
->           (not $ null listOut)
->           (unwords [fName, "minimum"])
->           (minimum (map (distance (fromIntegral spaceId) coordsM) listOut))
->
->     distance           :: i → [i] → [i] → (Double, i)
->     distance bix [] []                   = (0, bix)
->     distance bix (x:xs) (y:ys)           = (var + fst (distance bix xs ys), bix)
->       where
->         delta, var     :: Double
->         delta                            = fromIntegral (x - y)
->         var                              = delta * delta
->     distance _ _ _                       =
->       error $ unwords ["distance:", "input coords args have unequal lengths"]
+>         distance bix [] []                   = (0, bix)
+>         distance bix (x:xs) (y:ys)           = (var + fst (distance bix xs ys), bix)
+>           where
+>             delta, var :: Double
+>             delta                            = fromIntegral (x - y)
+>             var                              = delta * delta
+>         distance _ _ _                       = error $ unwords ["distance:", "args have unequal lengths"]
 >
 > listOutPoints          :: ∀ i . (Integral i) ⇒ [(i, i)] → [[i]]
 > listOutPoints []                         = [[]]

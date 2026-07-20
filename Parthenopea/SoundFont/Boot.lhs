@@ -1016,7 +1016,7 @@ smash task =====================================================================
 >     fName                                = "computeInstSmashup"
 >     trace_CIS                            = unwords [fName, tag, show (LazyI.keys pzs)]
 >
->     pzs                                  = accessPreZones fName pzdb bixen
+>     pzs                :: IntMap PreZone = accessPreZones fName pzdb bixen
 
 reorg task ============================================================================================================
           where appropriate, make one instrument out of many
