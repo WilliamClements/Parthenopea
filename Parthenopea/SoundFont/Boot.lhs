@@ -36,6 +36,7 @@ January 21, 2025
 > import Parthenopea.Repro.Modulation
 > import Parthenopea.Repro.Smashing
 > import Parthenopea.Repro.Zone
+> import Parthenopea.SoundFont.BootWork
 > import Parthenopea.SoundFont.Directives
 > import Parthenopea.SoundFont.Scoring
 > import Parthenopea.SoundFont.Runtime
@@ -60,15 +61,6 @@ a...If both True, a valid cross instrument pairing can still work even if absorp
 b...If both False, easy, just don't do either
 c...If cross True, absorption False, cross pairing only accomplished explicitly (honoring well-formed crossings)
 d...If cross False, absorption True, cross pairing only accomplished implicitly (no longer crossing after absorption)
-
-Garden an instrument collection =======================================================================================
-
-> data InstZoneRecord                      =
->   InstZoneRecord {
->     zswFile            :: !Int
->   , zswInst            :: !Int
->   , zswChanges         :: ChangeName F.Inst
->   , zsSmashup          :: Maybe (Smashing Word)}
 
 Runners keep stage interface functions as a simple fold ===============================================================
 
@@ -99,62 +91,10 @@ Runners keep stage interface functions as a simple fold ========================
 >   , _psDispos          :: ResultDispositions
 >   , psTasks            :: [(String, PairsSurvey → IntMap Int)]}
 > makeLenses ''PairsSurvey
-
-FileWork ==============================================================================================================
-
-> data Pairing                             =
->   Pairing {
->     _fwSamplePairings  :: IntMap Int                   {- [SampleIndex → SampleIndex]            -}
->   , _fwDirtyZs         :: IntMap IntSet}
->   deriving Show
-> defPairing             :: Pairing
-> defPairing                               =
->   Pairing
->     IntMap.empty 
->     IntMap.empty
-> makeLenses ''Pairing
->
-> data FileWork                            =
->   FileWork {
->     _fwDirectives      :: Directives
->   , _fwZRecs           :: IntMap InstZoneRecord        {- [InstIndex → zrec]                     -}
->   , _fwPreZones        :: LazyI.IntMap PreZone         {- [BagIndex → pz]                        -}
->
->   , _fwZoneOwners      :: IntMap IntSet                {- [InstIndex → [BagIndex]]               -}
->   , _fwZoneCrossing    :: IntMap IntSet                {- [InstIndex → [BagIndex]]               -}
->
->   , _fwPreSamples      :: Map PreSampleKey PreSample
->   , _fwPerInstruments  :: Map PerGMKey PerInstrument
->   , _fwMatches         :: Matches
->   , _fwPairing         :: Pairing
->   , _fwDirtyIs         :: IntSet                       {- [InstIndex]                            -}
->   , _fwDispositions    :: ResultDispositions}
-> defFileWork            :: Directives → FileWork
-> defFileWork dives                        =
->   FileWork
->    dives 
->    IntMap.empty
->    LazyI.empty
->    IntMap.empty 
->    IntMap.empty
->    Map.empty
->    Map.empty
->    defMatches
->    defPairing
->    IntSet.empty
->    virginrd
-> makeLenses ''FileWork
 >
 > makeLenses ''ZRecRunner
 > makeLenses ''Capture
 > makeLenses ''Vet
-
-> instance Show FileWork where
->   show fw                                =
->     unwords [  "FileWork"
->              , show (length (fw ^. fwZRecs)), "=#zrecs"
->              , show (length (fw ^. fwPerInstruments)), "=#cached"
->              , show (fw ^. fwDispositions)]
 >
 > data PairingSlot                         =
 >   PairingSlot {

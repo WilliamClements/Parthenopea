@@ -52,7 +52,8 @@ library
     hs-source-dirs:     .
     exposed-modules:    Parthenopea.Debug, Parthenopea.Music.Baking, Parthenopea.Music.MidiMonster,
                         Parthenopea.Music.Passage, Parthenopea.Music.Siren, Parthenopea.Repro.Discrete, 
-                        Parthenopea.SoundFont.Boot, Parthenopea.SoundFont.Command, Parthenopea.SoundFont.Directives,
+                        Parthenopea.SoundFont.Boot, Parthenopea.SoundFont.BootWork,
+                        Parthenopea.SoundFont.Command, Parthenopea.SoundFont.Directives,
                         Parthenopea.SoundFont.Runtime, Parthenopea.SoundFont.SFSpec, Parthenopea.SoundFont.Utility
     other-modules:      Parthenopea.Music.PassageTest, Parthenopea.Repro.Chart, Parthenopea.Repro.DiscreteTest,
                         Parthenopea.Repro.Emission, Parthenopea.Repro.Envelopes, Parthenopea.Repro.EnvelopesTest,
