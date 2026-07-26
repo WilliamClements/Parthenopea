@@ -67,20 +67,13 @@ d...If cross False, absorption True, cross pairing only accomplished implicitly 
 >   , psKeyRange         :: !(Word, Word)
 >   , psVelRange         :: !(Word, Word)}
 >   deriving (Eq, Ord, Show)
-> data FileIterate                         =
->   FileIterate {
->     fiFw               :: FileWork
->   , fiTaskIfs          :: [(String, FileWork → FileWork)]}
-> instance Show FileIterate where
->   show fi                                =
->     unwords ["FileIterate", show fi.fiFw]
-> reduceFileIterate      :: FileIterate → FileSurvey
-> reduceFileIterate fi                     =
+> reduceFileWork         :: FileWork → FileSurvey
+> reduceFileWork fWork                     =
 >   FileSurvey
->     (fi.fiFw ^. fwPreZones)
->     (fi.fiFw ^. fwPerInstruments)
->     (fi.fiFw ^. fwMatches)
->     (fi.fiFw ^. fwDispositions)
+>     (fWork ^. fwPreZones)
+>     (fWork ^. fwPerInstruments)
+>     (fWork ^. fwMatches)
+>     (fWork ^. fwDispositions)
 >
 > data FileSurvey                          =
 >   FileSurvey {
@@ -97,29 +90,30 @@ d...If cross False, absorption True, cross pairing only accomplished implicitly 
 
 (Mostly ignoring dispo contribution as it is unproblematic)
 
-Task *preSample*    caches file's Sample Headers
-Task *smell*        creates sample-level Partner map, based on preSampleCache
-Task *instrument*   creates the zrec collection (IntMap InstZoneRecord) based on file's Instrument data
-Task *capture*      creates pzdb, based on file's Zone data, and generates zone owners
-Task *clean*
+   *preSample*    caches file's Sample Headers
+   *smell*        creates sample-level Partner map, based on preSampleCache
+   *instrument*   creates the zrec collection (IntMap InstZoneRecord) based on file's Instrument data
+   *capture*      creates pzdb, based on file's Zone data
+   *escrow*       creates owners map
+   *clean*
       processes the dirty instrument list
       deletes empty zrecs based on owners
       repairs owners map
-Task *adopt*        (adds dispos only, based on owners)
-Task *smash*        creates smashups based on owners and PreZone data
-Task *reorg*        invalidates owners by what it does
+   *adopt*        (adds dispos only, based on owners)
+   *smash*        creates smashups based on owners and PreZone data
+   *reorg*        invalidates owners by what it does
       deletes Instruments, in effect
       modifies thereby orphaned PreZones to belong to absorbing member Instrument
       repairs owners map afterward
-Task *match*        (modifies fuzzy data only) 
-Task *pair*
+   *match*        (modifies fuzzy data only) 
+   *pair*
       creates Action map, based on partners and PreZones
       does not modify PreZones
       adjusts for exotic pairing ahead of smash 2 and perI
-Task *vet*
+   *vet*
       modifies or deletes PreZones based on Action map
-Task *shrink*       carries out required smashup invalidations 
-Task *perI*         creates PerInstrument map based on owners and PreZone data
+   *shrink*       carries out required smashup invalidations 
+   *perI*         creates PerInstrument map based on owners and PreZone data
 
 FileWork development ==================================================================================================
 
@@ -128,12 +122,9 @@ FileWork development ===========================================================
 >                , shrinkTaskIf
 >                        :: SFFileBoot → ([InstrumentName], [PercussionSound]) → FileWork → FileWork
 >
-> makeFileIterate        :: Directives → SFFileBoot → ([InstrumentName], [PercussionSound]) → FileIterate
-> makeFileIterate dives sffile rost        =
->   FileIterate
->     (defFileWork dives)
->     [
->        ("preSample",  preSample)
+> makeFileIterate        :: SFFileBoot → ([InstrumentName], [PercussionSound]) → [(String, FileWork → FileWork)]
+> makeFileIterate sffile rost              =
+>     [  ("preSample",  preSample)
 >      , ("smell",      smell)
 >      , ("instrument", instrument)
 >      , ("capture",    clean . escrow . capture)
@@ -182,15 +173,11 @@ Boot executive function ========================================================
 >     bootOne (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
 >                                          =
 >       let
+>         fWork                            = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)
+>                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn
+>             
 >         sy, sy'        :: FileSurvey
->         sy                               = reduceFileIterate ingestFile
->         ingestFile                       = head
->                                            $ dropWhile unfinished
->                                            $ iterate' nextGen (makeFileIterate dives sffile rost)
->           where
->             unfinished fiIn              = (not . null) fiIn.fiTaskIfs
->             nextGen fiIn                 = fiIn{ fiFw = (snd . head) fiIn.fiTaskIfs fiIn.fiFw
->                                                , fiTaskIfs = tail fiIn.fiTaskIfs}
+>         sy                               = reduceFileWork fWork
 >         vFiles'                          = vFiles `VB.snoc` sffile{zPreZonesBoot = sy.sPreZones}
 >         sy'                              =
 >           sy{sPerInstruments             = Map.union cacheIn sy.sPerInstruments
@@ -202,20 +189,25 @@ Boot executive function ========================================================
 pre-sample task =======================================================================================================
           critique all Sample records in the file
 
-> preSampleTaskIf sffile _ fWork           = foldl' sample fWork sis
+> preSampleTaskIf sffile _ fWork           = fWork & (fwPreSamples .~ preSamplesOut) . (fwDispositions .~ rdOut)
 >   where
 >     fName                                = "preSampleTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
 >     sis                                  = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
 >
->     sample             :: FileWork → Word → FileWork
->     sample fwForm si                     = fwForm & ((fwPreSamples .~ preSamples') . (fwDispositions .~ rd'))
+>     (preSamplesOut, rdOut)               =
+>       let
+>         ftuple                           = (fWork ^. fwPreSamples, fWork ^. fwDispositions)
+>       in
+>         foldl' (uncurry sample) ftuple sis
+>
+>     sample preSamplesIn rdIn si          = (preSamplesIn', rdIn')
 >       where
->         preSamples'                      = if dropped ssSample
->                                              then fwForm ^. fwPreSamples
->                                              else Map.insert presk ps (fwForm ^. fwPreSamples)
->         rd'                              = dispose presk ssSample (fwForm ^. fwDispositions)
+>         preSamplesIn'                    = if dropped ssSample
+>                                              then preSamplesIn
+>                                              else Map.insert presk ps preSamplesIn
+>         rdIn'                            = dispose presk ssSample rdIn
 >
 >         presk                            = PreSampleKey sffile.zWordFBoot si
 >         ps                               = ChangeName shdr changes name
@@ -284,17 +276,22 @@ smell task =====================================================================
 instrument task =======================================================================================================
           instantiate InstZoneRecord per Instrument
 
-> instrumentTaskIf sffile _ fWork          = foldl' instInst fWork iis
+> instrumentTaskIf sffile _ fWork          = fWork & (fwZRecs .~ zrecsOut) . (fwDispositions .~ rdOut)
 >   where
 >     fName                                = "instrumentTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
 >     iis                                  = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
 >
->     instInst           :: FileWork → Word → FileWork
->     instInst fwForm wInst
+>     (zrecsOut, rdOut)                    =
+>       let
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwDispositions)
+>       in
+>         foldl' (uncurry instInst) ftuple iis
+>
+>     instInst zrecsIn rdIn wInst
 >       | iinst.instBagNdx <= jinst.instBagNdx
->                                          = fwForm & (fwZRecs .~ zrecs') . (fwDispositions .~ rd')
+>                                          = (zrecsIn', rdIn')
 >       | otherwise                        =
 >         error $ unwords [fName, "corrupt instBagNdx", show (iinst.instBagNdx, jinst.instBagNdx)]
 >       where
@@ -306,9 +303,9 @@ instrument task ================================================================
 >         raw                              = iinst.instName
 >         good                             = fixName raw
 >
->         zrecs'
->           | dropped ssSurvey             = fwForm ^. fwZRecs
->           | otherwise                    = LazyI.insert newZRec.zswInst newZRec (fwForm ^. fwZRecs)
+>         zrecsIn'
+>           | dropped ssSurvey             = zrecsIn
+>           | otherwise                    = LazyI.insert newZRec.zswInst newZRec zrecsIn
 >           where
 >             changes                      = if wasRescued BadName ssSurvey then singleton FixBadName else []
 >             finalName                    = if wasRescued BadName ssSurvey then good else raw
@@ -318,7 +315,7 @@ instrument task ================================================================
 >                 changes
 >                 finalName
 >             newZRec                      = makeZRec pergm cn
->         rd'                              = dispose pergm ssSurvey (fwForm ^. fwDispositions)
+>         rdIn'                            = dispose pergm ssSurvey rdIn
 >
 >         ssSurvey
 >           | iinst.instBagNdx == jinst.instBagNdx
@@ -415,16 +412,8 @@ produce judgements and process them ============================================
 >
 >         pz                               = makePreZone sffile.zWordFBoot pergm.pgkwInst bix digest pres.cnSource
 >
->         prezk                            = PreZoneKey 
->                                             sffile.zWordFBoot 
->                                             pergm.pgkwInst
->                                             bix
->                                             pz.pzWordS
->         presk                            = PreSampleKey 
->                                             sffile.zWordFBoot 
->                                             pz.pzWordS
->
->         mpres                            = presk `Map.lookup` (fWork ^. fwPreSamples)
+>         prezk                            = extractZoneKey pz
+>         mpres                            = extractSampleKey pz `Map.lookup` (fWork ^. fwPreSamples)
 >         pres                             = deJust "pres" mpres
 >
 >         probeLimits                      =

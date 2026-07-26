@@ -48,7 +48,6 @@ September 12, 2024
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import qualified Data.Vector.Strict      as VB
-> import Debug.Trace
 > import Euterpea.Music
 > import Parthenopea.Debug
 > import Parthenopea.Music.Siren
