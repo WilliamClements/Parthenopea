@@ -6,7 +6,7 @@
 
 BootWork
 William Clements
-January 21, 2025
+July 20, 2026
 
 > module Parthenopea.SoundFont.BootWork where
 >
@@ -33,6 +33,17 @@ Garden an instrument collection ================================================
 >   , zswInst            :: !Int
 >   , zswChanges         :: ChangeName F.Inst
 >   , zsSmashup          :: Maybe (Smashing Word)}
+> instance Show InstZoneRecord where
+>   show zrec                              =
+>     unwords ["InstZoneRecord", show (zrec.zswFile, zrec.zswInst)]
+> makeZRec               :: PerGMKey → ChangeName F.Inst → InstZoneRecord
+> makeZRec pergm changes                   =
+>   InstZoneRecord 
+>     pergm.pgkwFile 
+>     (fromIntegral pergm.pgkwInst)
+>     changes Nothing
+> instKey                :: InstZoneRecord → PerGMKey
+> instKey zrec                             = stdPerGMKey zrec.zswFile zrec.zswInst
 >
 > data Pairing                             =
 >   Pairing {
@@ -44,13 +55,19 @@ Garden an instrument collection ================================================
 >   Pairing
 >     IntMap.empty 
 >     IntMap.empty
-> makeLenses ''Pairing
 >
+> data PairsSurvey                         =
+>   PairsSurvey {
+>     _psUnpaired        :: IntSet                       {- [BagIndex]                             -}
+>   , _psPaired          :: IntMap Int                   {- [BagIndex → BagIndex]                  -}
+>   , _psDispos          :: ResultDispositions
+>   , psTasks            :: [(String, PairsSurvey → IntMap Int)]}
+
 > data FileWork                            =
 >   FileWork {
 >     _fwDirectives      :: Directives
->   , _fwZRecs           :: IntMap InstZoneRecord        {- [InstIndex → zrec]                     -}
->   , _fwPreZones        :: LazyI.IntMap PreZone         {- [BagIndex → pz]                        -}
+>   , _fwZRecs           :: LazyI InstZoneRecord         {- [InstIndex → zrec]                     -}
+>   , _fwPreZones        :: LazyI PreZone                {- [BagIndex → pz]                        -}
 >
 >   , _fwZoneOwners      :: IntMap IntSet                {- [InstIndex → [BagIndex]]               -}
 >   , _fwZoneCrossing    :: IntMap IntSet                {- [InstIndex → [BagIndex]]               -}
@@ -65,7 +82,7 @@ Garden an instrument collection ================================================
 > defFileWork dives                        =
 >   FileWork
 >    dives 
->    IntMap.empty
+>    LazyI.empty
 >    LazyI.empty
 >    IntMap.empty 
 >    IntMap.empty
@@ -75,7 +92,11 @@ Garden an instrument collection ================================================
 >    defPairing
 >    IntSet.empty
 >    virginrd
+>
 > makeLenses ''FileWork
+> makeLenses ''Pairing
+> makeLenses ''PairsSurvey
+>
 > instance Show FileWork where
 >   show fw                                =
 >     unwords [  "FileWork"

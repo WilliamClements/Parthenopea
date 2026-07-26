@@ -122,7 +122,7 @@ needs to use runSF to run all the signal functions in the collection.
 >      -- ^ Duration of the music in seconds, 
 >      -- and a signal function that plays the music.
 > 
-> renderSF2 m im = 
+> renderSF2 m im                           = 
 >   let (pf, d)                            = perform1Dur $ toMusic1 m
 >       allsf                              = pSwitch IntMap.empty (toEvtSF pf im) modSF
 >   in (fromRational d, allsf)

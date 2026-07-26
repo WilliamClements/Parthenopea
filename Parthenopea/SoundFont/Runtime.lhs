@@ -53,14 +53,14 @@ February 1, 2025
 >     zWordFBoot         :: !Int
 >   , zFilename          :: FilePath
 >   , zFileArrays        :: FileArrays
->   , zPreZonesBoot      :: LazyI.IntMap PreZone
+>   , zPreZonesBoot      :: LazyI PreZone
 >   , zSquirrelSample    :: SampleArrays}
 >
 > data SFFileRuntime                       =
 >   SFFileRuntime {
 >     zWordFRuntime      :: !Int
 >   , zPerInstrument     :: IntMap PerInstrument
->   , zPreZonesRuntime   :: LazyI.IntMap PreZone
+>   , zPreZonesRuntime   :: LazyI PreZone
 >   , ks                 :: SampleArrays}
 > instance Show SFFileRuntime where
 >   show sffile                            =

@@ -97,7 +97,7 @@ You see there is some overlap between Zone 1 and Zone 2.
 >
 >     blendIn            :: VU.Vector (i, i) → Int → [(i, i)] → VU.Vector (i, i)
 >     blendIn vec spaceId_ rngs
->       | traceIf trace_EA False           = undefined
+>       | traceNot trace_EA False          = undefined
 >       | otherwise                        = VU.accum smashCell vec eAssocs
 >       where
 >         fName                            = "blendIn"

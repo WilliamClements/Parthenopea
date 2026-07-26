@@ -12,6 +12,7 @@ September 12, 2024
 >        ( ArtifactGrade(..)
 >        , badButMaybeFix
 >        , combineMatches
+>        , combinerd
 >        , computeFFMatches
 >        , defMatches
 >        , Disposition(..)
@@ -38,7 +39,7 @@ September 12, 2024
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import qualified Data.Bifunctor          as BF
-> import qualified Data.IntMap.Lazy as LazyI
+> import qualified Data.IntMap.Lazy        as LazyI
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet (IntSet)
 > import Data.List
@@ -47,6 +48,7 @@ September 12, 2024
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import qualified Data.Vector.Strict      as VB
+> import Debug.Trace
 > import Euterpea.Music
 > import Parthenopea.Debug
 > import Parthenopea.Music.Siren
@@ -383,7 +385,7 @@ tournament starts here =========================================================
 
 > proposeCandidates      :: Directives
 >                           → ([InstrumentName], [PercussionSound]) 
->                           → VB.Vector (LazyI.IntMap PreZone)
+>                           → VB.Vector (LazyI PreZone)
 >                           → Map PerGMKey PerInstrument
 >                           → Matches
 >                           → IO (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
@@ -401,7 +403,7 @@ tournament starts here =========================================================
 >                           → (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
 >     propose (wI, wP) pergmI perI         = (proposeInst, proposePerc)
 >       where
->         pzdb           :: LazyI.IntMap PreZone
+>         pzdb           :: LazyI PreZone
 >         pzdb                             = vpzdbs VB.! pergmI.pgkwFile
 >
 >         proposeInst    :: Map InstrumentName [PerGMScored]
@@ -486,7 +488,7 @@ tournament starts here =========================================================
 >                                            >>= Just . (pzdb LazyI.!) . fromIntegral
 >                                            >>= \q → Just (F.sampleName (effPZShdr q))
 >
->         computeGrade   :: LazyI.IntMap PreZone → ArtifactGrade
+>         computeGrade   :: LazyI PreZone → ArtifactGrade
 >         computeGrade pzs                 = gradeEmpiricals (Grader ssWeights 500) empiricals
 >           where
 >             zs                           = LazyI.elems pzs
@@ -577,6 +579,11 @@ tournament starts here =========================================================
 >     preSampleDispos    :: Lazy.Map PreSampleKey     [Scan]
 >   , preInstDispos      :: Lazy.Map PerGMKey         [Scan]
 >   , preZoneDispos      :: Lazy.Map PreZoneKey       [Scan]}
+> combinerd rd1 rd2                        =
+>   rd1{  preSampleDispos                  = Lazy.unionWith (++) rd1.preSampleDispos rd2.preSampleDispos
+>       , preInstDispos                    = Lazy.unionWith (++) rd1.preInstDispos   rd2.preInstDispos
+>       , preZoneDispos                    = Lazy.unionWith (++) rd1.preZoneDispos   rd2.preZoneDispos}
+
 >
 > class SFKeyType a where
 >   sfkey                :: Int → Word → a

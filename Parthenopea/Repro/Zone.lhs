@@ -23,6 +23,7 @@ February 15, 2026
 >        , isRightPZ
 >        , isStereoInst
 >        , isStereoPZ
+>        , LazyI
 >        , makeMono
 >        , makePreZone
 >        , normalizeLooping
@@ -53,6 +54,8 @@ February 15, 2026
 > import Parthenopea.SoundFont.Directives
 > import Parthenopea.SoundFont.SFSpec
 > import Parthenopea.SoundFont.Utility
+>
+> type LazyI                               = LazyI.IntMap
 >
 > data SFZone =
 >   SFZone {
@@ -153,8 +156,8 @@ February 15, 2026
 >      digest defZone (ChangeEar shdr [])
 >      Nothing
 >     
-> accessPreZone          :: String → LazyI.IntMap PreZone → Int → PreZone
-> accessPreZones         :: String → LazyI.IntMap PreZone → IntSet → LazyI.IntMap PreZone
+> accessPreZone          :: String → LazyI PreZone → Int → PreZone
+> accessPreZones         :: String → LazyI PreZone → IntSet → LazyI PreZone
 > accessPreZone tag pzs bix                =
 >   fromJust $ (bix `LazyI.lookup` pzs) <|> error (unwords ["accessPreZone", tag, "Nothing at bix", show bix])
 > accessPreZones tag pzs                   = LazyI.fromSet (accessPreZone tag pzs)

@@ -137,8 +137,7 @@ Implement PCommand =============================================================
 >   tsStart                                ← getZonedTime
 >   putStr $ reapEmissions [Unblocked $ unwords ["renderSong", name], EndOfLine]
 >
->   let ks                                 = Map.keys shreds
->   let (is, ps)                           = (lefts ks, rights ks)
+>   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
 >   putStr $ reapEmissions (concatMap snd esI ++ concatMap snd esP)
 >     -- render song only if all OK

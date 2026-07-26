@@ -1,7 +1,6 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
-> {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Boot
@@ -18,7 +17,7 @@ January 21, 2025
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Either
-> import qualified Data.IntMap.Lazy as LazyI
+> import qualified Data.IntMap.Lazy        as LazyI
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
@@ -42,7 +41,7 @@ January 21, 2025
 > import Parthenopea.SoundFont.Runtime
 > import Parthenopea.SoundFont.SFSpec
 > import Parthenopea.SoundFont.Utility
-  
+
 a Boot problematic ====================================================================================================
 
 Each stage interface function takes FileWork and returns modified FileWork. 
@@ -62,48 +61,13 @@ b...If both False, easy, just don't do either
 c...If cross True, absorption False, cross pairing only accomplished explicitly (honoring well-formed crossings)
 d...If cross False, absorption True, cross pairing only accomplished implicitly (no longer crossing after absorption)
 
-Runners keep stage interface functions as a simple fold ===============================================================
-
-> data ZRecRunner                          =
->   ZRecRunner {
->     _iZRecs            :: IntMap InstZoneRecord
->  ,  _iDispo            :: ResultDispositions}
-> defZRec                                  = ZRecRunner IntMap.empty virginrd
->
-> data Capture                             =
->   Capture {
->     _uZRecs            :: IntMap InstZoneRecord
->  ,  _uPzs              :: LazyI.IntMap PreZone
->  ,  _uSFZone           :: SFZone
->  ,  _uDispo            :: ResultDispositions}
-> defCapture                               = Capture IntMap.empty LazyI.empty defZone virginrd
->
-> data Vet                                 =
->   Vet {
->     _ipzdb             :: LazyI.IntMap PreZone
->  ,  _ipDispo           :: ResultDispositions}
-> defVet                                   = Vet LazyI.empty virginrd
->
-> data PairsSurvey                         =
->   PairsSurvey {
->     _psUnpaired        :: IntSet                       {- [BagIndex]                             -}
->   , _psPaired          :: IntMap Int                   {- [BagIndex → BagIndex]                  -}
->   , _psDispos          :: ResultDispositions
->   , psTasks            :: [(String, PairsSurvey → IntMap Int)]}
-> makeLenses ''PairsSurvey
->
-> makeLenses ''ZRecRunner
-> makeLenses ''Capture
-> makeLenses ''Vet
->
 > data PairingSlot                         =
 >   PairingSlot {
 >     psInst             :: Maybe Word
 >   , psKeyRange         :: !(Word, Word)
 >   , psVelRange         :: !(Word, Word)}
 >   deriving (Eq, Ord, Show)
->
-> data FileIterate =
+> data FileIterate                         =
 >   FileIterate {
 >     fiFw               :: FileWork
 >   , fiTaskIfs          :: [(String, FileWork → FileWork)]}
@@ -120,7 +84,7 @@ Runners keep stage interface functions as a simple fold ========================
 >
 > data FileSurvey                          =
 >   FileSurvey {
->     sPreZones          :: LazyI.IntMap PreZone
+>     sPreZones          :: LazyI PreZone
 >   , sPerInstruments    :: Map PerGMKey PerInstrument
 >   , sMatches           :: Matches
 >   , sDispositions      :: ResultDispositions}
@@ -159,7 +123,7 @@ Task *perI*         creates PerInstrument map based on owners and PreZone data
 
 FileWork development ==================================================================================================
 
-> preSampleTaskIf, smellTaskIf, instrumentTaskIf, captureTaskIf, pairTaskIf, vetTaskIf
+> preSampleTaskIf, smellTaskIf, instrumentTaskIf, captureTaskIf, escrowTaskIf, pairTaskIf, vetTaskIf
 >                , adoptTaskIf, smashTaskIf, reorgTaskIf, matchTaskIf, cleanTaskIf, perITaskIf
 >                , shrinkTaskIf
 >                        :: SFFileBoot → ([InstrumentName], [PercussionSound]) → FileWork → FileWork
@@ -172,7 +136,7 @@ FileWork development ===========================================================
 >        ("preSample",  preSample)
 >      , ("smell",      smell)
 >      , ("instrument", instrument)
->      , ("capture",    clean . shrink . capture)
+>      , ("capture",    clean . escrow . capture)
 >      , ("smash 1",    smash)
 >      , ("reorg",      clean . shrink . reorg) 
 >      , ("pair",       pair)
@@ -186,6 +150,7 @@ FileWork development ===========================================================
 >     smell                                = smellTaskIf        sffile rost
 >     instrument                           = instrumentTaskIf   sffile rost
 >     capture                              = captureTaskIf      sffile rost
+>     escrow                               = escrowTaskIf       sffile rost
 >     clean                                = cleanTaskIf        sffile rost
 >     smash                                = smashTaskIf        sffile rost
 >     reorg                                = reorgTaskIf        sffile rost
@@ -234,50 +199,27 @@ Boot executive function ========================================================
 >       in
 >         (vFiles', sy')
 
-support sample and instance ===========================================================================================
-
-> combinerd              :: ResultDispositions → ResultDispositions → ResultDispositions
-> combinerd rd1 rd2                        =
->   rd1{  preSampleDispos                  = Lazy.unionWith (++) rd1.preSampleDispos rd2.preSampleDispos
->       , preInstDispos                    = Lazy.unionWith (++) rd1.preInstDispos   rd2.preInstDispos
->       , preZoneDispos                    = Lazy.unionWith (++) rd1.preZoneDispos   rd2.preZoneDispos}
->
-> formComprehension      :: ∀ r a . SFKeyType r ⇒ SFFileBoot → (FileArrays → Array Word a) → [r]
-> formComprehension sffile blobfun         = map (sfkey sffile.zWordFBoot) bRange
->   where
->     fName                                = "formComprehension"
->
->     (stF, enF)                           = bounds $ blobfun sffile.zFileArrays
->     bRange                               =
->       profess
->         ((stF == 0) && (stF <= enF) && (enF < 2_147_483_648))
->         (error $ unwords [fName, "corrupt blob indexing", show (stF, enF)])
->         (deriveRange stF enF)
-
 pre-sample task =======================================================================================================
           critique all Sample records in the file
 
-> preSampleTaskIf sffile _ fWork           = foldl' sample fWork (formComprehension sffile ssShdrs)
+> preSampleTaskIf sffile _ fWork           = foldl' sample fWork sis
 >   where
 >     fName                                = "preSampleTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
+>     sis                                  = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
 >
->     violated, accepted :: Impact → String → [Scan]
->     violated imp clue                    =
->       [Scan Violated imp fName clue]
->     accepted imp clue                    =
->       [Scan Accepted imp fName clue]
+>     sample             :: FileWork → Word → FileWork
+>     sample fwForm si                     = fwForm & ((fwPreSamples .~ preSamples') . (fwDispositions .~ rd'))
+>       where
+>         preSamples'                      = if dropped ssSample
+>                                              then fwForm ^. fwPreSamples
+>                                              else Map.insert presk ps (fwForm ^. fwPreSamples)
+>         rd'                              = dispose presk ssSample (fwForm ^. fwDispositions)
 >
->     sample fwForm presk                  =
->       let
->         preSamples                       = fwForm ^. fwPreSamples
->         preSampleCache                   =
->           if dropped ssSample
->             then preSamples
->             else Map.insert presk ps preSamples
+>         presk                            = PreSampleKey sffile.zWordFBoot si
 >         ps                               = ChangeName shdr changes name
->         shdr                             = sffile.zFileArrays.ssShdrs ! presk.pskwSampleIndex
+>         shdr                             = sffile.zFileArrays.ssShdrs ! si
 >
 >         raw                              = shdr.sampleName
 >         good                             = fixName raw
@@ -304,20 +246,22 @@ pre-sample task ================================================================
 >         (ssSample, changes, name)        = if wasRescued BadName ssSample_
 >                                              then (ssSample_, singleton FixBadName, good)
 >                                              else (ssSample_, [],                   raw)
->       in
->         (  (fwPreSamples .~ preSampleCache)
->          . (fwDispositions .~ dispose presk ssSample (fwForm ^. fwDispositions))) fwForm
+>
+>     violated, accepted :: Impact → String → [Scan]
+>     violated imp clue                    =
+>       [Scan Violated imp fName clue]
+>     accepted imp clue                    =
+>       [Scan Accepted imp fName clue]
 
 smell task ============================================================================================================
           create sample header partner map
           - note: all successful non-linkless PreZone pairings map their L and R to these shdr partners
 
-> smellTaskIf _ _ fWork                    = ((fwPairing . fwSamplePairings) .~ partnerMap) fWork
+> smellTaskIf _ _ fWork                    = fWork & (fwPairing . fwSamplePairings) .~ partnerMap
 >   where
 >     partnerMap         :: IntMap Int                   {- [SampleIndex → SampleIndex]            -}
 >     partnerMap                           = Map.foldlWithKey smell IntMap.empty allLeft
->                                              where allLeft = Map.filter isLeftPS preSamples
->     preSamples                           = fWork ^. fwPreSamples
+>                                              where allLeft = Map.filter isLeftPS (fWork ^. fwPreSamples)
 >
 >     smell              :: IntMap Int → PreSampleKey → PreSample → IntMap Int
 >     smell m presk pres                   = maybe m enter mback
@@ -328,7 +272,8 @@ smell task =====================================================================
 >         siIn                             = fromIntegral presk.pskwSampleIndex
 >         siOut                            = fromIntegral (effPSShdr pres).sampleLink
 >
->         mback_                           = presk{pskwSampleIndex = fromIntegral siOut} `Map.lookup` preSamples
+>         mback_                           =
+>           presk{pskwSampleIndex = fromIntegral siOut} `Map.lookup` (fWork ^. fwPreSamples)
 >         mback                            = mback_ >>= backOk
 >
 >         backOk opres                     =
@@ -336,74 +281,34 @@ smell task =====================================================================
 >             then Just siOut
 >             else Nothing
 
-InstZoneRecord administration =========================================================================================
-
-> instance Show InstZoneRecord where
->   show zrec                              =
->     unwords ["InstZoneRecord", show (zrec.zswFile, zrec.zswInst)]
-> makeZRec               :: PerGMKey → ChangeName F.Inst → InstZoneRecord
-> makeZRec pergm changes                   =
->   InstZoneRecord 
->     pergm.pgkwFile 
->     (fromIntegral pergm.pgkwInst)
->     changes Nothing
-> instKey                :: InstZoneRecord → PerGMKey
-> instKey zrec                             = stdPerGMKey zrec.zswFile zrec.zswInst
-> zrecSmash              :: FileWork → Int → Smashing Word
-> zrecSmash fWork inst                     = fromJust ((fWork ^. fwZRecs) IntMap.! inst).zsSmashup
-
-iterating InstZoneRecord collection ===================================================================================
-
-> zrecTask               :: (InstZoneRecord
->                            → ResultDispositions
->                            → (Maybe InstZoneRecord, ResultDispositions))
->                            → FileWork → FileWork
-> zrecTask userFun fWork                   = ((fwZRecs .~ zrecs') . (fwDispositions .~ rd')) fWork
->   where
->     zrecs'             :: IntMap InstZoneRecord
->     rd'                :: ResultDispositions
->     (zrecs', rd')                        =
->       foldl' taskRunner (fWork ^. fwZRecs, fWork ^. fwDispositions) (fWork ^. fwZRecs)
->
->     taskRunner         :: (IntMap InstZoneRecord, ResultDispositions)
->                           → InstZoneRecord
->                           → (IntMap InstZoneRecord, ResultDispositions)
->     taskRunner (zrecs, rdFold) zrec      =
->       let
->         mzrec          :: Maybe InstZoneRecord
->         (mzrec, rdFold')                 = userFun zrec rdFold
->       in
->         (IntMap.update (const mzrec) zrec.zswInst zrecs, rdFold')
-
 instrument task =======================================================================================================
           instantiate InstZoneRecord per Instrument
 
-> instrumentTaskIf sffile _ fWork          = work
+> instrumentTaskIf sffile _ fWork          = foldl' instInst fWork iis
 >   where
 >     fName                                = "instrumentTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
+>     iis                                  = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
 >
->     processed          :: ZRecRunner     = foldl' instInst (spawn fWork defZRec) (formComprehension sffile ssInsts)
->     work               :: FileWork       = imbibe fWork processed
->
->     instInst           :: ZRecRunner → PerGMKey → ZRecRunner
->     instInst inst pergm
+>     instInst           :: FileWork → Word → FileWork
+>     instInst fwForm wInst
 >       | iinst.instBagNdx <= jinst.instBagNdx
->                                          = ((iZRecs .~ zrecs') . (iDispo .~ rd')) inst
+>                                          = fwForm & (fwZRecs .~ zrecs') . (fwDispositions .~ rd')
 >       | otherwise                        =
 >         error $ unwords [fName, "corrupt instBagNdx", show (iinst.instBagNdx, jinst.instBagNdx)]
 >       where
->         loadInst pergm                   = sffile.zFileArrays.ssInsts ! pergm.pgkwInst
->         iinst                            = loadInst pergm
->         jinst                            = loadInst pergm{pgkwInst = pergm.pgkwInst + 1}
+>         pergm                            = PerGMKey sffile.zWordFBoot wInst Nothing
+>         loadInst ii                      = sffile.zFileArrays.ssInsts ! ii
+>         iinst                            = loadInst wInst
+>         jinst                            = loadInst (wInst + 1)
 >
 >         raw                              = iinst.instName
 >         good                             = fixName raw
 >
 >         zrecs'
->           | dropped ssSurvey             = inst ^. iZRecs
->           | otherwise                    = IntMap.insert newZRec.zswInst newZRec (inst ^. iZRecs)
+>           | dropped ssSurvey             = fwForm ^. fwZRecs
+>           | otherwise                    = LazyI.insert newZRec.zswInst newZRec (fwForm ^. fwZRecs)
 >           where
 >             changes                      = if wasRescued BadName ssSurvey then singleton FixBadName else []
 >             finalName                    = if wasRescued BadName ssSurvey then good else raw
@@ -413,7 +318,7 @@ instrument task ================================================================
 >                 changes
 >                 finalName
 >             newZRec                      = makeZRec pergm cn
->         rd'                              = dispose pergm ssSurvey (inst ^. iDispo)
+>         rd'                              = dispose pergm ssSurvey (fwForm ^. fwDispositions)
 >
 >         ssSurvey
 >           | iinst.instBagNdx == jinst.instBagNdx
@@ -429,115 +334,116 @@ instrument task ================================================================
 capture task ==========================================================================================================
           populate zrecs with PreZones
 
-> captureTaskIf sffile _ fWork             = (fwZoneOwners .~ makeOwners (work ^. fwPreZones)) work
+> captureTaskIf sffile _ fWork             = fWork &     (fwZRecs .~ zrecsOut)
+>                                                      . (fwPreZones .~ pzdbOut)
+>                                                      . (fwDispositions .~ rdOut)
 >   where
->     fName_                               = "captureTaskIf"
+>     uName                                = "captureTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives
 >     sw                                   = dives.synthSwitches
 >
->     processed          :: Capture        = LazyI.foldl' capture (spawn fWork defCapture) (fWork ^. fwZRecs)
->     work               :: FileWork       = imbibe fWork processed
+>     (zrecsOut, pzdbOut, _, rdOut)        = LazyI.foldl' capture ftuple (fWork ^. fwZRecs)
+>       where
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwPreZones, defZone, fWork ^. fwDispositions)
 >
->     capture            :: Capture → InstZoneRecord → Capture
->     capture captIn zrec                  =
->       ((uZRecs .~ zrecs) . (uDispo .~ dispose pergm ssCap (captOut ^. uDispo))) captOut
+>     capture (zrecsIn, pzdbIn, _, rdIn) zrec
+>                                          = (zrecsIn', pzdbIn', defZone, rdIn')
 >       where
 >         pergm                            = instKey zrec
+>         rdMain                           = dispose (instKey zrec) ss rdIn
 >         iName                            = zrec.zswChanges.cnName
 >
->         (zrecs, ssCap)                   =
->           if any (isLeft . snd) results
->             then (captOut ^. uZRecs,                                              ssInstrumentCaptured iName)
->             else (IntMap.update (const Nothing) zrec.zswInst (captOut ^. uZRecs), ssBadZones)
->
->         capturePreZone :: Word → (Word, Either PreZone (PreZoneKey, [Scan]))
->         capturePreZone bix
->           | isNothing digest.zdSampleIndex
->                                          = (bix, Right (prezk, ssGlobalZone))
->           | isNothing mpres              = (bix, Right (prezk, ssOrphaned))
->           | not (okGMRanges digest)      = (bix, Right (prezk, ssBadGMRange      (rangeClue pz)))
->           | hasRom pz                    = (bix, Right (prezk, ssRom             (romClue pz)))
->           | isJust probeLimits           = (bix, Right (prezk, ssApplied         (fromJust probeLimits)))
->           | otherwise                    = (bix, Left pz{pzChanges = ChangeEar (effPSShdr pres) []})
->           where
->             gens       :: [F.Generator]
->             gens                         =
->               let
->                 (xgeni, ygeni)           = (F.genNdx $ ibags ! bix, F.genNdx $ ibags ! (bix + 1))
->                                              where ibags = sffile.zFileArrays.ssIBags
->               in
->                 profess
->                   (0 <= xgeni && xgeni <= ygeni)
->                   (unwords [fName_, "SoundFont file corrupt (gens)"])
->                   (map (sffile.zFileArrays.ssIGens !) (deriveRange xgeni ygeni))
->             
->             digest                       = formDigest gens                                 
->
->             pz                           = makePreZone sffile.zWordFBoot pergm.pgkwInst bix digest pres.cnSource
->
->             prezk                        = PreZoneKey 
->                                             sffile.zWordFBoot 
->                                             pergm.pgkwInst
->                                             bix
->                                             pz.pzWordS
->             presk                        = PreSampleKey 
->                                             sffile.zWordFBoot 
->                                             pz.pzWordS
->
->             mpres                        = presk `Map.lookup` (fWork ^. fwPreSamples)
->             pres                         = deJust (unwords [fName_, "pres"]) mpres
->
->             probeLimits                  =
->               if ok
->                 then Nothing
->                 else Just $ unwords [showHex stA [], showHex enA [], showHex stL [], showHex enL []
->                                    , show digest.zdSampleMode]
->               where
->                 shdr                     = effPZShdr pz
->
->                 stA                      = shdr.start     + fromIntegral digest.zdStart
->                 enA                      = shdr.end       + fromIntegral digest.zdEnd
->                 stL                      = shdr.startLoop + fromIntegral digest.zdStartLoop
->                 enL                      = shdr.endLoop   + fromIntegral digest.zdEndLoop
->
->                 ok                       =
->                   0 <= stA && stA <= enA && 0 <= stL && stL <= enL
->                   && enA - stA < 2 ^ (22::Word)
->                   && (digest.zdSampleMode == Just A.NoLoop || enL - stL < 2 ^ (22::Word))
+>         (zrecsIn', ss)                   =
+>           if any (isLeft . snd) judged
+>             then (zrecsIn,                                 ssCaptured iName)
+>             else (LazyI.delete zrec.zswInst zrecsIn,       ssBadZones)
 
-produce and process capture results ===================================================================================
+produce judgements and process them ===================================================================================
 
->         results                          =
+>         judged         :: [(Word, Either PreZone (PreZoneKey, [Scan]))]
+>         judged                           =
 >           let
 >             iinsts                       = sffile.zFileArrays.ssInsts
 >             ibagi                        = F.instBagNdx (iinsts ! pgkwInst pergm)
 >             jbagi                        = F.instBagNdx (iinsts ! (pgkwInst pergm + 1))
 >           in
->             map capturePreZone (deriveRange ibagi jbagi)
+>             map (judgePreZone pergm) (deriveRange ibagi jbagi)
 >
->         captOut                           = foldl' process captIn results
+>         (_, pzdbIn', _, rdIn')           = foldl' acceptZone (zrecsIn', pzdbIn, defZone, rdMain) judged
 >           where
->             process captFold (bix, eor)  =
->               let
->                 doNormal pz              = (uPzs .~ upzs') captFold
->                   where
->                     bz                   = buildZone (captFold ^. uSFZone) (Just pz) bix
->                     upzs'                = LazyI.insert (wordB pz) pz{pzSFZone = bz} (captFold ^. uPzs)
+>             acceptZone (_, pzdbIn, sfzoneIn, rdIn) (bix, eor)
+>                                          = either doNormal doError eor
+>               where
+>                 doNormal pz              =
+>                   let
+>                     bz                   = buildZone sfzoneIn (Just pz) bix
+>                   in
+>                     (zrecsIn', LazyI.insert (wordB pz) pz{pzSFZone = bz} pzdbIn, sfzoneIn, rdIn) 
 >
 >                 doError (k, ssZone)      =
->                   if hasImpact GlobalZone ssZone
->                     then (uSFZone .~ bz) captFold
->                     else (uDispo .~ dispose k ssZone (captFold ^. uDispo)) captFold
->                   where
+>                   let
 >                     bz                   = buildZone defZone Nothing bix
->               in
->                 either doNormal doError eor
+>                   in
+>                     if hasImpact GlobalZone ssZone
+>                       then (zrecsIn', pzdbIn, bz, rdIn)
+>                       else (zrecsIn', pzdbIn, sfzoneIn, dispose k ssZone rdIn)
 >
->         stype pz                         = F.sampleType (effPZShdr pz)
->         hasRom pz                        = stype pz >= 0x8000
->         romClue pz                       = showHex (stype pz) []
->         rangeClue pz                     = show (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange)
+>     judgePreZone       :: PerGMKey → Word → (Word, Either PreZone (PreZoneKey, [Scan]))
+>     judgePreZone pergm bix
+>       | isNothing digest.zdSampleIndex   = (bix, Right (prezk, ssGlobalZone))
+>       | isNothing mpres                  = (bix, Right (prezk, ssOrphaned))
+>       | not (okGMRanges digest)          = (bix, Right (prezk, ssBadGMRange      (rangeClue pz)))
+>       | hasRom pz                        = (bix, Right (prezk, ssRom             (romClue pz)))
+>       | isJust probeLimits               = (bix, Right (prezk, ssApplied         (fromJust probeLimits)))
+>       | otherwise                        = (bix, Left pz{pzChanges = ChangeEar (effPSShdr pres) []})
+>       where
+>         fName                            = "judgePreZone"
+>
+>         gens           :: [F.Generator]
+>         gens                             =
+>           let
+>             (xgeni, ygeni)               = (F.genNdx $ ibags ! bix, F.genNdx $ ibags ! (bix + 1))
+>                                              where ibags = sffile.zFileArrays.ssIBags
+>           in
+>             profess
+>               (0 <= xgeni && xgeni <= ygeni)
+>               (unwords [fName, "SoundFont file corrupt (gens)"])
+>               (map (sffile.zFileArrays.ssIGens !) (deriveRange xgeni ygeni))
+>             
+>         digest                           = formDigest gens                                 
+>
+>         pz                               = makePreZone sffile.zWordFBoot pergm.pgkwInst bix digest pres.cnSource
+>
+>         prezk                            = PreZoneKey 
+>                                             sffile.zWordFBoot 
+>                                             pergm.pgkwInst
+>                                             bix
+>                                             pz.pzWordS
+>         presk                            = PreSampleKey 
+>                                             sffile.zWordFBoot 
+>                                             pz.pzWordS
+>
+>         mpres                            = presk `Map.lookup` (fWork ^. fwPreSamples)
+>         pres                             = deJust "pres" mpres
+>
+>         probeLimits                      =
+>           if ok
+>             then Nothing
+>             else Just $ unwords [showHex stA [], showHex enA [], showHex stL [], showHex enL []
+>                                , show digest.zdSampleMode]
+>           where
+>             shdr                         = effPZShdr pz
+>
+>             stA                          = shdr.start     + fromIntegral digest.zdStart
+>             enA                          = shdr.end       + fromIntegral digest.zdEnd
+>             stL                          = shdr.startLoop + fromIntegral digest.zdStartLoop
+>             enL                          = shdr.endLoop   + fromIntegral digest.zdEndLoop
+>
+>             ok                           =
+>               0 <= stA && stA <= enA && 0 <= stL && stL <= enL
+>               && enA - stA < 2 ^ (22::Word)
+>               && (digest.zdSampleMode == Just A.NoLoop || enL - stL < 2 ^ (22::Word))
 
 consume zone ==========================================================================================================
 
@@ -643,24 +549,52 @@ consume zone ===================================================================
 >               >>= addSrc                   (fromJust modSrc)
 >               >>= addDest                  fmod.destOper
 >               >>= addAmount                (fromIntegral fmod.amount)
->               
->     ssTempl8 dispo imp clue              = [Scan dispo imp fName_ clue]
+>
+>     ssTempl8 dispo imp clue              = [Scan dispo imp uName clue]
+>     ssCaptured                           = ssTempl8 Modified   Captured
+>     ssBadZones                           = ssTempl8 Violated   BadZones     "see PreZone dispositions"
 >     ssGlobalZone                         = ssTempl8 Accepted   GlobalZone   noClue
 >     ssOrphaned                           = ssTempl8 Dropped    Orphaned     noClue
->     ssInstrumentCaptured                 = ssTempl8 Modified   Captured
->     ssBadZones                           = ssTempl8 Violated   BadZones     "see PreZone dispositions"
 >     ssBadGMRange                         = ssTempl8 Violated   BadGMRange
 >     ssRom                                = ssTempl8 Violated   RomBased
 >     ssApplied                            = ssTempl8 Violated   BadAppliedLimits
+>
+>     stype pz                             = F.sampleType (effPZShdr pz)
+>     hasRom pz                            = stype pz >= 0x8000
+>     romClue pz                           = showHex (stype pz) []
+>     rangeClue pz                         = show (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange)
+
+escrow task ===========================================================================================================
+          after capturing PreZones and all that, build the owners map
+
+          makeOwners       - generate owners map from raw PreZones
+          repairOwners     - fix owners map after modifying zones
+
+> escrowTaskIf _ _ fWork                   = fWork & (fwZoneOwners .~ makeOwners (fWork ^. fwPreZones))
+>
+> makeOwners             :: LazyI PreZone                {- [BagIndex → pz]                       -}
+>                           → IntMap IntSet              {- [InstIndex → [BagIndex]]              -}
+> makeOwners                               = LazyI.foldl' build IntMap.empty
+>   where
+>     build m pz                           =
+>       IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton (wordB pz)) m
+>
+> repairOwners           :: LazyI PreZone                {- [BagIndex → pz]                        -}
+>                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
+>                           → IntSet                     {- [InstIndex]                            -}
+>                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
+> repairOwners pzdb owners dirtyIs         = invalidated `IntMap.union` makeOwners (LazyI.filter wasDirty pzdb) 
+>   where
+>     invalidated                          = IntSet.foldl' (flip IntMap.delete) owners dirtyIs
+>     wasDirty pz                          = wordI pz `IntSet.member` dirtyIs
 
 pair task =============================================================================================================
           store (1) reject action map (dirty zs), (2) dispo (3) dirty is (4) crossers, to be used later on
 
-> pairTaskIf _ _ fWork                     =
->   ( (fwPairing . fwDirtyZs         .~ dirtyZs)
->    . (fwDispositions               .~ (sy ^. psDispos))
->    . (fwDirtyIs                    .~ dirtyIs)
->    . (fwZoneCrossing               .~ crossers)) fWork
+> pairTaskIf _ _ fWork                     = fWork &   (fwPairing . fwDirtyZs        .~ dirtyZs)
+>                                                    . (fwDispositions               .~ (sy ^. psDispos))
+>                                                    . (fwDirtyIs                    .~ dirtyIs)
+>                                                    . (fwZoneCrossing               .~ crossers)
 >   where
 >     fName__                              = "pairTaskIf"
 >
@@ -727,7 +661,7 @@ Pairing algorithm phases =======================================================
 >           | isRightPZ pz                 = (mleft, putMembers pz mright)
 >           | otherwise                    = (mleft, mright)
 >         putMembers pz                    =
->           LazyI.insertWith IntSet.union (wordS pz) (IntSet.singleton $ wordB pz)
+>           IntMap.insertWith IntSet.union (wordS pz) (IntSet.singleton $ wordB pz)
 >
 >     conduce            :: Bool                         {- exotic                                 -}
 >                           → IntSet                     {- [BagIndex]                             -}
@@ -746,7 +680,6 @@ Pairing algorithm phases =======================================================
 Induce Pairs ==========================================================================================================
       Peg 'em and pin 'em! I.E. collate (peg) candidates to push (pin) matchers to pairs list.
 
->
 >     inducePairs        :: Bool                         {- exotic                                 -}
 >                           → IntSet                     {- [BagIndex]                             -}
 >                           → IntSet                     {- [BagIndex]                             -}
@@ -818,7 +751,7 @@ pairing convenience functions ==================================================
 >   in
 >     IntMap.foldlWithKey consume IntSet.empty
 >
-> makeActions            :: LazyI.IntMap PreZone         {- [BagIndex → pz]                        -}
+> makeActions            :: LazyI PreZone         {- [BagIndex → pz]                        -}
 >                           → IntSet                     {- [BagIndex]                             -}
 >                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
 > makeActions pzdb                         =
@@ -828,57 +761,38 @@ pairing convenience functions ==================================================
 >   in
 >     IntSet.foldl' make IntMap.empty
 
-owners husbandry ======================================================================================================
-          makeOwners       - generate owners map from raw PreZones
-          repairOwners     - fix owners map after modifying zones
-
-> makeOwners             :: LazyI.IntMap PreZone         {- [BagIndex → pz]                       -}
->                           → IntMap IntSet              {- [InstIndex → [BagIndex]]              -}
-> makeOwners                               = LazyI.foldl' build IntMap.empty
->   where
->     build m pz                           =
->       IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton (wordB pz)) m
->
-> repairOwners           :: LazyI.IntMap PreZone         {- [BagIndex → pz]                        -}
->                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
->                           → IntSet                     {- [InstIndex]                            -}
->                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
-> repairOwners pzdb owners dirtyIs         = invalidated `IntMap.union` makeOwners (LazyI.filter wasDirty pzdb) 
->   where
->     invalidated                          = IntSet.foldl' (flip IntMap.delete) owners dirtyIs
->     wasDirty pz                          = wordI pz `IntSet.member` dirtyIs
-
 vet task ==============================================================================================================
           switch bad stereo zones to mono, or off altogether (modifies pzdb)
 
-> vetTaskIf _ _ fWork                      = (fwPairing . fwDirtyZs .~ IntMap.empty) work
+> vetTaskIf _ _ fWork                      = fWork' & (fwPairing . fwDirtyZs .~ IntMap.empty)
 >   where
 >     dives                                = fWork ^. fwDirectives                     
 >
->     processed          :: Vet            = IntMap.foldl' vetter (spawn fWork defVet) (fWork ^. fwZRecs)
->     work               :: FileWork       = imbibe fWork processed
+>     fWork'                               = fWork &     (fwPreZones .~ pzdb)
+>                                                      . (fwDispositions .~ rdFold)
+>     (pzdb, rdFold)                       = LazyI.foldl'
+>                                              vetter
+>                                              (fWork ^. fwPreZones, fWork ^. fwDispositions)
+>                                              (fWork ^. fwZRecs)
 >
->     vetter             :: Vet → InstZoneRecord → Vet
 >     vetter vetIn zrec                    =
 >       let
 >         zActions                         = zrec.zswInst `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
 >       in
 >         maybe vetIn (vetActions vetIn zrec) zActions
 >
->     vetActions         :: Vet → InstZoneRecord → IntSet → Vet
->     vetActions vetIn zrec actions        = ((ipzdb .~ pzsOut) . (ipDispo .~ rdOut)) vetIn
+>     vetActions (pzdbIn, rdIn) zrec       = IntSet.foldl' (uncurry actionFun) (pzdbIn, rdIn)
 >       where
 >         fName                            = "vetActions"
 >
 >         actionFun                        = if dives.switchBadStereoZonesToMono 
 >                                              then makeThemMono
 >                                              else killThem
->
->         (pzsOut, rdOut)                  =
->           IntSet.foldl' (uncurry actionFun) (vetIn ^. ipzdb, vetIn ^. ipDispo) actions
->
 >         makeThemMono, killThem, actionFun
->                        :: LazyI.IntMap PreZone → ResultDispositions → Int → (LazyI.IntMap PreZone, ResultDispositions)
+>                        :: LazyI PreZone
+>                           → ResultDispositions
+>                           → Int
+>                           → (LazyI PreZone, ResultDispositions)
 >         makeThemMono pzdb rd bix         =
 >           let
 >             pz                           = pzdb LazyI.! bix
@@ -896,12 +810,16 @@ vet task =======================================================================
 adopt task ============================================================================================================
           mark adoption
 
-> adoptTaskIf _ _ fWork                    = zrecTask adopter fWork
+> adoptTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecsOut) . (fwDispositions .~ rdOut)
 >   where
->     adopter zrec rd                      =
+>     (zrecsOut, rdOut)                    = LazyI.foldl' adopter ftuple (fWork ^. fwZRecs)
+>       where
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwDispositions)
+>
+>     adopter (zrecsIn, rdIn) zrec         =
 >       case zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners) of
->         Nothing                          → (Nothing,   rd)
->         Just iset                        → (Just zrec, IntSet.foldl' (adopt zrec) rd iset)
+>         Nothing                          → (LazyI.delete zrec.zswInst zrecsIn, rdIn)
+>         Just iset                        → (zrecsIn, IntSet.foldl' (adopt zrec) rdIn iset)
 >
 >     adopt zrec rdFold bix                =
 >       let
@@ -918,9 +836,9 @@ smash task =====================================================================
           Lazy-compute smashups for each instrument.
           Initiated multiple times, only Lazy-computes the zrec's smashup if it currently contains Nothing.
 
-> smashTaskIf _ _ fWork                    = zrecTask smasher fWork
+> smashTaskIf _ _ fWork                    = fWork & (fwZRecs %~ LazyI.map smasher)
 >   where
->     smasher zrec rdFold                  =
+>     smasher zrec                         =
 >       let
 >         tag                              = show zrec.zswInst
 >
@@ -933,9 +851,9 @@ smash task =====================================================================
 >           zrec.zsSmashup
 >             <|> Just (computeInstSmashup tag (fWork ^. fwPreZones) (bixenOwned `IntSet.union` bixenCrossing))
 >       in
->         (Just zrec{zsSmashup = smashVar}, rdFold)
+>         zrec{zsSmashup = smashVar}
 >
-> computeInstSmashup     :: String → LazyI.IntMap PreZone → IntSet → Smashing Word
+> computeInstSmashup     :: String → LazyI PreZone → IntSet → Smashing Word
 > computeInstSmashup tag pzdb bixen
 >   | traceIf trace_CIS False              = undefined
 >   | otherwise                            =
@@ -947,7 +865,7 @@ smash task =====================================================================
 >     fName                                = "computeInstSmashup"
 >     trace_CIS                            = unwords [fName, tag, show (LazyI.keys pzs)]
 >
->     pzs                :: IntMap PreZone = accessPreZones fName pzdb bixen
+>     pzs                :: LazyI PreZone  = accessPreZones fName pzdb bixen
 
 reorg task ============================================================================================================
           where appropriate, make one instrument out of many
@@ -969,19 +887,22 @@ To build the map
 > reorgTaskIf _ _ fWork                    =
 >   if not dives.doAbsorption
 >     then fWork
->     else ((fwPreZones  .~ rebased)
->           . (fwDirtyIs .~ IntMap.keysSet absorptionMap)) work
+>     else fWork' & (fwPreZones  .~ rebased) . (fwDirtyIs .~ IntMap.keysSet absorptionMap)
 >   where
 >     dives                                = fWork ^. fwDirectives
 >     closeEnough x y                      = dives.absorbThreshold < howClose (fst x) (fst y)
 >     pzdb                                 = fWork ^. fwPreZones
->     work                                 = zrecTask reorger fWork
 >
->     reorger zrec rdFold
->       | rprobe                           = (Just zrec,                          dispose pergm scansBlocked rdFold)
->       | isNothing aprobe                 = (Just zrec,                          rdFold)
->       | party == zrec.zswInst            = (Just zrec,                          dispose pergm scansIng rdFold)
->       | otherwise                        = (Nothing,                            dispose pergm scansEd rdFold)
+>     fWork'                               = fWork & (fwZRecs .~ zrecs') . (fwDispositions .~ rdFold')
+>       where
+>         (zrecs', rdFold')                =
+>           foldl' reorger (fWork ^. fwZRecs, fWork ^. fwDispositions) (fWork ^. fwZRecs)
+>
+>     reorger (zrecs, rdFold) zrec
+>       | rprobe                           = (zrecs,                            dispose pergm scansBlocked rdFold)
+>       | isNothing aprobe                 = (zrecs,                            rdFold)
+>       | party == zrec.zswInst            = (zrecs,                            dispose pergm scansIng rdFold)
+>       | otherwise                        = (LazyI.delete zrec.zswInst zrecs,  dispose pergm scansEd rdFold)
 >       where
 >         fName                            = "reorger"
 >
@@ -1004,7 +925,7 @@ To build the map
 >       where
 >         groups                           = filter noSingletons (groupBy closeEnough instNames)
 >                                              where noSingletons x = 1 < length x
->         instNames                        = IntMap.foldl' extract [] (fWork ^. fwZRecs)
+>         instNames                        = LazyI.foldl' extract [] (fWork ^. fwZRecs)
 >                                              where extract ns zrec = (zrec.zswChanges.cnName, zrec.zswInst) : ns
 >         rewire ns                        =
 >           IntMap.insert ((snd . head) ns) (IntSet.fromList (map snd ns)) IntMap.empty
@@ -1019,7 +940,9 @@ To build the map
 >           | membersHaveVR memberIs       = True
 >           | otherwise                    = False
 >           where
->             smashups                     = map (zrecSmash fWork) (IntSet.toList memberIs)
+>             zrecSmash  :: Int → Smashing Word
+>             zrecSmash inst               = fromJust ((fWork ^. fwZRecs) LazyI.! inst).zsSmashup
+>             smashups                     = map zrecSmash (IntSet.toList memberIs)
 >             osmashup                     = (foldl' smashSmashings (head smashups) (tail smashups))
 >                                              {smashTag = unwords [show (leadI, memberIs)]}
 >         -- VR = Velocity Range(s)
@@ -1047,7 +970,7 @@ To build the map
 >           in
 >             IntSet.foldl' fold2Fun qIn
 >
->     rebased            :: LazyI.IntMap PreZone         {- [BagIndex → pz]                        -}
+>     rebased            :: LazyI PreZone                {- [BagIndex → pz]                        -}
 >     rebased                              = LazyI.foldlWithKey rebase pzdb pzdb
 >       where
 >         rebase m k pz                    =
@@ -1078,53 +1001,55 @@ match task =====================================================================
 >         computeFF m zrec                 = Lazy.insert (instKey zrec) (computem zrec) m
 >         computem zrec                    = computeFFMatches procon zrec.zswChanges.cnName narrow
 >       in
->         IntMap.foldl' computeFF Lazy.empty (fWork ^. fwZRecs)    
+>         LazyI.foldl' computeFF Lazy.empty (fWork ^. fwZRecs)    
 
 shrink task ===========================================================================================================
           Accounts for pairing activity-caused invalidations; when instrument includes unowned zones, below causes
           smashups to be recalculated (in later pass).
 
-> shrinkTaskIf _ _ fWork                   = zrecTask shrinker fWork
+> shrinkTaskIf _ _ fWork                   = fWork & fwZRecs %~ LazyI.map shrinker
 >   where
->     shrinker zrec rdFold                 =
+>     shrinker zrec                        =
 >       if zrec.zswInst `IntSet.member` (fWork ^. fwDirtyIs)
->         then (Just zrec{zsSmashup = Nothing}, rdFold)
->         else (Just zrec                     , rdFold)
+>         then zrec{zsSmashup = Nothing}
+>         else zrec
 
 clean task ============================================================================================================
           1. repair owners
           2. remove zrecs that have gone bad
 
-> cleanTaskIf _ _ fWork                    = (fwDirtyIs .~ IntSet.empty) work
+> cleanTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecs')
+>                                                  . (fwDirtyIs .~ IntSet.empty)
+>                                                  . (fwDispositions .~ rdFold')
+>                                                  . (fwZoneOwners .~ owners')
 >   where
 >     fName                                = "cleanTaskIf"
->     ssNoZones                            = [Scan Dropped NoZones fName noClue]
+>
+>     (zrecs', rdFold')                    =
+>       LazyI.foldl' cleaner (fWork ^. fwZRecs, fWork ^. fwDispositions) (fWork ^. fwZRecs)
+>
+>     cleaner (zrecs, rdFold) zrec         =
+>       if zrec.zswInst `IntMap.member` owners'
+>         then (zrecs, rdFold)
+>         else (LazyI.delete zrec.zswInst zrecs, dispose (instKey zrec) ssNoZones rdFold)
+>       where
+>         ssNoZones                        = [Scan Dropped NoZones fName noClue]
 >
 >     owners'                              = repairOwners
 >                                              (fWork ^. fwPreZones)
 >                                              (fWork ^. fwZoneOwners)
 >                                              (fWork ^. fwDirtyIs)
->     work                                 =
->       let      
->         cleaner zrec rdFold              = maybe
->                                              (Nothing, dispose (instKey zrec) ssNoZones rdFold)
->                                              (const (Just zrec, rdFold))
->                                              (zrec.zswInst `IntMap.lookup` owners')
->       in
->         zrecTask cleaner ((fwZoneOwners .~ owners') fWork)
 
 perI task =============================================================================================================
           generating PerInstrument map
 
-> perITaskIf _ _ fWork                     = ((fwPerInstruments .~ perIs) . (fwDispositions .~ rdOut)) fWork
+> perITaskIf _ _ fWork                     = fWork & (fwPerInstruments .~ perIs) . (fwDispositions .~ rdOut)
 >   where
 >     fName                                = "perITaskIf"
 >
 >     (perIs, rdOut)                       =
->       IntMap.foldl' (uncurry makePerI) (Map.empty, fWork ^. fwDispositions) (fWork ^. fwZRecs)   
+>       LazyI.foldl' (uncurry makePerI) (Map.empty, fWork ^. fwDispositions) (fWork ^. fwZRecs)   
 >
->     makePerI           :: Map PerGMKey PerInstrument → ResultDispositions 
->                           → InstZoneRecord → (Map PerGMKey PerInstrument, ResultDispositions)
 >     makePerI m rdFold zrec               = (Map.insert pergm perI m, dispose pergm ssInstrument rdFold')
 >       where
 >         pergm          :: PerGMKey       = instKey zrec
@@ -1152,49 +1077,5 @@ perI task ======================================================================
 >                                              where pz = (fWork ^. fwPreZones) LazyI.! bix
 >           in
 >             IntSet.foldl' blessZone rdFold (allBixen perI)
-
-Runner boilerplate ====================================================================================================
-
-> class Runner a where
->   spawn                :: FileWork → a → a
->   imbibe               :: FileWork → a → FileWork
->
-> instance Runner ZRecRunner where
->   spawn fWork                            =
->       (   iZRecs         .~ (fWork ^. fwZRecs))
->        . (iDispo         .~ (fWork ^. fwDispositions))
->   imbibe fWork iinst                     =
->       (  (fwZRecs        .~ (iinst ^. iZRecs))
->        . (fwDispositions .~ (iinst ^. iDispo)))         fWork
-> instance Show ZRecRunner where
->   show inst                              =
->     unwords [  "ZRec"
->              , show (inst ^. iZRecs, inst ^. iDispo) ]
->
-> instance Runner Capture where
->   spawn fWork                            =
->          (uZRecs         .~ (fWork ^. fwZRecs))
->        . (uPzs           .~ (fWork ^. fwPreZones))
->        . (uDispo         .~ (fWork ^. fwDispositions))
->   imbibe fWork capt                      =
->       (  (fwZRecs        .~ (capt ^. uZRecs))
->        . (fwPreZones     .~ (capt ^. uPzs))
->        . (fwDispositions .~ (capt ^. uDispo)))          fWork
-> instance Show Capture where
->   show capt                              =
->     unwords [  "Capture"
->              , show (LazyI.map pzWordB (capt ^. uPzs))]
->
-> instance Runner Vet where
->   spawn fWork                            =
->          (ipzdb          .~ (fWork ^. fwPreZones))
->        . (ipDispo        .~ (fWork ^. fwDispositions))
->   imbibe fWork vet                       =
->       (  (fwPreZones     .~ (vet ^. ipzdb))
->        . (fwDispositions .~ (vet ^. ipDispo)))          fWork
-> instance Show Vet where
->   show inst                              =
->     unwords [  "Vet"
->              , show (inst ^. ipzdb), show (inst ^. ipDispo)]
 
 The End
