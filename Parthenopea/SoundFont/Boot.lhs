@@ -37,9 +37,10 @@ January 21, 2025
 > import Parthenopea.Repro.Zone
 > import Parthenopea.SoundFont.BootWork
 > import Parthenopea.SoundFont.Directives
-> import Parthenopea.SoundFont.Scoring
 > import Parthenopea.SoundFont.Runtime
+> import Parthenopea.SoundFont.Scoring
 > import Parthenopea.SoundFont.SFSpec
+> import Parthenopea.SoundFont.TournamentReport
 > import Parthenopea.SoundFont.Utility
 
 a Boot problematic ====================================================================================================
@@ -61,19 +62,13 @@ b...If both False, easy, just don't do either
 c...If cross True, absorption False, cross pairing only accomplished explicitly (honoring well-formed crossings)
 d...If cross False, absorption True, cross pairing only accomplished implicitly (no longer crossing after absorption)
 
-> data PairingSlot                         =
->   PairingSlot {
->     psInst             :: Maybe Word
->   , psKeyRange         :: !(Word, Word)
->   , psVelRange         :: !(Word, Word)}
->   deriving (Eq, Ord, Show)
 > reduceFileWork         :: FileWork → FileSurvey
 > reduceFileWork fWork                     =
 >   FileSurvey
 >     (fWork ^. fwPreZones)
 >     (fWork ^. fwPerInstruments)
 >     (fWork ^. fwMatches)
->     (fWork ^. fwDispositions)
+>     (fWork ^. fwRd)
 >
 > data FileSurvey                          =
 >   FileSurvey {
@@ -160,14 +155,10 @@ Boot executive function ========================================================
 >                           → VB.Vector SFFileBoot
 >                           → IO (VB.Vector SFFileBoot, FileSurvey)
 > surveyInstruments dives rost sfs         = do
->   putStr $ reapEmissions
->     [   EndOfLine
->       , Unblocked fName_, EndOfLine
->       , Blanks 2, Unblocked $ show $ fst rost, EndOfLine
->       , Blanks 2, Unblocked $ show $ snd rost, EndOfLine, EndOfLine]
+>   putStr $ reapEmissions $ printRost fName rost
 >   return $ VB.foldl' bootOne (VB.empty, defSurvey) sfs
 >   where
->     fName_                               = "surveyInstruments"
+>     fName                                = "surveyInstruments"
 >
 >     bootOne            :: (VB.Vector SFFileBoot, FileSurvey) → SFFileBoot → (VB.Vector SFFileBoot, FileSurvey)
 >     bootOne (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
@@ -189,16 +180,17 @@ Boot executive function ========================================================
 pre-sample task =======================================================================================================
           critique all Sample records in the file
 
-> preSampleTaskIf sffile _ fWork           = fWork & (fwPreSamples .~ preSamplesOut) . (fwDispositions .~ rdOut)
+> preSampleTaskIf sffile _ fWork           = fWork & (fwPreSamples .~ preSamplesOut)
+>                                                  . (fwRd .~ rdOut)
 >   where
 >     fName                                = "preSampleTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
->     sis                                  = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
 >
 >     (preSamplesOut, rdOut)               =
 >       let
->         ftuple                           = (fWork ^. fwPreSamples, fWork ^. fwDispositions)
+>         ftuple                           = (fWork ^. fwPreSamples, fWork ^. fwRd)
+>         sis                              = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
 >       in
 >         foldl' (uncurry sample) ftuple sis
 >
@@ -276,7 +268,8 @@ smell task =====================================================================
 instrument task =======================================================================================================
           instantiate InstZoneRecord per Instrument
 
-> instrumentTaskIf sffile _ fWork          = fWork & (fwZRecs .~ zrecsOut) . (fwDispositions .~ rdOut)
+> instrumentTaskIf sffile _ fWork          = fWork & (fwZRecs .~ zrecsOut)
+>                                                  . (fwRd .~ rdOut)
 >   where
 >     fName                                = "instrumentTaskIf"
 >
@@ -285,7 +278,7 @@ instrument task ================================================================
 >
 >     (zrecsOut, rdOut)                    =
 >       let
->         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwDispositions)
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
 >       in
 >         foldl' (uncurry instInst) ftuple iis
 >
@@ -331,9 +324,9 @@ instrument task ================================================================
 capture task ==========================================================================================================
           populate zrecs with PreZones
 
-> captureTaskIf sffile _ fWork             = fWork &     (fwZRecs .~ zrecsOut)
->                                                      . (fwPreZones .~ pzdbOut)
->                                                      . (fwDispositions .~ rdOut)
+> captureTaskIf sffile _ fWork             = fWork & (fwZRecs .~ zrecsOut)
+>                                                  . (fwPreZones .~ pzdbOut)
+>                                                  . (fwRd .~ rdOut)
 >   where
 >     uName                                = "captureTaskIf"
 >
@@ -342,7 +335,7 @@ capture task ===================================================================
 >
 >     (zrecsOut, pzdbOut, _, rdOut)        = LazyI.foldl' capture ftuple (fWork ^. fwZRecs)
 >       where
->         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwPreZones, defZone, fWork ^. fwDispositions)
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwPreZones, defZone, fWork ^. fwRd)
 >
 >     capture (zrecsIn, pzdbIn, _, rdIn) zrec
 >                                          = (zrecsIn', pzdbIn', defZone, rdIn')
@@ -569,10 +562,10 @@ escrow task ====================================================================
 >       IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton (wordB pz)) m
 >
 > repairOwners           :: LazyI PreZone                {- [BagIndex → pz]                        -}
->                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
 >                           → IntSet                     {- [InstIndex]                            -}
 >                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
-> repairOwners pzdb owners dirtyIs         = invalidated `IntMap.union` makeOwners (LazyI.filter wasDirty pzdb) 
+>                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
+> repairOwners pzdb dirtyIs owners         = invalidated `IntMap.union` makeOwners (LazyI.filter wasDirty pzdb) 
 >   where
 >     invalidated                          = IntSet.foldl' (flip IntMap.delete) owners dirtyIs
 >     wasDirty pz                          = wordI pz `IntSet.member` dirtyIs
@@ -580,12 +573,12 @@ escrow task ====================================================================
 pair task =============================================================================================================
           store (1) reject action map (dirty zs), (2) dispo (3) dirty is (4) crossers, to be used later on
 
-> pairTaskIf _ _ fWork                     = fWork &   (fwPairing . fwDirtyZs        .~ dirtyZs)
->                                                    . (fwDispositions               .~ (sy ^. psDispos))
->                                                    . (fwDirtyIs                    .~ dirtyIs)
->                                                    . (fwZoneCrossing               .~ crossers)
+> pairTaskIf _ _ fWork                     = fWork & (fwPairing . fwDirtyZs .~ dirtyZs)
+>                                                  . (fwRd .~ (sy ^. psDispos))
+>                                                  . (fwDirtyIs .~ dirtyIs)
+>                                                  . (fwZoneCrossing .~ crossers)
 >   where
->     fName__                              = "pairTaskIf"
+>     fName                                = "pairTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives           
 >     pzdb                                 = fWork ^. fwPreZones
@@ -600,7 +593,7 @@ pairing approach ===============================================================
 >           PairsSurvey 
 >             (LazyI.keysSet $ LazyI.filter isStereoPZ pzdb) 
 >             IntMap.empty
->             (fWork ^. fwDispositions)
+>             (fWork ^. fwRd)
 >             [("nominal", nominal), ("exotic", exotic), ("linkless", linkless)]
 >         unfinished sy                    = not (IntSet.null (sy ^. psUnpaired)) && not (null sy.psTasks)
 >         nextGen sy                       =
@@ -614,8 +607,8 @@ pairing approach ===============================================================
 >                 pzkTo                    = extractZoneKey $ pzdb LazyI.! ito
 >                 clueFrom                 = unwords [pFunction, show ito]
 >                 clueTo                   = unwords [pFunction, show ifrom]
->                 ssFrom                   = [Scan Modified Paired fName__ clueFrom] 
->                 ssTo                     = [Scan Modified Paired fName__ clueTo] 
+>                 ssFrom                   = [Scan Modified Paired fName clueFrom] 
+>                 ssTo                     = [Scan Modified Paired fName clueTo] 
 >           in
 >             PairsSurvey
 >               ((sy ^. psUnpaired) `IntSet.difference` unpair newPairs)
@@ -753,16 +746,17 @@ pairing convenience functions ==================================================
 vet task ==============================================================================================================
           switch bad stereo zones to mono, or off altogether (modifies pzdb)
 
-> vetTaskIf _ _ fWork                      = fWork' & (fwPairing . fwDirtyZs .~ IntMap.empty)
+> vetTaskIf _ _ fWork                      = fWork & (fwPreZones .~ pzdbOut)
+>                                                  . (fwRd .~ rdOut)
+>                                                  . (fwPairing . fwDirtyZs .~ IntMap.empty)
 >   where
 >     dives                                = fWork ^. fwDirectives                     
 >
->     fWork'                               = fWork &     (fwPreZones .~ pzdb)
->                                                      . (fwDispositions .~ rdFold)
->     (pzdb, rdFold)                       = LazyI.foldl'
->                                              vetter
->                                              (fWork ^. fwPreZones, fWork ^. fwDispositions)
->                                              (fWork ^. fwZRecs)
+>     (pzdbOut, rdOut)                     =
+>       let
+>         ftuple                           = (fWork ^. fwPreZones, fWork ^. fwRd)
+>       in
+>         LazyI.foldl' vetter ftuple (fWork ^. fwZRecs)
 >
 >     vetter vetIn zrec                    =
 >       let
@@ -799,11 +793,14 @@ vet task =======================================================================
 adopt task ============================================================================================================
           mark adoption
 
-> adoptTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecsOut) . (fwDispositions .~ rdOut)
+> adoptTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecsOut)
+>                                                  . (fwRd .~ rdOut)
 >   where
->     (zrecsOut, rdOut)                    = LazyI.foldl' adopter ftuple (fWork ^. fwZRecs)
->       where
->         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwDispositions)
+>     (zrecsOut, rdOut)                    =
+>       let
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
+>       in
+>         LazyI.foldl' adopter ftuple (fWork ^. fwZRecs)
 >
 >     adopter (zrecsIn, rdIn) zrec         =
 >       case zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners) of
@@ -876,18 +873,22 @@ To build the map
 > reorgTaskIf _ _ fWork                    =
 >   if not dives.doAbsorption
 >     then fWork
->     else fWork' & (fwPreZones  .~ rebased) . (fwDirtyIs .~ IntMap.keysSet absorptionMap)
+>     else fWork & (fwZRecs .~ zrecsOut)
+>                . (fwPreZones  .~ rebased)
+>                . (fwDirtyIs .~ IntMap.keysSet absorptionMap)
+>                . (fwRd .~ rdOut)
 >   where
 >     dives                                = fWork ^. fwDirectives
 >     closeEnough x y                      = dives.absorbThreshold < howClose (fst x) (fst y)
 >     pzdb                                 = fWork ^. fwPreZones
 >
->     fWork'                               = fWork & (fwZRecs .~ zrecs') . (fwDispositions .~ rdFold')
->       where
->         (zrecs', rdFold')                =
->           foldl' reorger (fWork ^. fwZRecs, fWork ^. fwDispositions) (fWork ^. fwZRecs)
+>     (zrecsOut, rdOut)                    =
+>       let
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
+>       in
+>         LazyI.foldl' (uncurry reorger) ftuple (fWork ^. fwZRecs)
 >
->     reorger (zrecs, rdFold) zrec
+>     reorger zrecs rdFold zrec
 >       | rprobe                           = (zrecs,                            dispose pergm scansBlocked rdFold)
 >       | isNothing aprobe                 = (zrecs,                            rdFold)
 >       | party == zrec.zswInst            = (zrecs,                            dispose pergm scansIng rdFold)
@@ -972,7 +973,7 @@ To build the map
 match task ============================================================================================================
           accumulate all fuzzy matches
 
-> matchTaskIf _ _ fWork                    = (fwMatches .~ Matches sMatches iMatches) fWork
+> matchTaskIf _ _ fWork                    = fWork & fwMatches .~ Matches sMatches iMatches
 >   where
 >     dives                                = fWork ^. fwDirectives
 >     procon                               = dives.proConRatio
@@ -998,46 +999,53 @@ shrink task ====================================================================
 
 > shrinkTaskIf _ _ fWork                   = fWork & fwZRecs %~ LazyI.map shrinker
 >   where
->     shrinker zrec                        =
->       if zrec.zswInst `IntSet.member` (fWork ^. fwDirtyIs)
->         then zrec{zsSmashup = Nothing}
->         else zrec
+>     shrinker zrec                        = if zrec.zswInst `IntSet.member` (fWork ^. fwDirtyIs)
+>                                              then zrec{zsSmashup = Nothing}
+>                                              else zrec
 
 clean task ============================================================================================================
           1. repair owners
           2. remove zrecs that have gone bad
 
-> cleanTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecs')
+> cleanTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecsOut)
 >                                                  . (fwDirtyIs .~ IntSet.empty)
->                                                  . (fwDispositions .~ rdFold')
->                                                  . (fwZoneOwners .~ owners')
+>                                                  . (fwRd .~ rdOut)
+>                                                  . (fwZoneOwners .~ ownersOut)
 >   where
 >     fName                                = "cleanTaskIf"
 >
->     (zrecs', rdFold')                    =
->       LazyI.foldl' cleaner (fWork ^. fwZRecs, fWork ^. fwDispositions) (fWork ^. fwZRecs)
+>     ownersOut          :: IntMap IntSet  =
+>       let
+>         pzdb                             = fWork ^. fwPreZones
+>         dirtyIs                          = fWork ^. fwDirtyIs
+>         owners                           = fWork ^. fwZoneOwners
+>       in
+>         repairOwners pzdb dirtyIs owners
+>
+>     (zrecsOut, rdOut)                    =
+>       let
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
+>       in
+>         LazyI.foldl' cleaner ftuple (fWork ^. fwZRecs)
 >
 >     cleaner (zrecs, rdFold) zrec         =
->       if zrec.zswInst `IntMap.member` owners'
->         then (zrecs, rdFold)
->         else (LazyI.delete zrec.zswInst zrecs, dispose (instKey zrec) ssNoZones rdFold)
->       where
+>       let
 >         ssNoZones                        = [Scan Dropped NoZones fName noClue]
->
->     owners'                              = repairOwners
->                                              (fWork ^. fwPreZones)
->                                              (fWork ^. fwZoneOwners)
->                                              (fWork ^. fwDirtyIs)
+>       in
+>         if zrec.zswInst `IntMap.member` ownersOut
+>           then (zrecs, rdFold)
+>           else (LazyI.delete zrec.zswInst zrecs, dispose (instKey zrec) ssNoZones rdFold)
 
 perI task =============================================================================================================
           generating PerInstrument map
 
-> perITaskIf _ _ fWork                     = fWork & (fwPerInstruments .~ perIs) . (fwDispositions .~ rdOut)
+> perITaskIf _ _ fWork                     = fWork & (fwPerInstruments .~ perIs)
+>                                                  . (fwRd .~ rdOut)
 >   where
 >     fName                                = "perITaskIf"
 >
 >     (perIs, rdOut)                       =
->       LazyI.foldl' (uncurry makePerI) (Map.empty, fWork ^. fwDispositions) (fWork ^. fwZRecs)   
+>       LazyI.foldl' (uncurry makePerI) (Map.empty, fWork ^. fwRd) (fWork ^. fwZRecs)   
 >
 >     makePerI m rdFold zrec               = (Map.insert pergm perI m, dispose pergm ssInstrument rdFold')
 >       where

@@ -8,6 +8,7 @@ October 5, 2025
 
 > module Parthenopea.SoundFont.TournamentReport
 >        ( printChoices
+>        , printRost
 >        , writeTournamentReport ) where
 >
 > import qualified Control.Monad           as CM
@@ -102,5 +103,12 @@ emit standard output text detailing what choices we made for rendering GM items 
 >     fun                :: Double → String
 >     fun x                                = fillFieldL spacing (show $ roundBy 10 x)
 >     spacing                              = 7
+>
+> printRost              :: String → ([InstrumentName], [PercussionSound]) → [Emission]
+> printRost fName rost                     =
+>     [   EndOfLine
+>       , Unblocked fName, EndOfLine
+>       , Blanks 2, Unblocked $ show $ fst rost, EndOfLine
+>       , Blanks 2, Unblocked $ show $ snd rost, EndOfLine, EndOfLine]
 
 The End

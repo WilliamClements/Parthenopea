@@ -56,6 +56,13 @@ Garden an instrument collection ================================================
 >     IntMap.empty 
 >     IntMap.empty
 >
+> data PairingSlot                         =
+>   PairingSlot {
+>     psInst             :: Maybe Word
+>   , psKeyRange         :: !(Word, Word)
+>   , psVelRange         :: !(Word, Word)}
+>   deriving (Eq, Ord, Show)
+>
 > data PairsSurvey                         =
 >   PairsSurvey {
 >     _psUnpaired        :: IntSet                       {- [BagIndex]                             -}
@@ -77,7 +84,7 @@ Garden an instrument collection ================================================
 >   , _fwMatches         :: Matches
 >   , _fwPairing         :: Pairing
 >   , _fwDirtyIs         :: IntSet                       {- [InstIndex]                            -}
->   , _fwDispositions    :: ResultDispositions}
+>   , _fwRd              :: ResultDispositions}
 > defFileWork            :: Directives → FileWork
 > defFileWork dives                        =
 >   FileWork
@@ -96,12 +103,5 @@ Garden an instrument collection ================================================
 > makeLenses ''FileWork
 > makeLenses ''Pairing
 > makeLenses ''PairsSurvey
->
-> instance Show FileWork where
->   show fw                                =
->     unwords [  "FileWork"
->              , show (length (fw ^. fwZRecs)), "=#zrecs"
->              , show (length (fw ^. fwPerInstruments)), "=#cached"
->              , show (fw ^. fwDispositions)]
 
 The End
