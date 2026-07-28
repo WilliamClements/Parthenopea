@@ -549,17 +549,38 @@ consume zone ===================================================================
 escrow task ===========================================================================================================
           after capturing PreZones and all that, build the owners map
 
+
+> escrowTaskIf _ _ fWork                   = fWork & (fwZoneOwners .~ makeOwners (fWork ^. fwPreZones))
+
+convenience functions =================================================================================================
+          unpair           - cram all Ls and Rs from partner map into single set
+          makeActions      - turn input set of bixen into instrument-to-zones "actions list"
           makeOwners       - generate owners map from raw PreZones
           repairOwners     - fix owners map after modifying zones
 
-> escrowTaskIf _ _ fWork                   = fWork & (fwZoneOwners .~ makeOwners (fWork ^. fwPreZones))
+> unpair                 :: IntMap Int                   {- [BagIndex → BagIndex]                  -}
+>                           → IntSet                     {- [BagIndex]                             -}
+> unpair                                   =
+>   let
+>     consume iset ifrom ito               = (IntSet.insert ito . IntSet.insert ifrom) iset
+>   in
+>     IntMap.foldlWithKey consume IntSet.empty
+>
+> makeActions            :: LazyI PreZone         {- [BagIndex → pz]                        -}
+>                           → IntSet                     {- [BagIndex]                             -}
+>                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
+> makeActions pzdb                         = IntSet.foldl' build IntMap.empty
+>   where
+>     build actions bix                    =
+>       IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton bix) actions
+>                                              where pz = pzdb LazyI.! bix
 >
 > makeOwners             :: LazyI PreZone                {- [BagIndex → pz]                       -}
 >                           → IntMap IntSet              {- [InstIndex → [BagIndex]]              -}
 > makeOwners                               = LazyI.foldl' build IntMap.empty
 >   where
->     build m pz                           =
->       IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton (wordB pz)) m
+>     build pzdb pz                        =
+>       IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton (wordB pz)) pzdb
 >
 > repairOwners           :: LazyI PreZone                {- [BagIndex → pz]                        -}
 >                           → IntSet                     {- [InstIndex]                            -}
@@ -595,18 +616,18 @@ pairing approach ===============================================================
 >             IntMap.empty
 >             (fWork ^. fwRd)
 >             [("nominal", nominal), ("exotic", exotic), ("linkless", linkless)]
->         unfinished sy                    = not (IntSet.null (sy ^. psUnpaired)) && not (null sy.psTasks)
+>         unfinished sy                    = (not . IntSet.null) (sy ^. psUnpaired) && (not . null) sy.psTasks
 >         nextGen sy                       =
 >           let
->             pFunction                    = (fst . head) sy.psTasks
+>             phaseTag                     = (fst . head) sy.psTasks
 >             newPairs                     = (snd . head) sy.psTasks sy
 >             dispos'                      = IntMap.foldlWithKey' announce (sy ^. psDispos) newPairs
 >             announce rdFold ifrom ito    = (dispose pzkFrom ssFrom . dispose pzkTo ssTo) rdFold
 >               where
 >                 pzkFrom                  = extractZoneKey $ pzdb LazyI.! ifrom
 >                 pzkTo                    = extractZoneKey $ pzdb LazyI.! ito
->                 clueFrom                 = unwords [pFunction, show ito]
->                 clueTo                   = unwords [pFunction, show ifrom]
+>                 clueFrom                 = unwords [phaseTag, show ito]
+>                 clueTo                   = unwords [phaseTag, show ifrom]
 >                 ssFrom                   = [Scan Modified Paired fName clueFrom] 
 >                 ssTo                     = [Scan Modified Paired fName clueTo] 
 >           in
@@ -633,7 +654,9 @@ Pairing algorithm phases =======================================================
 >         if dives.linklessPairing
 >           then inducePairs False bixenL bixenR
 >           else IntMap.empty
->
+
+Form the maps from Left or Right SampleIndex to one or more BagIndex
+
 >     mLeft, mRight      :: IntMap IntSet                {- [SampleIndex → [BagIndex]]             -}
 >     (mLeft, mRight)                      =
 >       LazyI.foldl' (uncurry fFolder) (IntMap.empty, IntMap.empty) pzdb
@@ -675,7 +698,7 @@ Induce Pairs ===================================================================
 >                           → Map PairingSlot IntSet     {- [ps → [BagIndex]]                      -}
 >         peg                              = IntSet.foldl' pegBix Map.empty
 >           where
->             pegBix m bix                 = 
+>             pegBix islots bix            = 
 >               let
 >                 pz                       = pzdb LazyI.! bix
 >                 iSlot                    = PairingSlot
@@ -683,14 +706,14 @@ Induce Pairs ===================================================================
 >                                              (fromMaybe (0, qMidiWord128 - 1) pz.pzDigest.zdKeyRange)
 >                                              (fromMaybe (0, qMidiWord128 - 1) pz.pzDigest.zdVelRange)
 >               in
->                 Map.insertWith IntSet.union iSlot (IntSet.singleton bix) m
+>                 Map.insertWith IntSet.union iSlot (IntSet.singleton bix) islots
 >
 >         pin            :: Map PairingSlot IntSet       {- [ps → [BagIndex]]                      -}
 >                           → IntMap Int                 {- [BagIndex → BagIndex]                  -}
 >                           → PairingSlot                {- ps                                     -}
 >                           → IntSet                     {- [BagIndex]                             -}
 >                           → IntMap Int                 {- [BagIndex → BagIndex]                  -}
->         pin pegBoard m iSlot bL          = m `IntMap.union` IntMap.fromList newPairs
+>         pin pegBoard oldPairs iSlot bL   = oldPairs `IntMap.union` IntMap.fromList newPairs
 >           where
 >             bR                           = Map.lookup iSlot pegBoard
 >             zipped                       = zip (IntSet.toList bL) (maybe [] IntSet.toList bR)
@@ -720,28 +743,6 @@ Pairing book-keeping ===========================================================
 >             include k v                  = IntMap.insertWith IntSet.union k (IntSet.singleton v)
 >
 >             (instL, instR)               = (wordI (pzdb LazyI.! bixL), wordI (pzdb LazyI.! bixR))
-
-pairing convenience functions =========================================================================================
-          unpair           - cram all Ls and Rs from partner map into single set
-          makeActions      - turn input set of bixen into instrument-to-zones "actions list"
-
-> unpair                 :: IntMap Int                   {- [BagIndex → BagIndex]                  -}
->                           → IntSet                     {- [BagIndex]                             -}
-> unpair                                   =
->   let
->     consume iset ifrom ito               = (IntSet.insert ito . IntSet.insert ifrom) iset
->   in
->     IntMap.foldlWithKey consume IntSet.empty
->
-> makeActions            :: LazyI PreZone         {- [BagIndex → pz]                        -}
->                           → IntSet                     {- [BagIndex]                             -}
->                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
-> makeActions pzdb                         =
->   let
->     make actions bix                     = IntMap.insertWith IntSet.union (wordI pz) (IntSet.singleton bix) actions
->                                              where pz = pzdb LazyI.! bix
->   in
->     IntSet.foldl' make IntMap.empty
 
 vet task ==============================================================================================================
           switch bad stereo zones to mono, or off altogether (modifies pzdb)
@@ -963,12 +964,12 @@ To build the map
 >     rebased            :: LazyI PreZone                {- [BagIndex → pz]                        -}
 >     rebased                              = LazyI.foldlWithKey rebase pzdb pzdb
 >       where
->         rebase m k pz                    =
+>         rebase pzdb k pz                    =
 >           let
->             bang leadI                   = LazyI.update change k m
+>             bang leadI                   = LazyI.update change k pzdb
 >                                              where change _ = Just pz{pzWordI = fromIntegral leadI}
 >           in
->             maybe m bang (IntMap.lookup (wordI pz) absorptionMap)
+>             maybe pzdb bang (IntMap.lookup (wordI pz) absorptionMap)
 
 match task ============================================================================================================
           accumulate all fuzzy matches

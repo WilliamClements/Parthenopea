@@ -12,6 +12,7 @@ June 17, 2024
 >
 > import qualified Codec.Wav               as W
 > import Control.Arrow.Operations
+> import Control.Lens.Setter
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import qualified Data.Bifunctor          as BF
@@ -24,6 +25,7 @@ June 17, 2024
 > import Euterpea.IO.Audio.Types ( AudioSample(..), Clock(..), Signal )
 > import Numeric.FFT ( fft, ifft )
 > import Parthenopea.Music.Siren
+> import Parthenopea.Repro.DiscreteWork
 > import Parthenopea.Repro.Modulation
 > import Parthenopea.SoundFont.Utility
   
@@ -118,7 +120,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     rec
 >       ii' ← delay 0                      ⤙ ii
 >       let ii                             = ii' + 1
->     outA                                 ⤙ dsL.dsigVec VU.! (ii' `mod` dsL.dsigStats.dsigLength)
+>     outA                                 ⤙ dsL.dsigVec VU.! (ii' `mod` dsL.dsigStats ^. dsigLength)
 >
 > toStereoSignal          :: ∀ p a. (Clock p, Coeff a, VU.Unbox a) ⇒
 >                            DiscreteSig a → DiscreteSig a → Signal p () (a, a)
@@ -127,34 +129,39 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     rec
 >       ii' ← delay 0                      ⤙ ii
 >       let ii                             = ii' + 1
->     outA                                 ⤙ (  dsL.dsigVec VU.! (ii' `mod` dsL.dsigStats.dsigLength)
->                                              , dsR.dsigVec VU.! (ii' `mod` dsR.dsigStats.dsigLength))
+>     outA                                 ⤙ (  dsL.dsigVec VU.! (ii' `mod` (dsL.dsigStats ^. dsigLength))
+>                                              , dsR.dsigVec VU.! (ii' `mod` (dsR.dsigStats ^. dsigLength)))
 >
 > fromRawVector          :: (Coeff a, VU.Unbox a) ⇒ String → VU.Vector a → DiscreteSig a
 > fromRawVector tag vec                    = DiscreteSig tag (measureDiscreteSig vec) vec
 >
-> measureDiscreteSig     :: (Coeff a, VU.Unbox a) ⇒ VU.Vector a → DiscreteStats a
+> measureDiscreteSig     :: ∀ a. (Coeff a, VU.Unbox a) ⇒ VU.Vector a → DiscreteStats a
 > measureDiscreteSig vec                   = finished
 >   where
->     len                :: Double         =
+>     len                :: Double              =
 >       profess
 >         (not $ VU.null vec)
 >         (unwords ["measureDiscreteSig: discrete signal cannot be empty"])
 >         (fromIntegral $ VU.length vec )
 >
->     sfolded                              = VU.foldl' sfolder defDiscreteStats vec
->     finished                             = sfolded {stVariance = ascale (1/(len-1)) sfolded.stVariance}
+>     accounted, finished
+>                        :: DiscreteStats a
+>     accounted                            = VU.foldl' account defDiscreteStats vec
+>     finished                             = accounted & (stVariance %~ ascale (1 / (len-1)))
 >
->     sfolder            ::  ∀ a. (Coeff a) ⇒ DiscreteStats a → a → DiscreteStats a
->     sfolder stats d                      =
->       DiscreteStats
->         (stats.dsigLength + 1)
->         (stats.stNumZeros + if aamp d < epsilon then 1 else 0)
->         (stats.stNZ16th + if aamp d < epsilon && stats.dsigLength < 512 then 1 else 0)
->         (aadd stats.stDCOffset d)
->         (aadd stats.stVariance (amul d d))
->         (max stats.stMaxAmp (aamp d))
->  
+>     account            ::  DiscreteStats a → a → DiscreteStats a
+>     account stats d                      = stats & (dsigLength +~ 1)
+>                                                  . (stNumZeros +~ if aamp d < epsilon then 1 else 0)
+>                                                  . (stNZ16th +~ if aamp d < epsilon && ((stats ^. dsigLength) < 512)
+>                                                                   then 1 else 0)
+>                                                  . (stDCOffset %~ aadd d)
+>                                                  . (stVariance %~ amul d)
+>                                                  . (stMaxAmp %~ frob)
+>       where
+>         d'             :: Double         = aamp d
+>
+>         frob           :: Double → Double
+>         frob s                           = max s (d' * d')
 
 Convolution details ===================================================================================================
 
@@ -404,16 +411,6 @@ Type declarations ==============================================================
 >     effectiveQ                           = fromCentibels (fromIntegral ks.ksQ) / fudge4
 >     kStretch                             = if ks.ksQ == 0 then 0 else fc / bulgeDiv
 >
-> data DiscreteStats a                     =
->   DiscreteStats {
->     dsigLength         :: Int
->     , stNumZeros       :: Int
->     , stNZ16th         :: Int
->     , stDCOffset       :: a
->     , stVariance       :: a
->     , stMaxAmp         :: Double} deriving Show
-> defDiscreteStats       :: (Coeff a) ⇒ DiscreteStats a
-> defDiscreteStats                         = DiscreteStats 0 0 0 azero azero 0
 > data FrequencyResponseStats              =
 >   FrequencyResponseStats {
 >       stRealExtent     :: (Double, Double)
@@ -449,21 +446,11 @@ Type declarations ==============================================================
 > sane                   :: (Coeff a) ⇒ DiscreteSig a → Bool
 > sane dsig                                =
 >   profess
->     (stats.stMaxAmp < upsilon)
->     (unwords ["insanely large amplitude", show stats.stMaxAmp])
+>     ((stats ^. stMaxAmp) < upsilon)
+>     (unwords ["insanely large amplitude", show (stats ^. stMaxAmp)])
 >     True
 >   where
 >     stats                                = dsig.dsigStats
-> data ResponseShape                       =
->     Block
->   | Bulge
->   | Decline
->     deriving (Eq, Show)
->
-> data ResponseStrategy                    =
->     ResponseNormal
->   | ResponseAllPass
->     deriving (Eq, Show)
 >
 > data FrItem                              =
 >   FrItem {

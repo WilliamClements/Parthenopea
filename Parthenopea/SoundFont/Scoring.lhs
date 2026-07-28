@@ -41,7 +41,6 @@ September 12, 2024
 > import qualified Data.Bifunctor          as BF
 > import qualified Data.IntMap.Lazy        as LazyI
 > import qualified Data.IntMap.Strict      as IntMap
-> import Data.IntSet (IntSet)
 > import Data.List
 > import qualified Data.Map.Lazy           as Lazy
 > import Data.Map.Strict ( Map )
@@ -475,13 +474,13 @@ tournament starts here =========================================================
 >         pzdb                             = vpzdbs VB.! pergm.pgkwFile
 >         perI                             = perIs Map.! pergm{pgkwBag = Nothing}
 >         iName                            = perI.piChanges.cnName
->         owned          :: IntSet         = ownedOnly perI
 >
->         scope                            =
+>         scope          :: LazyI PreZone  =             {- [BagIndex → pz]                        -}
 >           let
 >             oneZone bix                  = LazyI.singleton bix (pzdb LazyI.! bix)
+>             zones                        = accessPreZones "scope" pzdb (ownedOnly perI)
 >           in
->             maybe (accessPreZones "scope" pzdb owned) (oneZone . fromIntegral) pergm.pgkwBag
+>             maybe zones (oneZone . fromIntegral) pergm.pgkwBag
 >
 >         mnameZ         :: Maybe String   = pergm.pgkwBag
 >                                            >>= Just . (pzdb LazyI.!) . fromIntegral

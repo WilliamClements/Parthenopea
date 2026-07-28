@@ -20,6 +20,7 @@ June 22, 2024
 > import Euterpea.IO.Audio.Types ( AudSF, Signal, Clock, Mono, AudRate )
 > import Parthenopea.Repro.Chart
 > import Parthenopea.Repro.Discrete
+> import Parthenopea.Repro.DiscreteWork
 > import Parthenopea.Repro.Modulation
 > import Parthenopea.Repro.ModulationTest
 > import Parthenopea.SoundFont.Utility

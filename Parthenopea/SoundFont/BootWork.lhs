@@ -48,7 +48,7 @@ Garden an instrument collection ================================================
 > data Pairing                             =
 >   Pairing {
 >     _fwSamplePairings  :: IntMap Int                   {- [SampleIndex → SampleIndex]            -}
->   , _fwDirtyZs         :: IntMap IntSet}
+>   , _fwDirtyZs         :: IntMap IntSet}               {- [InstIndex → [BagIndex]]               -}
 >   deriving Show
 > defPairing             :: Pairing
 > defPairing                               =

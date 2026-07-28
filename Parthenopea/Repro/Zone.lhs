@@ -158,9 +158,9 @@ February 15, 2026
 >     
 > accessPreZone          :: String → LazyI PreZone → Int → PreZone
 > accessPreZones         :: String → LazyI PreZone → IntSet → LazyI PreZone
-> accessPreZone tag pzs bix                =
->   fromJust $ (bix `LazyI.lookup` pzs) <|> error (unwords ["accessPreZone", tag, "Nothing at bix", show bix])
-> accessPreZones tag pzs                   = LazyI.fromSet (accessPreZone tag pzs)
+> accessPreZone tag pzdb bix                =
+>   fromJust $ (bix `LazyI.lookup` pzdb) <|> error (unwords ["accessPreZone", tag, "Nothing at bix", show bix])
+> accessPreZones tag pzdb                  = LazyI.fromSet (accessPreZone tag pzdb)
 >
 > wordS, wordI, wordB    :: PreZone → Int
 > wordS pz                                 = fromIntegral pz.pzWordS

@@ -188,7 +188,7 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 Returns sample point as (normalized) Double
 
 >     {-# INLINE samplePoint #-}
->     samplePoint        ::Int → Double
+>     samplePoint        :: Int → Double
 >     samplePoint ix                       = maybe (A.toSample n16) (const $ A.toSample n32) samplea.ssM24
 >       where
 >         n16            :: Int16          = samplea.ssData ! ix
@@ -223,8 +223,8 @@ Resonance ======================================================================
 >     pickled ← procFilter m8n.mLowpass    ⤙ (sIn, fc)
 >     outA                                 ⤙ pickled
 >   where
->     modulateFc     :: ModSignals → Double
->     modulateFc msig                  =
+>     modulateFc         :: ModSignals → Double
+>     modulateFc msig                      =
 >       clip freakRange (lowpassFc m8n.mLowpass * evaluateModSignals "modulateFc" m8n ToFilterFc noon msig)
 
 Modulation Signals ====================================================================================================

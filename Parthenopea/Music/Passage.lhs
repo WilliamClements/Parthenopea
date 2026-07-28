@@ -63,16 +63,16 @@ _Overall_                =
 >     startT                               = fromRational startEv.eTime
 >     endT                                 = fromRational (endEv.eTime + endEv.eDur)
 >     changeRate                           = (endV - startV) / (endT - startT)
-> velocity               :: Double → Overall → Double
-> velocity tIn overall                     =
+> ovelocity              :: Overall → Double → Double
+> ovelocity overall tIn                    =
 >   profess
 >     (tIn > (overall.oStartT - epsilon))
 >     (unwords ["velocity: input tIn out of range", show (tIn, overall)])
 >     (clip (0, 128) (overall.oStartV + (tIn - overall.oStartT) * overall.oChangeRate))
 > twoVelos               :: Double → Double → Overall → Either Velocity (VB.Vector Double)
-> twoVelos onset delta over                = branchVelos $ VB.fromList
->                                            [ velocity onset               over
->                                            , velocity (onset + delta)     over]
+> twoVelos onset delta overall             = branchVelos $ VB.fromList
+>                                            [ ovelocity overall onset
+>                                            , ovelocity overall (onset + delta)]
 > fourVelos              :: Double → Double → Overall → Overall → Either Velocity (VB.Vector Double)
 > fourVelos onset delta over0 over1        = branchVelos $ VB.fromList $ computeFourVelos onset delta over0 over1
 >
@@ -195,12 +195,10 @@ Initialize the MekNote vector ==================================================
 >                 , "\nprims=", show $ length prims, show prims
 >                 , "\nmarks=", show $ VB.length markings, show markings
 >                 , "\nevs=", show $ length evs, show evs])
->         (VB.zipWith4 makeMekNote selfIndices prims markings evs)
+>         (VB.zipWith4 makeMekNote (VB.generate nPrims id) prims markings evs)
 >       where
 >         nPrims                           = VB.length prims
 >         nMarks                           = VB.length markings
->
->         selfIndices                      = VB.generate nPrims id
 >
 >         prims                            =
 >           let
@@ -336,10 +334,10 @@ For one note, "blend" its Overall with the previous one, producing four velociti
 
 > computeFourVelos       :: Double → Double → Overall → Overall → [Double]
 > computeFourVelos onset delta over0 over1 = 
->   [          velocity onset                     over0                                                                  
->    , (2/3) * velocity (onset + delta / 3)       over0      +    (1/3) * velocity (onset + delta / 3)        over1
->    , (1/3) * velocity (onset + delta * 2 / 3)   over0      +    (2/3) * velocity (onset + delta * 2/ 3)     over1
->    ,                                                                    velocity (onset + delta)            over1]
+>   [          ovelocity over0 onset
+>    , (2/3) * ovelocity over0 (onset + delta / 3)          +    (1/3) * ovelocity over1 (onset + delta / 3)
+>    , (1/3) * ovelocity over0 (onset + delta * 2 / 3)      +    (2/3) * ovelocity over1 (onset + delta * 2 / 3)
+>    ,                                                                   ovelocity over1 (onset + delta)]
 
 Plot an entire passage for viewing the dynamics in action, so to speak.
 
