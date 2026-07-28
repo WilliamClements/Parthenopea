@@ -411,38 +411,6 @@ Type declarations ==============================================================
 >     effectiveQ                           = fromCentibels (fromIntegral ks.ksQ) / fudge4
 >     kStretch                             = if ks.ksQ == 0 then 0 else fc / bulgeDiv
 >
-> data FrequencyResponseStats              =
->   FrequencyResponseStats {
->       stRealExtent     :: (Double, Double)
->     , stImagExtent     :: (Double, Double)} deriving Show
-> defFrequencyResponseStats
->                        :: FrequencyResponseStats
-> defFrequencyResponseStats                =
->   FrequencyResponseStats (upsilon, -upsilon) (upsilon, -upsilon)
-> data DiscreteSig a                       =
->   DiscreteSig {
->     dsigTag            :: String
->     , dsigStats        :: DiscreteStats a
->     , dsigVec          :: VU.Vector a}
-> instance ∀ a. (Show a, Coeff a, VU.Unbox a) ⇒ Show (DiscreteSig a) where
->   show                 :: DiscreteSig a → String
->   show dsig                              =
->     unwords [fName, show (dsig.dsigTag, dsig.dsigStats, measureFrequencyResponse dsig.dsigVec)]
->     where
->       fName                              = "DiscreteSig"
->
->       measureFrequencyResponse
->                        :: VU.Vector a → FrequencyResponseStats
->       measureFrequencyResponse           =
->         let
->           sfolder      :: FrequencyResponseStats → a → FrequencyResponseStats
->           sfolder fstats d               =
->             FrequencyResponseStats
->               (accommodate fstats.stRealExtent (realPart (acomplex d))) 
->               (accommodate fstats.stImagExtent (imagPart (acomplex d)))
->         in
->           VU.foldl' sfolder defFrequencyResponseStats
->
 > sane                   :: (Coeff a) ⇒ DiscreteSig a → Bool
 > sane dsig                                =
 >   profess

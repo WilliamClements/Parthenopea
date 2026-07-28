@@ -12,7 +12,7 @@ November 9, 2023
 >        , graphSF
 >        , Section( .. ) ) where
 >
-> import Control.Lens
+> import Control.Lens.Setter
 > import Data.Default.Class
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude
@@ -20,6 +20,7 @@ November 9, 2023
 > import Graphics.Rendering.Chart
 > import Graphics.Rendering.Chart.Backend.Diagrams
 > import Parthenopea.Repro.Discrete
+> import Parthenopea.Repro.DiscreteWork
 > import Parthenopea.Repro.Envelopes
 > import Parthenopea.Repro.Synthesizer
 > import Parthenopea.SoundFont.Utility

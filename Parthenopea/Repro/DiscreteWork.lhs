@@ -1,5 +1,3 @@
-> {-# LANGUAGE Arrows #-}
-> {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TemplateHaskell #-}
@@ -11,23 +9,43 @@ June 17, 2024
 
 > module Parthenopea.Repro.DiscreteWork where
 >
-> import qualified Codec.Wav               as W
-> import Control.Arrow.Operations
-> import Control.Lens hiding ( element )
-> import Data.Array.Unboxed
-> import qualified Data.Audio              as A
-> import qualified Data.Bifunctor          as BF
 > import Data.Complex
-> import Data.Int ( Int32 )
-> import Data.MemoTrie ( memo )
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude hiding ( fc )
-> import Euterpea.IO.Audio.Basics ( outA )
-> import Euterpea.IO.Audio.Types ( AudioSample(..), Clock(..), Signal )
-> import Numeric.FFT ( fft, ifft )
-> import Parthenopea.Music.Siren
 > import Parthenopea.Repro.Modulation
 > import Parthenopea.SoundFont.Utility
+>
+> data FrequencyResponseStats              =
+>   FrequencyResponseStats {
+>       stRealExtent     :: (Double, Double)
+>     , stImagExtent     :: (Double, Double)} deriving Show
+> defFrequencyResponseStats
+>                        :: FrequencyResponseStats
+> defFrequencyResponseStats                =
+>   FrequencyResponseStats (upsilon, -upsilon) (upsilon, -upsilon)
+> data DiscreteSig a                       =
+>   DiscreteSig {
+>     dsigTag            :: String
+>     , dsigStats        :: DiscreteStats a
+>     , dsigVec          :: VU.Vector a}
+> instance ∀ a. (Show a, Coeff a, VU.Unbox a) ⇒ Show (DiscreteSig a) where
+>   show                 :: DiscreteSig a → String
+>   show dsig                              =
+>     unwords [fName, show (dsig.dsigTag, dsig.dsigStats, measureFrequencyResponse dsig.dsigVec)]
+>     where
+>       fName                              = "DiscreteSig"
+>
+>       measureFrequencyResponse
+>                        :: VU.Vector a → FrequencyResponseStats
+>       measureFrequencyResponse           =
+>         let
+>           sfolder      :: FrequencyResponseStats → a → FrequencyResponseStats
+>           sfolder fstats d               =
+>             FrequencyResponseStats
+>               (accommodate fstats.stRealExtent (realPart (acomplex d))) 
+>               (accommodate fstats.stImagExtent (imagPart (acomplex d)))
+>         in
+>           VU.foldl' sfolder defFrequencyResponseStats
 >
 > data ResponseShape                       =
 >     Block

@@ -11,7 +11,7 @@ May 14, 2023
 >
 > import Control.Arrow
 > import Control.Arrow.Operations ( ArrowCircuit(delay) )
-> import Control.Lens hiding ( element, strict )
+> import Control.Lens hiding ( element )
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Int ( Int16, Int32 )
@@ -25,6 +25,7 @@ May 14, 2023
 > import Euterpea.Music ( Dur, AbsPitch )
 > import Parthenopea.Debug
 > import Parthenopea.Repro.Discrete
+> import Parthenopea.Repro.DiscreteWork
 > import Parthenopea.Repro.Envelopes
 > import Parthenopea.Repro.Modulation
 > import Parthenopea.Repro.Zone
