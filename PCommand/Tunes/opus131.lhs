@@ -7,9 +7,9 @@ July 10, 2025
 > module Tunes.Opus131 (opus131) where
 >
 > import Euterpea.Music
-> import Parthenopea.Music.Passage
-> import Parthenopea.Music.Siren
-> import Parthenopea.SoundFont.Directives
+> import PLib.Music.Passage
+> import PLib.Music.Siren
+> import PLib.SoundFont.Directives
   
 Opus131 - the initial fugue section of Beethoven's String Quartet (op.131) in C Sharp Minor ===========================
 

@@ -8,9 +8,9 @@
 > import qualified Data.Map                as Map
 > import Tunes.Fanfare
 > import Tunes.Opus131 ( opus131 )
-> import Parthenopea.Music.Baking
-> import Parthenopea.Music.Siren
-> import Parthenopea.SoundFont.Directives
+> import PLib.Music.Baking
+> import PLib.Music.Siren
+> import PLib.SoundFont.Directives
 > import Tunes.SunPyg
 >
 > makeJingleDB           :: Directives → Map String [Song]

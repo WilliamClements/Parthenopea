@@ -16,10 +16,10 @@ January 13, 2023
 >        , yahozna) where
 >
 > import Euterpea.Music
-> import Parthenopea.Music.Passage
-> import Parthenopea.Music.Siren
-> import Parthenopea.SoundFont.Directives
-> import Parthenopea.SoundFont.Utility
+> import PLib.Music.Passage
+> import PLib.Music.Siren
+> import PLib.SoundFont.Directives
+> import PLib.SoundFont.Utility
   
 Saucy Sailor ==========================================================================================================
 
