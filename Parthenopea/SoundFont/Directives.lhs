@@ -92,7 +92,9 @@ useLFO
 >   Directives {
 >     client             :: !String
 >
+>   , useMonsterMidi     :: !Bool
 >   , crossInstrumentPairing
+>                        :: !Bool
 >   , doAbsorption       :: !Bool
 >   , fixBadNames        :: !Bool
 >   , hackWildJumps      :: !Bool
@@ -133,6 +135,7 @@ Override here only if this is a Parthenopea library sandbox. ===================
 >     baseDives                            =
 >       Directives
 >         ""
+>         False
 >         True
 >         True
 >         True

@@ -214,7 +214,7 @@ interpret them somehow.
 >
 > faceValue iterIn
 >   | remaining < minDeltaT                = feContinue iterIn work reduceSustain
->   | otherwise                            = feFinish iterIn ((fSustainT +~ remaining) work)
+>   | otherwise                            = feFinish iterIn $ work & (fSustainT +~ remaining)
 >   where
 >     work                                 = iterIn ^. fiEnvWork
 >     remaining                            = feRemaining work
@@ -228,7 +228,7 @@ interpret them somehow.
 >   | remaining < 0                        = feContinue iterIn work dahTooLong
 >   | otherwise                            = feFinish iterIn ((fDecayT +~ remaining) work)
 >   where
->     work                                 = (fDecayT .~ minDeltaT) (iterIn ^. fiEnvWork)
+>     work                                 = (iterIn ^. fiEnvWork) & (fDecayT .~ minDeltaT) 
 >     remaining                            = feRemaining work
 >
 > reduceSustain iterIn                     =

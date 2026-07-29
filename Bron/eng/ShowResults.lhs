@@ -7,7 +7,7 @@ May 28, 2026
 > module Eng.ShowResults (
 >         showResults ) where
 >
-> import Control.Lens hiding ( element, ix )
+> import Control.Lens hiding ( element )
 > import Control.Monad                     as CM
 > import qualified Data.Bifunctor          as BF
 > import Data.IntMap.Strict ( IntMap )
@@ -60,7 +60,7 @@ Start with the overall rollup and recurse down =================================
 >     outputLeaders                        = do
 >       putStrLn $ unwords ["\nGenerators by popularity:", show (gensum ^. gsZoneCount), "zones"]
 >       let genDatas                       = VB.toList $ VB.filter (not . isEmpty) (gensum ^. gsGenSlate)
->       let leaders                        = sortOn (Down . evalEach) genDatas
+>       let leaders      :: [GenData]      = sortOn (Down . evalEach) genDatas
 >                                              where evalEach gd = gd ^. gOccur
 >       CM.mapM_ printLeader leaders
 >       where
@@ -68,8 +68,8 @@ Start with the overall rollup and recurse down =================================
 >         printLeader gd                   =
 >           let
 >             gen        :: GenEnum        = gd ^. gGen
->             ix                           = fromEnum gen
->             sout       :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show ix)
+>             gix                          = fromEnum gen
+>             sout       :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show gix)
 >                                                          , T.justifyLeft 32 ' ' (T.show gen)
 >                                                          , sPercent]
 >             sPercent   :: Text           = T.pack $ percent (gd ^. gOccur) (gensum ^. gsZoneCount)
@@ -120,8 +120,8 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >       CM.unless noData (putStrLn $ T.unpack $ T.unlines stats)
 >       where
 >         gen            :: GenEnum        = genData ^. gGen
->         ix                               = fromEnum gen
->         spec                             = specVector VB.! ix
+>         gix                              = fromEnum gen
+>         spec                             = specVector VB.! gix
 >
 >         noData, noDefault, noClip, noUnits
 >                        :: Bool
@@ -151,7 +151,7 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         stats          :: [Text]
 >         stats                            =
 >           let
->             tHead      :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show ix)
+>             tHead      :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show gix)
 >                                                          , T.justifyLeft 32 ' ' (T.show gen)
 >                                                          , T.show spec]
 >             tOccur     :: Text           = T.justifyRight 68 ' ' (T.pack (unwords ["Occurence:", sPercent]))

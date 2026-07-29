@@ -274,11 +274,11 @@ instrument task ================================================================
 >     fName                                = "instrumentTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
->     iis                                  = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
 >
 >     (zrecsOut, rdOut)                    =
 >       let
 >         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
+>         iis                              = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
 >       in
 >         foldl' (uncurry instInst) ftuple iis
 >
@@ -442,25 +442,27 @@ consume zone ===================================================================
 >           case mpz of
 >             Nothing                      → "<global>"
 >             Just pz                      → show (effPZShdr pz).sampleName
->         boota                            = sffile.zFileArrays
 >
->         xgeni                            = F.genNdx $ boota.ssIBags!bix
->         ygeni                            = F.genNdx $ boota.ssIBags!(bix + 1)
->         xmodi                            = F.modNdx $ boota.ssIBags!bix
->         ymodi                            = F.modNdx $ boota.ssIBags!(bix + 1)
+>         boota                            = sffile.zFileArrays
 >
 >         gens           :: [F.Generator]  =
 >           profess
 >             (xgeni <= ygeni)
 >             (unwords[fName, "SoundFont file", show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
 >             (map (boota.ssIGens !) (deriveRange xgeni ygeni))
->         baseId         :: Node           = if fromZone == defZone then 10_000 else 20_000
+>           where
+>             xgeni                        = F.genNdx $ boota.ssIBags!bix
+>             ygeni                        = F.genNdx $ boota.ssIBags!(bix + 1)
 >         mods           :: [(Node, F.Mod)]
 >         mods                             =
 >           profess
 >             (xmodi <= ymodi)
 >             (unwords[fName, "SoundFont file", show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
 >             (zip [baseId..] (map (boota.ssIMods !) (deriveRange xmodi ymodi)))
+>           where
+>             xmodi                        = F.modNdx $ boota.ssIBags!bix
+>             ymodi                        = F.modNdx $ boota.ssIBags!(bix + 1)
+>             baseId     :: Node           = if fromZone == defZone then 10_000 else 20_000
 >
 >     addGen             :: SFZone → F.Generator → SFZone
 >     addGen iz gen =
@@ -566,7 +568,7 @@ convenience functions ==========================================================
 >   in
 >     IntMap.foldlWithKey consume IntSet.empty
 >
-> makeActions            :: LazyI PreZone         {- [BagIndex → pz]                        -}
+> makeActions            :: LazyI PreZone                {- [BagIndex → pz]                        -}
 >                           → IntSet                     {- [BagIndex]                             -}
 >                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
 > makeActions pzdb                         = IntSet.foldl' build IntMap.empty
@@ -608,7 +610,7 @@ pairing approach ===============================================================
           After somehow generating the pair list for this sffile, reject all other stereo zones - they failed to pair!
           The "somehow" is to make pairs if and only if L and R's zones produce identical "pair slots".
 
->     sy                 :: PairsSurvey    = head $ dropWhile unfinished $ iterate' nextGen sinit
+>     sy                 :: PairsSurvey    = head $ dropWhile unfinished $ iterate nextGen sinit
 >       where
 >         sinit                            =
 >           PairsSurvey 
@@ -638,7 +640,7 @@ pairing approach ===============================================================
 >               (tail sy.psTasks)
 
 Pairing algorithm phases ==============================================================================================
-      Each of these three functions operates on unpaired set. They are invoked, in sequence, during iterate'.
+      Each of these three functions operates on unpaired set. They are invoked, in sequence, during iterate.
 
 >     nominal, exotic, linkless
 >                        :: PairsSurvey → IntMap Int
@@ -649,19 +651,19 @@ Pairing algorithm phases =======================================================
 >     linkless sy                           =
 >       let
 >         (bixenL, bixenR)                  = IntSet.partition isLeft (sy ^. psUnpaired)
->         isLeft bix                        = isLeftPZ $ pzdb LazyI.! bix 
+>                                               where isLeft bix = isLeftPZ $ pzdb LazyI.! bix 
 >       in
 >         if dives.linklessPairing
 >           then inducePairs False bixenL bixenR
 >           else IntMap.empty
 
-Form the maps from Left or Right SampleIndex to one or more BagIndex
+Form the maps from Left or Right (SampleIndex) to one or more BagIndex
 
 >     mLeft, mRight      :: IntMap IntSet                {- [SampleIndex → [BagIndex]]             -}
 >     (mLeft, mRight)                      =
->       LazyI.foldl' (uncurry fFolder) (IntMap.empty, IntMap.empty) pzdb
+>       LazyI.foldl' (uncurry form) (IntMap.empty, IntMap.empty) pzdb
 >       where
->         fFolder mleft mright pz
+>         form mleft mright pz
 >           | isLeftPZ pz                  = (putMembers pz mleft, mright)
 >           | isRightPZ pz                 = (mleft, putMembers pz mright)
 >           | otherwise                    = (mleft, mright)
@@ -734,8 +736,8 @@ Pairing book-keeping ===========================================================
 
 >     dirtyZs                              = makeActions pzdb (sy ^. psUnpaired)
 >     dirtyIs                              = IntMap.keysSet dirtyZs `IntSet.union` IntMap.keysSet crossers
->     crossers                             = IntMap.foldlWithKey marry IntMap.empty (sy ^. psPaired)
->       where
+>     crossers                             =
+>       let
 >         marry m bixL bixR
 >           | instL == instR               = m
 >           | otherwise                    = include instL bixL (include instR bixR m)
@@ -743,6 +745,8 @@ Pairing book-keeping ===========================================================
 >             include k v                  = IntMap.insertWith IntSet.union k (IntSet.singleton v)
 >
 >             (instL, instR)               = (wordI (pzdb LazyI.! bixL), wordI (pzdb LazyI.! bixR))
+>       in
+>         IntMap.foldlWithKey marry IntMap.empty (sy ^. psPaired)  
 
 vet task ==============================================================================================================
           switch bad stereo zones to mono, or off altogether (modifies pzdb)
@@ -763,9 +767,9 @@ vet task =======================================================================
 >       let
 >         zActions                         = zrec.zswInst `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
 >       in
->         maybe vetIn (vetActions vetIn zrec) zActions
+>         maybe vetIn (uncurry vetActions vetIn zrec) zActions
 >
->     vetActions (pzdbIn, rdIn) zrec       = IntSet.foldl' (uncurry actionFun) (pzdbIn, rdIn)
+>     vetActions pzdbIn rdIn zrec          = IntSet.foldl' (uncurry actionFun) (pzdbIn, rdIn)
 >       where
 >         fName                            = "vetActions"
 >
@@ -797,6 +801,8 @@ adopt task =====================================================================
 > adoptTaskIf _ _ fWork                    = fWork & (fwZRecs .~ zrecsOut)
 >                                                  . (fwRd .~ rdOut)
 >   where
+>     fName                                = "adoptTaskIf"
+>
 >     (zrecsOut, rdOut)                    =
 >       let
 >         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
@@ -810,8 +816,6 @@ adopt task =====================================================================
 >
 >     adopt zrec rdFold bix                =
 >       let
->         fName                            = "adopt"
->
 >         pz                               = (fWork ^. fwPreZones) LazyI.! bix
 >         imp                              = if wasSwitchedToMono pz then AdoptedAsMono else Adopted
 >         ssAdopt                          =

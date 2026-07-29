@@ -293,17 +293,17 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >                                          = upd is ReservedGen Nothing
 >
 > rollupGenSums          :: GenSumLevel → String → VB.Vector GenSum → GenSum
-> rollupGenSums toLevel tagRollup vGenSum  =
->   let
+> rollupGenSums toLevel tagRollup vGenSum  = genSum & (gsLevel .~ toLevel)
+>                                                   . (gsTag .~ tagRollup)
+>                                                   . (gsSubSums .~ vGenSum)
+>   where
 >     sublevel           :: GenSumLevel    = toEnum (fromEnum toLevel - 1)
+>     genSum             :: GenSum         = VB.foldl' chadd (VB.head vGenSum) (VB.tail vGenSum)
+>
 >     chadd              :: GenSum → GenSum → GenSum
 >     chadd gensum1 gensum2
 >       | gensum1 ^. gsLevel /= sublevel || gensum2 ^. gsLevel /= sublevel
 >                                          = error "rollupGenSums: bad bookkeeping"
 >       | otherwise                        = addGenSums gensum1 gensum2
->   in
->     (    (gsLevel .~ toLevel)
->     .      (gsTag .~ tagRollup)
->     .  (gsSubSums .~ vGenSum)) $ VB.foldl' chadd (VB.head vGenSum) (VB.tail vGenSum)
 
 The End
