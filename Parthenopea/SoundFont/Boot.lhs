@@ -606,7 +606,7 @@ pair task ======================================================================
 >     dives                                = fWork ^. fwDirectives           
 >     pzdb                                 = fWork ^. fwPreZones
 
-pairing approach ======================================================================================================
+pairing main loop  ====================================================================================================
           After somehow generating the pair list for this sffile, reject all other stereo zones - they failed to pair!
           The "somehow" is to make pairs if and only if L and R's zones produce identical "pair slots".
 
