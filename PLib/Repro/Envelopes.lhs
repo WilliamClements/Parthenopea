@@ -203,11 +203,13 @@ interpret them somehow.
 >     targetT                              = feTarget (iterIn ^. fiEnvWork)
 >
 > feFinish               :: FIterate → FEnvelope → FIterate
-> feFinish iterIn workee                   =
->   feCheckFinal $ ((fiFun .~ id) . (fiEnvWork .~ workee) . (fiDone .~ True)) iterIn
+> feFinish iterIn workee                   = feCheckFinal $ iterIn & (fiFun .~ id)
+>                                                                  . (fiEnvWork .~ workee)
+>                                                                  . (fiDone .~ True)
 >
 > feContinue             :: FIterate → FEnvelope → (FIterate → FIterate) → FIterate
-> feContinue iterIn workee fun             = ((fiFun .~ fun) . (fiEnvWork .~ workee)) iterIn
+> feContinue iterIn workee fun             = iterIn & (fiFun .~ fun)
+>                                                   . (fiEnvWork .~ workee)
 >
 > faceValue, dahTooLong, decayTooLong, reduceSustain, reduceDecay, reduceHold, reduceAttack, reduceDelay
 >                        :: FIterate → FIterate
@@ -221,8 +223,8 @@ interpret them somehow.
 >
 > dahTooLong iterIn                        = feContinue iterIn work reduceHold
 >   where
->     work                                 =
->       ((fDecayT .~ minDeltaT) . (fSustainT .~ minDeltaT)) (iterIn ^.fiEnvWork)
+>     work                                 = (iterIn ^.fiEnvWork) & (fDecayT .~ minDeltaT)
+>                                                                 . (fSustainT .~ minDeltaT)
 >
 > decayTooLong iterIn
 >   | remaining < 0                        = feContinue iterIn work dahTooLong
@@ -233,16 +235,16 @@ interpret them somehow.
 >
 > reduceSustain iterIn                     =
 >   let
->     work                                 = (fSustainT .~ minDeltaT) (iterIn ^. fiEnvWork)
+>     work                                 = (iterIn ^. fiEnvWork) & (fSustainT .~ minDeltaT) 
 >     remaining                            = feRemaining work
 >   in
 >     if remaining < minDeltaT
 >       then feContinue iterIn work reduceDecay
->       else feFinish iterIn ((fSustainT +~ remaining) work)
+>       else feFinish iterIn (work & (fSustainT +~ remaining))
 >
 > reduceDecay iterIn                       =
 >   let
->     work                                 = (fDecayT .~ minDeltaT) (iterIn ^. fiEnvWork)
+>     work                                 = (iterIn ^. fiEnvWork) & (fDecayT .~ minDeltaT)
 >     remaining                            = feRemaining work
 >   in
 >     if remaining < minDeltaT
@@ -251,7 +253,7 @@ interpret them somehow.
 >
 > reduceHold iterIn                        = 
 >   let
->     work                                 = (fHoldT .~ minDeltaT) (iterIn ^. fiEnvWork)
+>     work                                 = (iterIn ^. fiEnvWork) & (fHoldT .~ minDeltaT)
 >     remaining                            = feRemaining work
 >   in
 >     if remaining < minDeltaT
@@ -260,7 +262,7 @@ interpret them somehow.
 >
 > reduceAttack iterIn                      =
 >   let
->     work                                 = (fAttackT .~ minDeltaT) (iterIn ^. fiEnvWork)
+>     work                                 = (iterIn ^. fiEnvWork) & (fAttackT .~ minDeltaT)
 >     remaining                            = feRemaining work
 >   in
 >     if remaining < minDeltaT
@@ -269,7 +271,7 @@ interpret them somehow.
 >
 > reduceDelay iterIn                       =
 >   let
->     work                                 = (fDelayT .~ minDeltaT) (iterIn ^. fiEnvWork)
+>     work                                 = (iterIn ^. fiEnvWork) & (fDelayT .~ minDeltaT)
 >     remaining                            = feRemaining work
 >   in
 >     feFinish iterIn ((fDelayT +~ remaining) work)

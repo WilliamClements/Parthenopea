@@ -132,7 +132,8 @@ Extracting passage information from Music1 =====================================
 >             zipit k pn                   =
 >               if k == 0
 >                 then pn
->                 else (((pnContext . pcInst) .~ Nothing) . ((pnNad . nadName) .~ Nothing)) pn
+>                 else pn & ((pnContext . pcInst) .~ Nothing)
+>                         . ((pnNad . nadName) .~ Nothing)
 >           in
 >             zipWith zipit [0..] (feed m [])
 >
