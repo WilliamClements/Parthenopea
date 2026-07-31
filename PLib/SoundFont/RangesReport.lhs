@@ -59,7 +59,7 @@ check all the incoming music for instrument range violations ===================
 > writeRangesReport dives songs ding       = do
 >   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, "--", show $ length songs, "songs"])
 >   let rollup                             =
->         Song "rollup" (foldr ((:+:) . songMusic) (rest 0) songs) ding
+>         Song "rollup" (foldr ((:+:) . songMusic) (rest 0) songs) ding (Left "")
 >   let esAll                              = concatMap doSong songs
 >   let esPrefix                           =
 >         [ToFieldL "GMKind" 22

@@ -10,6 +10,7 @@ June 16, 2025
 >           pCommand
 >         , batchProcessor ) where
 >
+> import qualified Codec.Midi              as M
 > import qualified Codec.SoundFont         as F
 > import qualified Control.Monad           as CM
 > import qualified Data.Bifunctor          as BF
@@ -27,6 +28,7 @@ June 16, 2025
 > import PLib.Repro.Render2 ( renderSF2 )
 > import PLib.SoundFont.Boot
 > import PLib.SoundFont.Directives
+> import PLib.Music.MidiMonster
 > import PLib.SoundFont.PassageReport
 > import PLib.SoundFont.RangesReport
 > import PLib.SoundFont.ScanReport ( writeScanReport )
@@ -71,7 +73,7 @@ Implement PCommand =============================================================
 >
 > proceed                :: Directives → [Song] → [FilePath] → [FilePath] → IO ()
 > proceed dives isongs mids sf2s           = do
->   msongs                                 ← mapM convertFromMidi mids
+>   msongs                                 ← mapM (convertFromMidi dives.useMonsterMidi) mids
 >   songs                                  ← mapM captureSong (isongs ++ msongs)
 >   let nSongs                             = length songs
 >
@@ -95,9 +97,9 @@ Implement PCommand =============================================================
 >       -- here's the heart of the coconut
 >       mapM_ (renderSong runt) songs
 >   where
->     captureSong (Song name music _)      = do
+>     captureSong (Song name music _ midiEither)    = do
 >       ding                               ← shredMusic music
->       return $ Song name music ding
+>       return $ Song name music ding midiEither
 >     identifyRoster ding songs            = return $ if null songs
 >                                                       then allKinds
 >                                                       else partitionEithers (Map.keys ding)
@@ -106,14 +108,11 @@ Implement PCommand =============================================================
 > buildRuntime           :: Directives → ([InstrumentName], [PercussionSound]) → VB.Vector SFFileBoot → IO SFRuntime
 > buildRuntime dives rost vFilesBoot_      = do
 >   putStrLn fName
->   (vFilesBoot, sy)                       ← surveyInstruments dives rost vFilesBoot_
->
->   let rd                                 = sy.sDispositions
->   let insts                              = sy.sPerInstruments
->   let matches                            = sy.sMatches
+>   (vFilesBoot, FileSurvey _ insts matches rd)
+>                                          ← surveyInstruments dives rost vFilesBoot_
 >
 >   (candI, candP)                         ← proposeCandidates dives rost (VB.map zPreZonesBoot vFilesBoot)
->                                                            insts matches
+>                                                                insts matches
 >   let (sortedI, sortedP)                 = BF.bimap
 >                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
 >                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
@@ -130,7 +129,7 @@ Implement PCommand =============================================================
 >     verbo                                = dives.dReportVerbosity
 >
 > renderSong             :: SFRuntime → Song → IO ()
-> renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds)
+> renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds midi)
 >                                          = do
 >   let sw                                 = dives.synthSwitches
 >
@@ -143,15 +142,32 @@ Implement PCommand =============================================================
 >     -- render song only if all OK
 >   if all fst esI && all fst esP
 >     then do
->       let (durS, s)                      = renderSF2 music imap
->       if sw.normalizingOutput
->         then outFileNorm                 (name ++ ".wav") durS s
->         else outFile                     (name ++ ".wav") durS s
+>       durS             :: Double         ← renderEither name sw midi
 >       tsFinish                           ← getZonedTime
 >       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
 >     else
 >       putStr $ reapEmissions skipSong
 >   return ()
+>   where
+>     renderEither       :: String → SynthSwitches → Either String M.Midi → IO Double
+>     renderMusic        :: String → SynthSwitches → String → IO Double
+>     renderMidi         :: String → SynthSwitches → M.Midi → IO Double
+>
+>     renderEither name sw                 = either (renderMusic name sw) (renderMidi name sw)
+>
+>     renderMusic name sw str              = do
+>       if (not . null) str
+>         then error str
+>       else do
+>         let (durS, s)                    = renderSF2 music imap
+>         if sw.normalizingOutput
+>           then outFileNorm                 (name ++ ".wav") durS s
+>           else outFile                     (name ++ ".wav") durS s
+>         return durS
+>
+>     renderMidi _ _ midi                  = do
+>       monsterMidi midi
+>       return 0
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

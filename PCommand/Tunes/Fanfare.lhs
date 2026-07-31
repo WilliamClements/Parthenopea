@@ -546,9 +546,9 @@ Whelp Narp =====================================================================
 >
 > wnLead, wnStrings, wnBass, wnPerc
 >                        :: BandPart
-> wnLead                                   = makePitched    AltoSax              wnTranspose 0 90
-> wnStrings                                = makePitched    AcousticGuitarNylon  wnTranspose 0 90
-> wnBass                                   = makePitched    ElectricBassPicked   wnTranspose 0 80
+> wnLead                                   = makePitched    AltoSax              wnTranspose 0 80
+> wnStrings                                = makePitched    AcousticGuitarNylon  wnTranspose 0 80
+> wnBass                                   = makePitched    ElectricBassPicked   wnTranspose 0 100
 > wnPerc                                   = makeNonPitched                                    100
 >
 > whelpNarp              :: Music (Pitch, [NoteAttribute])

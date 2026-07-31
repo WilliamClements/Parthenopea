@@ -5,7 +5,7 @@ June 22, 2024
 > module PLib.Repro.EnvelopesTest ( envelopesTests ) where
 >
 > import PLib.Repro.Chart
-> import PLib.Repro.Envelopes
+> import PLib.Repro.EnvelopesWork
 > import PLib.SoundFont.Utility
 
 Envelopes-related tests ===============================================================================================

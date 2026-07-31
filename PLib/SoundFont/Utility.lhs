@@ -286,4 +286,19 @@ Constants
 > theE' = theE :+ 0
 > theJ = 0 :+ 1
 
+Convenience
+
+> removeExtension        :: FilePath → String
+> removeExtension fp                   =
+>   let
+>     fpRev                            = reverse fp
+>     fpRev'                           = dropWhile (/= '.') fpRev
+>     fpRev''                          = if null fpRev'
+>                                          then fpRev
+>                                          else drop 1 fpRev'
+>   in
+>     if null fp
+>       then error "missing path"
+>       else reverse fpRev''
+
 The End

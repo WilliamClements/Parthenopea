@@ -50,6 +50,7 @@ February 15, 2026
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Repro.Envelopes
+> import PLib.Repro.EnvelopesWork
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec

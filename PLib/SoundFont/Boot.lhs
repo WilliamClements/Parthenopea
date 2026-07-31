@@ -160,22 +160,20 @@ Boot executive function ========================================================
 >   where
 >     fName                                = "surveyInstruments"
 >
->     bootOne            :: (VB.Vector SFFileBoot, FileSurvey) → SFFileBoot → (VB.Vector SFFileBoot, FileSurvey)
 >     bootOne (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
 >                                          =
 >       let
 >         fWork                            = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)
->                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn
->             
->         sy, sy'        :: FileSurvey
->         sy                               = reduceFileWork fWork
->         vFiles'                          = vFiles `VB.snoc` sffile{zPreZonesBoot = sy.sPreZones}
->         sy'                              =
->           sy{sPerInstruments             = Map.union cacheIn sy.sPerInstruments
->            , sMatches                    = combineMatches matchesIn sy.sMatches
->            , sDispositions               = combinerd rdIn sy.sDispositions}
+>                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn             
+>         FileSurvey pzdb cacheOut matchesOut rdOut
+>                                          = reduceFileWork fWork
+>         survey                           = FileSurvey
+>                                              IntMap.empty
+>                                              (Map.union cacheIn cacheOut)
+>                                              (combineMatches matchesIn matchesOut)
+>                                              (combinerd rdIn rdOut)
 >       in
->         (vFiles', sy')
+>         (vFiles `VB.snoc` sffile{zPreZonesBoot = pzdb}, survey)
 
 pre-sample task =======================================================================================================
           critique all Sample records in the file
@@ -879,7 +877,7 @@ To build the map
 >   if not dives.doAbsorption
 >     then fWork
 >     else fWork & (fwZRecs .~ zrecsOut)
->                . (fwPreZones  .~ rebased)
+>                . (fwPreZones .~ rebased)
 >                . (fwDirtyIs .~ IntMap.keysSet absorptionMap)
 >                . (fwRd .~ rdOut)
 >   where

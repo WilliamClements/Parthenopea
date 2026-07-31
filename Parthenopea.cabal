@@ -56,7 +56,8 @@ library
                         PLib.SoundFont.Command, PLib.SoundFont.Directives,
                         PLib.SoundFont.Runtime, PLib.SoundFont.SFSpec, PLib.SoundFont.Utility
     other-modules:      PLib.Music.PassageTest, PLib.Repro.Chart, PLib.Repro.DiscreteTest,
-                        PLib.Repro.Emission, PLib.Repro.Envelopes, PLib.Repro.EnvelopesTest,
+                        PLib.Repro.Emission,
+                        PLib.Repro.Envelopes, PLib.Repro.EnvelopesTest, PLib.Repro.EnvelopesWork,
                         PLib.Repro.Modulation, PLib.Repro.ModulationTest,
                         PLib.Repro.Render2, PLib.Repro.DiscreteWork,
                         PLib.Repro.Smashing, PLib.Repro.SmashingTest,

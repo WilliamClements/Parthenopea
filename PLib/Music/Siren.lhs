@@ -594,7 +594,8 @@ examine song for instrument and percussion usage ===============================
 >   Song {
 >     songName           :: String
 >   , songMusic          :: Music1
->   , shreds             :: Map GMKind Shred}
+>   , shreds             :: Map GMKind Shred
+>   , songMidi           :: Either String M.Midi}
 > songTimeAndNoteCount   :: Song → String
 > songTimeAndNoteCount song                =
 >   let
@@ -785,26 +786,19 @@ Sampling =======================================================================
 
 Conversion functions between midi file path and Song ==================================================================
  
-> convertFromMidi        :: FilePath → IO Song
-> convertFromMidi path                     = do
+> convertFromMidi        :: Bool → FilePath → IO Song
+> convertFromMidi monster path             = do
 >   midi_                                  ← M.importFile path
 >   let midi                               = case midi_ of
 >                                              Left err → error err
 >                                              Right m  → m
->   putStrLn "fromMidi"
->   return $ Song (removeExtension path) (fromMidi midi) Map.empty
->   where
->     removeExtension fp                   =
->       let
->         fpRev                            = reverse fp
->         fpRev'                           = dropWhile (/= '.') fpRev
->         fpRev''                          = if null fpRev'
->                                              then fpRev
->                                              else drop 1 fpRev'
->       in
->         if null fp
->           then error "missing path"
->           else reverse fpRev''
+>   let music                              = if monster
+>                                              then rest 0
+>                                              else fromMidi midi
+>   let midiEither                         = if monster
+>                                              then Right midi
+>                                              else Left ""
+>   return $ Song (removeExtension path) music Map.empty midiEither
 > 
 > convertToMidi        :: FilePath → Song → IO ()
 > convertToMidi path song                  = do

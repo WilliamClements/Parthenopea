@@ -126,7 +126,7 @@ Client to specify Directives overrides, especially "client". ===================
 >     {   client                           = "sandbox"
 >       , hackWildJumps                    = True
 >       , hackWildMidiValues               = True
->       , synthSwitches                    = baseDives.synthSwitches{ useNoteBending = False }
+>       , synthSwitches                    = baseDives.synthSwitches{ useNoteBending = False, useReverb = False}
 >       , dReportVerbosity                 = allOn}
 
 Override here only if this is a Parthenopea library sandbox. ==========================================================
@@ -162,8 +162,7 @@ Override here only if this is a Parthenopea library sandbox. ===================
 >   && inARange (1 % 10,      1) dives.absorbThreshold -- lower threshold results in more absorptions permitted
 >
 > okSwitches             :: SynthSwitches → Bool
-> okSwitches sw
->                                          =
+> okSwitches sw                            =
 >   (sw.useModulators || not sw.useDefModulators)
 >   && inARange (0.1, 100) sw.chorusRate
 >   && inARange (0.00001, 1.1) sw.chorusDepth

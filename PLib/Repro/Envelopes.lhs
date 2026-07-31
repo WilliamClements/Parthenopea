@@ -18,6 +18,7 @@ Apr 26, 2025
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.BasicSigFuns ( envLineSeg )
 > import Euterpea.IO.Audio.Types ( Clock(..), Signal )
+> import PLib.Repro.EnvelopesWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
   
@@ -46,39 +47,6 @@ Create a straight-line envelope generator with following phases:
    sustain
    release  
 
-> data TimeFrame                           =
->   TimeFrame {
->     _tfSecsSampled     :: Double
->   , _tfSecsScored      :: Double
->   , _tfSecsToPlay      :: Double
->   , _tfLooping         :: Bool} deriving (Eq, Show)
-> makeLenses ''TimeFrame
-> data EnvelopeExtras                      =
->   EnvelopeExtras {
->     _eeTargetT         :: Double
->   , _eeReleaseT        :: Double
->   , _eePostT           :: Double} deriving (Eq, Show)
-> makeLenses ''EnvelopeExtras
-> data FEnvelope                           =
->   FEnvelope {
->     _fExtras           :: Maybe EnvelopeExtras
->   , _fSustainLevel     :: Double
->   , _fModTriple        :: Maybe ModTriple
->
->   , _fDelayT           :: Double
->   , _fAttackT          :: Double
->   , _fHoldT            :: Double
->   , _fDecayT           :: Double
->   , _fSustainT         :: Double}
->   deriving (Eq, Show)
-> makeLenses ''FEnvelope
-> data FIterate                            =
->   FIterate {
->     _fiFun             :: FIterate → FIterate
->   , _fiEnvWork         :: FEnvelope
->   , _fiDone            :: Bool}
-> makeLenses ''FIterate
->
 > data Segments                            =
 >   Segments {
 >     sAmps              :: [Double]

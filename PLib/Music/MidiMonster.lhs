@@ -11,15 +11,23 @@ July 7, 2026
 > import qualified Codec.Midi              as M
 > import Control.Monad                     as CM  
 > import qualified Data.Map.Strict         as Map
-> import Euterpea.IO.MIDI ( fromMidi )
 > import Euterpea.Music
 > import PLib.Music.Siren
 
 Conversion functions between midi file path and Song ==================================================================
  
-> monsterMidi            :: FilePath → IO Song
-> monsterMidi path                         = do
->   midi_                                  ← M.importFile path
+> monsterMidi            :: M.Midi → IO Song
+> monsterMidi midi                         = do
+>   putStrLn "monsterMidi"
+>   print midi.fileType
+>   print midi.timeDiv
+>   let ntrax                              = length midi.tracks
+>   putStrLn $ unwords [fName, "# trax", show ntrax]
+>   CM.when (ntrax > 1) (putStrLn "Warning: only first track is processed")
+>   return $ Song "shit" (rest 0) Map.empty (Right midi)
+>     where
+>       fName                              = "monsterMidi"
+> {-
 >   let midi                               = case midi_ of
 >                                              Left err → error err
 >                                              Right m  → m
@@ -41,7 +49,7 @@ Conversion functions between midi file path and Song ===========================
 >   let song                               = fromMidi midi
 >   print $ dur song
 >   print $ dur song
->   return $ Song (removeExtension path) (rest 0) Map.empty
+>   return $ Song (removeExtension path) (rest 0) Map.empty midi_
 >   where
 >     monster :: (Int, M.Message) → IO ()
 >     monster (dt, msg)                    = do
@@ -54,16 +62,6 @@ Conversion functions between midi file path and Song ===========================
 >           _                              → []
 >       in
 >         ch
->     removeExtension fp                   =
->       let
->         fpRev                            = reverse fp
->         fpRev'                           = dropWhile (/= '.') fpRev
->         fpRev''                          = if null fpRev'
->                                              then fpRev
->                                              else drop 1 fpRev'
->       in
->         if null fp
->           then error "missing path"
->           else reverse fpRev''
+> -}
 
 The End

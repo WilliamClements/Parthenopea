@@ -31,7 +31,7 @@ November 6, 2023
 > import Euterpea.IO.Audio.Types
 > import GHC.Generics ( Generic ) 
 > import PLib.Debug
-> import PLib.Repro.Envelopes
+> import PLib.Repro.EnvelopesWork
 > import PLib.SoundFont.Utility
 
 "A modulator is defined by its sfModSrcOper, its sfModDestOper, and its sfModSrcAmtOper"

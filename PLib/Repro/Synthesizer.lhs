@@ -27,6 +27,7 @@ May 14, 2023
 > import PLib.Repro.Discrete
 > import PLib.Repro.DiscreteWork
 > import PLib.Repro.Envelopes
+> import PLib.Repro.EnvelopesWork
 > import PLib.Repro.Modulation
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Directives
