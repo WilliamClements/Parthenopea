@@ -61,9 +61,9 @@ Fanfare ========================================================================
 >       fgTempo                            = if isCap then ffTempoCap     else ffTempo
 >       xpo                                = if isCap then ffTransposeCap else ffTranspose
 >
->       ffLeadI                            = makePitched Trumpet      xpo 0            80
->       ffLeadII                           = makePitched Flute        xpo 0            80
->       ffPickedI                          = makePitched Trombone     xpo 0           110
+>       ffLeadI                            = makePitched Trumpet      xpo 0            SF
+>       ffLeadII                           = makePitched Flute        xpo 0            SF
+>       ffPickedI                          = makePitched Trombone     xpo 0            FF
 >
 >       tTreble1 = bandPart ffLeadI   $ tFan :+: tAns
 >       tTreble2 = bandPart ffLeadII  $ uFan :+: uAns
@@ -128,7 +128,7 @@ Alice ==========================================================================
 > aliceTranspose        :: AbsPitch
 > aliceTranspose                           = 10
 > aliceLead             :: BandPart
-> aliceLead                                = makePitched Vibraphone aliceTranspose 0 100
+> aliceLead                                = makePitched Vibraphone aliceTranspose 0 NF
 >
 > alice                 :: Music (Pitch, [NoteAttribute])
 > alice                                    =
@@ -160,9 +160,9 @@ Bob ============================================================================
 >
 > bobTreble, bobAlto, bobBass
 >                        :: BandPart
-> bobTreble                                = makePitched Violin        bobTranspose 0 100
-> bobAlto                                  = makePitched Oboe          bobTranspose 0  70
-> bobBass                                  = makePitched Cello         bobTranspose 0  50
+> bobTreble                                = makePitched Violin        bobTranspose 0  NF
+> bobAlto                                  = makePitched Oboe          bobTranspose 0  MP
+> bobBass                                  = makePitched Cello         bobTranspose 0  PP
 >
 > bob :: Int → Music (Pitch, [NoteAttribute])
 > bob nRepeats                             =
@@ -212,9 +212,9 @@ Bill ===========================================================================
 >
 > billTreble, billAlto, billBass
 >                        :: BandPart
-> billTreble                               = makePitched Violin              billTranspose 0  80
-> billAlto                                 = makePitched RhodesPiano         billTranspose 0 110
-> billBass                                 = makePitched Cello               billTranspose 0  60
+> billTreble                               = makePitched Violin              billTranspose 0  SF
+> billAlto                                 = makePitched RhodesPiano         billTranspose 0  FF
+> billBass                                 = makePitched Cello               billTranspose 0  P
 >
 > bill                   :: Int → Music (Pitch, [NoteAttribute])
 > bill nRepeats                            =
@@ -276,7 +276,7 @@ Copper =========================================================================
 > copperTranspose                          = -4
 >
 > copperLead             :: BandPart
-> copperLead                               = makePitched Banjo copperTranspose 0 100
+> copperLead                               = makePitched Banjo copperTranspose 0 NF
 >
 > copper                 :: Int → Music (Pitch, [NoteAttribute])
 > copper n                                 =
@@ -297,7 +297,7 @@ Gold ===========================================================================
 > goldTranspose                            = 12
 >
 > goldLead               :: BandPart
-> goldLead                                 = makePitched AcousticGrandPiano goldTranspose 0 100
+> goldLead                                 = makePitched AcousticGrandPiano goldTranspose 0 NF
 >
 > gold                   :: Music (Pitch, [NoteAttribute])
 > gold                                     =
@@ -324,7 +324,7 @@ Silver =========================================================================
 > silverTranspose                          = 7
 >
 > silverLead             :: BandPart
-> silverLead                               = makePitched OrchestralHarp silverTranspose 0 100
+> silverLead                               = makePitched OrchestralHarp silverTranspose 0 NF
 >     
 > silver                 :: Music (Pitch, [NoteAttribute])
 > silver                                   =
@@ -370,8 +370,8 @@ Snake ==========================================================================
 > snakeTranspose                           = 0
 >
 > snakeLead, snakeSecond :: BandPart
-> snakeLead                                = makePitched    AltoSax    snakeTranspose  0  100
-> snakeSecond                              = makePitched    TenorSax   snakeTranspose  0  100
+> snakeLead                                = makePitched    AltoSax    snakeTranspose  0  NF
+> snakeSecond                              = makePitched    TenorSax   snakeTranspose  0  NF
 >
 > snake                  :: Music (Pitch, [NoteAttribute])
 > snake                                    =
@@ -481,9 +481,9 @@ Country In The Morning =========================================================
 >
 > citmLead, citmStrum, citmBass
 >                        :: BandPart
-> citmLead                                 = makePitched AltoSax               citmTranspose 0 100
-> citmStrum                                = makePitched ElectricGuitarJazz    citmTranspose 0 100
-> citmBass                                 = makePitched ElectricBassFingered  citmTranspose 0 100
+> citmLead                                 = makePitched AltoSax               citmTranspose 0 NF
+> citmStrum                                = makePitched ElectricGuitarJazz    citmTranspose 0 NF
+> citmBass                                 = makePitched ElectricBassFingered  citmTranspose 0 NF
 >
 > getCITM                :: Music (Pitch, [NoteAttribute])
 > getCITM                                  =
@@ -546,10 +546,10 @@ Whelp Narp =====================================================================
 >
 > wnLead, wnStrings, wnBass, wnPerc
 >                        :: BandPart
-> wnLead                                   = makePitched    AltoSax              wnTranspose 0 80
-> wnStrings                                = makePitched    AcousticGuitarNylon  wnTranspose 0 80
-> wnBass                                   = makePitched    ElectricBassPicked   wnTranspose 0 100
-> wnPerc                                   = makeNonPitched                                    100
+> wnLead                                   = makePitched    AltoSax              wnTranspose 0 SF
+> wnStrings                                = makePitched    AcousticGuitarNylon  wnTranspose 0 SF
+> wnBass                                   = makePitched    ElectricBassPicked   wnTranspose 0 NF
+> wnPerc                                   = makeNonPitched                                    NF
 >
 > whelpNarp              :: Music (Pitch, [NoteAttribute])
 > whelpNarp                                =
@@ -680,8 +680,8 @@ Roger ==========================================================================
 > rogerTranspose                           = 0
 >
 > rogerAlto, rogerTenor  :: BandPart
-> rogerAlto                                = makePitched Flute               rogerTranspose 12 100
-> rogerTenor                               = makePitched AcousticGuitarNylon rogerTranspose  0 100
+> rogerAlto                                = makePitched Flute               rogerTranspose 12 NF
+> rogerTenor                               = makePitched AcousticGuitarNylon rogerTranspose  0 NF
 >
 > roger :: Music (Pitch, [NoteAttribute])
 > roger                                    =
@@ -775,10 +775,10 @@ Way Pos' T' Purple =============================================================
 >
 > wayposLead, wayposStrum, wayposBass, wayposPerc
 >                        :: BandPart
-> wayposLead                               = makePitched    Clarinet       wayposTranspose 0 100
-> wayposStrum                              = makePitched    OrchestralHarp wayposTranspose 0 100
-> wayposBass                               = makePitched    SynthBass1     wayposTranspose 0  50
-> wayposPerc                               = makeNonPitched                                  100
+> wayposLead                               = makePitched    Clarinet       wayposTranspose 0   NF
+> wayposStrum                              = makePitched    OrchestralHarp wayposTranspose 0   NF
+> wayposBass                               = makePitched    SynthBass1     wayposTranspose 0   PP
+> wayposPerc                               = makeNonPitched                                    NF
 >
 > waypostpurple          :: Music (Pitch, [NoteAttribute])
 > waypostpurple                            =
@@ -915,9 +915,9 @@ Pendington Arnt  ===============================================================
 >
 > pArntLead, pArntStrum, pArntBass
 >                        :: BandPart
-> pArntLead                               = makePitched TenorSax               pArntTranspose 0 100
-> pArntStrum                              = makePitched AcousticGuitarNylon    pArntTranspose 0 100
-> pArntBass                               = makePitched Cello                  pArntTranspose 0 100
+> pArntLead                               = makePitched TenorSax               pArntTranspose 0   NF
+> pArntStrum                              = makePitched AcousticGuitarNylon    pArntTranspose 0   NF
+> pArntBass                               = makePitched Cello                  pArntTranspose 0   NF
 >
 > pendingtonArnt         :: Int → Music (Pitch, [NoteAttribute])
 > pendingtonArnt nRepeats                 =
@@ -975,9 +975,9 @@ Pan ============================================================================
 >
 > panLead, panStrum, panBass
 >                        :: BandPart
-> panLead                                  = makePitched AltoSax                panTranspose 0 100
-> panStrum                                 = makePitched AcousticGuitarSteel    panTranspose 0 100
-> panBass                                  = makePitched AcousticBass           panTranspose 0 100
+> panLead                                  = makePitched AltoSax                panTranspose 0   NF
+> panStrum                                 = makePitched AcousticGuitarSteel    panTranspose 0   NF
+> panBass                                  = makePitched AcousticBass           panTranspose 0   NF
 >
 > pan                    :: Music (Pitch, [NoteAttribute])
 > pan                                      =
@@ -1024,9 +1024,9 @@ Rattan =========================================================================
 >
 > ratLead, ratBass, ratPerc
 >                        :: BandPart
-> ratLead                                  = makePitched AltoSax         ratTranspose 0 100
-> ratBass                                  = makePitched SynthBass1      ratTranspose 0 100
-> ratPerc                                  = makeNonPitched                             100
+> ratLead                                  = makePitched AltoSax         ratTranspose 0   NF
+> ratBass                                  = makePitched SynthBass1      ratTranspose 0   NF
+> ratPerc                                  = makeNonPitched                               NF
 > 
 > rattan                 :: Music (Pitch, [NoteAttribute])
 > rattan                                   =
@@ -1076,8 +1076,8 @@ Kit ============================================================================
 > kitTranspose                             = 0
 >
 > kitLead, kitPerc       :: BandPart
-> kitLead                                  = makePitched FrenchHorn kitTranspose 0 100
-> kitPerc                                  = makeNonPitched                        100
+> kitLead                                  = makePitched FrenchHorn kitTranspose 0   NF
+> kitPerc                                  = makeNonPitched                          NF
 >
 > kit                    :: Music (Pitch,[NoteAttribute])
 > kit                                      =
@@ -1124,9 +1124,9 @@ Pit ============================================================================
 >
 > pitLead, pitStrum, pitBass
 >                        :: BandPart
-> pitLead                                  = makePitched EnglishHorn           pitTranspose 0 100
-> pitStrum                                 = makePitched AcousticGuitarSteel   pitTranspose 0 100
-> pitBass                                  = makePitched SynthBass1            pitTranspose 0 100
+> pitLead                                  = makePitched EnglishHorn           pitTranspose 0   NF
+> pitStrum                                 = makePitched AcousticGuitarSteel   pitTranspose 0   NF
+> pitBass                                  = makePitched SynthBass1            pitTranspose 0   NF
 >
 > pit                    :: Music (Pitch, [NoteAttribute])
 > pit                                      =
@@ -1167,7 +1167,7 @@ Dit ============================================================================
 > ditTranspose                             = -6
 >
 > ditBass                :: BandPart
-> ditBass                                  = makePitched Trombone ditTranspose 0 100
+> ditBass                                  = makePitched Trombone ditTranspose 0   NF
 >
 > dit                    :: Music (Pitch, [NoteAttribute])
 > dit                                      = 
@@ -1199,7 +1199,7 @@ Dadadada =======================================================================
 > da4Transpose                             = 0
 >
 > da4Lead                :: BandPart
-> da4Lead                                  = makePitched AltoSax da4Transpose 0 100
+> da4Lead                                  = makePitched AltoSax da4Transpose 0   NF
 >
 > dadadada               :: Directives → Music (Pitch, [NoteAttribute])
 > dadadada dives                           =
@@ -1227,10 +1227,10 @@ Deydumpdum =====================================================================
 >
 > d3Lead, d3LeadQ, d3Bass, d3BassQ
 >                         :: BandPart
-> d3Lead                                   = makePitched Violin               d3Transpose          0        100
-> d3LeadQ                                  = makePitched Violin               d3Transpose          0         75
-> d3Bass                                   = makePitched SynthBass2           d3Transpose          0         90
-> d3BassQ                                  = makePitched SynthBass2           d3Transpose          0         60
+> d3Lead                                   = makePitched Violin               d3Transpose          0          NF
+> d3LeadQ                                  = makePitched Violin               d3Transpose          0          MP
+> d3Bass                                   = makePitched SynthBass2           d3Transpose          0          MF
+> d3BassQ                                  = makePitched SynthBass2           d3Transpose          0          P
 >
 > deyDumpDum             :: Bool → Music (Pitch, [NoteAttribute])
 > deyDumpDum cap                           =

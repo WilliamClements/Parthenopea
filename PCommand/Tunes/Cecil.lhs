@@ -18,9 +18,9 @@ Cecil's Asleep =================================================================
 >
 > cecilAlto, cecilTenor, cecilBass
 >                        :: BandPart
-> cecilAlto                                = makePitched Violin        cecilTranspose      0        100
-> cecilTenor                               = makePitched TenorSax      cecilTranspose      0        100
-> cecilBass                                = makePitched AcousticBass  cecilTranspose      0        100
+> cecilAlto                                = makePitched Violin        cecilTranspose      0        NF
+> cecilTenor                               = makePitched TenorSax      cecilTranspose      0        NF
+> cecilBass                                = makePitched AcousticBass  cecilTranspose      0        NF
 >
 > cecil                  :: Music (Pitch, [NoteAttribute])
 > cecil                                    =
@@ -219,7 +219,7 @@ Abby Cissa =====================================================================
 > abbyTranspose                            = 0
 >
 > abbyGrand              :: BandPart
-> abbyGrand                                = makePitched AcousticGrandPiano abbyTranspose 0 100
+> abbyGrand                                = makePitched AcousticGrandPiano abbyTranspose 0 NF
 >
 > abby                   :: Music (Pitch, [NoteAttribute])
 > abby                                     =
@@ -298,9 +298,9 @@ There Goes W.J. ================================================================
 >
 > wjAlto, wjTenor, wjBass
 >                        :: BandPart
-> wjAlto                                   = makePitched AltoSax               wjTranspose 0           100
-> wjTenor                                  = makePitched ReedOrgan             wjTranspose 0           75
-> wjBass                                   = makePitched ElectricBassFingered  wjTranspose 0           100
+> wjAlto                                   = makePitched AltoSax               wjTranspose 0           NF
+> wjTenor                                  = makePitched ReedOrgan             wjTranspose 0           SF
+> wjBass                                   = makePitched ElectricBassFingered  wjTranspose 0           NF
 >
 > wj                     :: Music (Pitch, [NoteAttribute])
 > wj                                       =
@@ -361,9 +361,9 @@ Shelby Parsley =================================================================
 >
 > spVibes, spBass, dihtRhodes
 >                        :: BandPart
-> spVibes                                  = makePitched Vibraphone          spTranspose 0  80
-> spBass                                   = makePitched ElectricBassPicked  spTranspose 0  75
-> dihtRhodes                               = makePitched RhodesPiano         spTranspose 0  80
+> spVibes                                  = makePitched Vibraphone          spTranspose 0  SF
+> spBass                                   = makePitched ElectricBassPicked  spTranspose 0  SF
+> dihtRhodes                               = makePitched RhodesPiano         spTranspose 0  SF
 > 
 > shelby                 :: Music (Pitch, [NoteAttribute])
 > shelby                                   =
@@ -531,7 +531,7 @@ We Hate Her ====================================================================
 > whhTranspose                             = 0
 >
 > whhLead                :: BandPart
-> whhLead                                  = makePitched HammondOrgan     whhTranspose        0        100
+> whhLead                                  = makePitched HammondOrgan     whhTranspose        0        NF
 >
 > weHateHer              :: Music (Pitch, [NoteAttribute])
 > weHateHer                                =

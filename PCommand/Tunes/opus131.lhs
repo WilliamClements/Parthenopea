@@ -19,10 +19,10 @@ Opus131 - the initial fugue section of Beethoven's String Quartet (op.131) in C 
 > o131Transpose                            = 0
 >
 > qv1, qv2, qva, qvc     :: BandPart
-> qv1                                      = makePitched Violin               o131Transpose      0         90
-> qv2                                      = makePitched Violin               o131Transpose      0         90
-> qva                                      = makePitched Viola                o131Transpose      0         80
-> qvc                                      = makePitched Cello                o131Transpose      0         80
+> qv1                                      = makePitched Violin               o131Transpose      0         MF
+> qv2                                      = makePitched Violin               o131Transpose      0         MF
+> qva                                      = makePitched Viola                o131Transpose      0         SF
+> qvc                                      = makePitched Cello                o131Transpose      0         SF
 >
 > qv1Enabled, qv2Enabled, qvaEnabled, qvcEnabled
 >                        :: Bool

@@ -291,7 +291,7 @@ enfill =========================================================================
       fills in any as yet undetermined mParams with simple (Left) Velocity
       (folds on MekNotes)
 
->     enfill meksIn                        = fst $ VB.foldl' fillOne (VB.empty, bp.bpHomeVelocity) meksIn
+>     enfill meksIn                        = fst $ VB.foldl' fillOne (VB.empty, stdVelocity bp.bpHomeVelocity) meksIn
 >       where
 >         fillOne (updates, _) mek         =
 >           let

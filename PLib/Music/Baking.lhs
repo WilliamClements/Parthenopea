@@ -197,23 +197,20 @@ accessed in end time order.
 >                        :: Music1
 >         theRest                          = rest $ approx restDur
 >         thePercFill                      =
->           makePercFill dives sound (approx (0.5/fillTempo)) (fractionOf vol 1.25) (approx fillDur)
+>           makePercFill dives sound (approx (0.5/fillTempo)) (fractionOf (stdLoudness vol) 1.25) (approx fillDur)
 >         theInstFill                      =
->           instrument inst $ makeInstFill fillBeats rng dXp sweep (fractionOf vol 0.60)
+>           instrument inst $ makeInstFill fillBeats rng dXp sweep (fractionOf (stdLoudness vol) 0.60)
 >
->         fractionOf     :: Int → Double → Int
->         fractionOf x doub                = min (qMidiInt128 - 1) (round $ doub * fromIntegral x)
->
-> makePercFill           :: Directives → PercussionSound → Rational → Volume → Dur → Music1
-> makePercFill dives sound beats vol durP  = bandPart (makeNonPitched vol) m
+> makePercFill           :: Directives → PercussionSound → Rational → StdLoudness → Dur → Music1
+> makePercFill dives sound beats loud durP  = bandPart (makeNonPitched loud) m
 >   where
 >     m                                    =
 >       if dives.skipGlissandi
 >         then rest durP
 >         else roll durP $ perc sound beats
 >
-> makeInstFill           :: Int → (AbsPitch, AbsPitch) → Double → Double → Volume → Music1
-> makeInstFill beats (lo, hi) dXp _ vol    = note (qn * toRational beats) (p, [Volume vol {- WOX , Params [bend] -} ])
+> makeInstFill           :: Int → (AbsPitch, AbsPitch) → Double → Double → StdLoudness → Music1
+> makeInstFill beats (lo, hi) dXp _ loud   = note (qn * toRational beats) (p, [Volume (stdVelocity loud) {- WOX , Params [bend] -} ])
 >   where
 >     p                  :: Pitch          = pitch $ lo + round (dXp * fromIntegral (hi - lo))
 >

@@ -129,10 +129,8 @@ Implement PCommand =============================================================
 >     verbo                                = dives.dReportVerbosity
 >
 > renderSong             :: SFRuntime → Song → IO ()
-> renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds midi)
+> renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds emidi)
 >                                          = do
->   let sw                                 = dives.synthSwitches
->
 >   tsStart                                ← getZonedTime
 >   putStr $ reapEmissions [Unblocked $ unwords ["renderSong", name], EndOfLine]
 >
@@ -142,31 +140,31 @@ Implement PCommand =============================================================
 >     -- render song only if all OK
 >   if all fst esI && all fst esP
 >     then do
->       durS             :: Double         ← renderEither name sw midi
+>       durS             :: Double         ← renderEither emidi
 >       tsFinish                           ← getZonedTime
 >       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
 >     else
 >       putStr $ reapEmissions skipSong
 >   return ()
 >   where
->     renderEither       :: String → SynthSwitches → Either String M.Midi → IO Double
->     renderMusic        :: String → SynthSwitches → String → IO Double
->     renderMidi         :: String → SynthSwitches → M.Midi → IO Double
+>     renderEither       :: Either String M.Midi → IO Double
+>     renderMusic        :: String → IO Double
+>     renderMidi         :: M.Midi → IO Double
 >
->     renderEither name sw                 = either (renderMusic name sw) (renderMidi name sw)
+>     renderEither                         = either renderMusic renderMidi
 >
->     renderMusic name sw str              = do
+>     renderMusic str                      = do
 >       if (not . null) str
 >         then error str
 >       else do
 >         let (durS, s)                    = renderSF2 music imap
->         if sw.normalizingOutput
+>         if dives.synthSwitches.normalizingOutput
 >           then outFileNorm                 (name ++ ".wav") durS s
 >           else outFile                     (name ++ ".wav") durS s
 >         return durS
 >
->     renderMidi _ _ midi                  = do
->       monsterMidi midi
+>     renderMidi midi                      = do
+>       monsterMidi name midi
 >       return 0
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot

@@ -18,13 +18,13 @@ SunPyg =========================================================================
 > sunPygTranspose                          = 3
 >
 > sunPygLead             :: BandPart
-> sunPygLead                               = makePitched Violin               sunPygTranspose      0        110
+> sunPygLead                               = makePitched Violin               sunPygTranspose      0         FF
 > sunPygChoir            :: BandPart
-> sunPygChoir                              = makePitched ChoirAahs            sunPygTranspose      0        110
+> sunPygChoir                              = makePitched ChoirAahs            sunPygTranspose      0         FF
 > sunPygBass             :: BandPart
-> sunPygBass                               = makePitched ElectricBassFingered sunPygTranspose      0         80
+> sunPygBass                               = makePitched ElectricBassFingered sunPygTranspose      0         SF
 > sunPygPerc             :: BandPart
-> sunPygPerc                               = makeNonPitched                                                  75
+> sunPygPerc                               = makeNonPitched                                                  MP
 >
 > sunPyg                 :: Directives → Music (Pitch, [NoteAttribute])
 > sunPyg dives                             =

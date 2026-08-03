@@ -156,6 +156,26 @@ Extracting passage information from Music1 =====================================
 
 TODO: adjust loudness output based on "home velocity", which would be passed in from BandPart
 
+> stdTable               :: VB.Vector Velocity
+> stdTable                                 = VB.fromList [stdVelocity PPP
+>                                                       , stdVelocity PP
+>                                                       , stdVelocity P
+>                                                       , stdVelocity MP
+>                                                       , stdVelocity SF
+>                                                       , stdVelocity MF
+>                                                       , stdVelocity NF
+>                                                       , stdVelocity FF
+>                                                       , stdVelocity FFF]
+> stdBackTable           :: VB.Vector StdLoudness
+> stdBackTable                             = VB.generate qMidiInt128 findIt
+>   where
+>     findIt             :: Velocity → StdLoudness
+>     findIt velo                          =
+>       let
+>         bracket                          = VB.findIndex (>= velo) stdTable
+>       in
+>         maybe FFF toEnum bracket
+>
 > stdVelocity            :: StdLoudness → Velocity
 > stdVelocity loud                         =
 >   case loud of
@@ -169,6 +189,16 @@ TODO: adjust loudness output based on "home velocity", which would be passed in 
 >           PPP  → 10;    PP → 24;   P    → 38
 >           MP   → 52;    SF → 66;   MF   → 80
 >           NF   → 94;   FF → 108;  FFF  → 122
+>
+> stdLoudness            :: Velocity → StdLoudness         
+> stdLoudness velo                         = stdBackTable VB.! velo
+>
+> fractionOf             :: StdLoudness → Double → StdLoudness
+> fractionOf x doub                        =
+>   let
+>     velo = min (qMidiInt128 - 1) (round $ doub * fromIntegral (stdVelocity x))
+>   in
+>     stdLoudness velo
 >
 > dim                    :: Rational → Music a → Music a
 > dim amt                                  = phrase [Dyn (Diminuendo amt)]
@@ -543,11 +573,11 @@ instrument range checking ======================================================
 >   BandPart {
 >     bpInstrument       :: InstrumentName
 >   , bpTranspose        :: AbsPitch
->   , bpHomeVelocity     :: Velocity}
+>   , bpHomeVelocity     :: StdLoudness}
 >   deriving Show
-> defBandPart                              = BandPart ElectricGrandPiano 0 100
+> defBandPart                              = BandPart ElectricGrandPiano 0 NF
 > bandPartContext        :: BandPart → MContext
-> bandPartContext bp = MContext {mcTime = 0, mcInst = bp.bpInstrument, mcDur = metro2, mcVol=bp.bpHomeVelocity}
+> bandPartContext bp = MContext {mcTime = 0, mcInst = bp.bpInstrument, mcDur = metro2, mcVol=stdVelocity bp.bpHomeVelocity}
 > relativeRange          :: BandPart → (Pitch, Pitch)
 > relativeRange bp                         =
 >   let
@@ -556,15 +586,15 @@ instrument range checking ======================================================
 >   in
 >     BF.bimap recenter recenter (fromJust (instrumentAbsPitchRange bp.bpInstrument))
 >
-> makePitched            :: InstrumentName → AbsPitch → AbsPitch → Velocity → BandPart
+> makePitched            :: InstrumentName → AbsPitch → AbsPitch → StdLoudness → BandPart
 > makePitched iname apGlobal apLocal       = BandPart iname (apGlobal + apLocal)
 >
-> makeNonPitched         :: Velocity → BandPart
+> makeNonPitched         :: StdLoudness → BandPart
 > makeNonPitched                           = BandPart Percussion 0
 >
 > bandPart               :: BandPart → Music Pitch → Music1
 > bandPart bp                              = mMap bChanger . instrument bp.bpInstrument . transpose bp.bpTranspose
->                                              where bChanger p = (p, [Volume bp.bpHomeVelocity])
+>                                              where bChanger p = (p, [Volume (stdVelocity bp.bpHomeVelocity)])
 >
 > orchestraPart          :: BandPart → Music1 → Music1
 > orchestraPart bp                         = mMap oChanger . instrument bp.bpInstrument . transpose bp.bpTranspose
@@ -575,11 +605,11 @@ instrument range checking ======================================================
 >       in
 >         (p, if isJust (digest ^. nadName)
 >               then nas
->               else nas ++ ([Volume bp.bpHomeVelocity | isNothing (digest ^. nadVolume)]))
+>               else nas ++ ([Volume (stdVelocity bp.bpHomeVelocity) | isNothing (digest ^. nadVolume)]))
 >
 > bendNote               :: BandPart → PitchClass → Octave → Dur → AbsPitch → Music1
 > bendNote bp pc o durB _                  =
->   note durB ((pc, o), [Volume bp.bpHomeVelocity {- WOX }, Params [fromIntegral bend] -} ])
+>   note durB ((pc, o), [Volume (stdVelocity bp.bpHomeVelocity) {- WOX }, Params [fromIntegral bend] -} ])
 
 examine song for instrument and percussion usage ======================================================================
 

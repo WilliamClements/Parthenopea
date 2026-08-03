@@ -30,10 +30,10 @@ Saucy Sailor ===================================================================
 >
 > ssLead1, ssLead2, ssPicked, ssBass
 >                        :: BandPart
-> ssLead1                                  = makePitched Flute                ssTranspose          0         90
-> ssLead2                                  = makePitched Flute                ssTranspose          0        115
-> ssPicked                                 = makePitched AcousticGuitarNylon  ssTranspose          0         75
-> ssBass                                   = makePitched ElectricBassPicked   ssTranspose          0        100
+> ssLead1                                  = makePitched Flute                ssTranspose          0         MF
+> ssLead2                                  = makePitched Flute                ssTranspose          0        FFF
+> ssPicked                                 = makePitched AcousticGuitarNylon  ssTranspose          0         MP
+> ssBass                                   = makePitched ElectricBassPicked   ssTranspose          0         NF
 >
 > ssailor                :: Music (Pitch, [NoteAttribute])
 > ssailor                                  =
@@ -293,10 +293,10 @@ Slot ===========================================================================
 >
 > slotLead, slotStrum, slotBass, slotPerc
 >                        :: BandPart
-> slotLead                                 = makePitched Violin              slotTranspose 0                100
-> slotStrum                                = makePitched AcousticGuitarNylon slotTranspose 0                100
-> slotBass                                 = makePitched SynthBass1          slotTranspose 0                110
-> slotPerc                                 = makeNonPitched                                                 100
+> slotLead                                 = makePitched Violin              slotTranspose 0                NF
+> slotStrum                                = makePitched AcousticGuitarNylon slotTranspose 0                FF
+> slotBass                                 = makePitched SynthBass1          slotTranspose 0                FF
+> slotPerc                                 = makeNonPitched                                                 NF
 >
 > slot                   :: Int → Music (Pitch, [NoteAttribute])
 > slot nn                                  =
@@ -369,10 +369,10 @@ TC =============================================================================
 >
 > tcLead, tcRepeat, tcBass, tcPerc
 >                        :: BandPart
-> tcLead                                   = makePitched OverdrivenGuitar        tcTranspose leadTranspose  100
-> tcRepeat                                 = makePitched FrenchHorn              tcTranspose repeatTranspose 50
-> tcBass                                   = makePitched FretlessBass            tcTranspose bassTranspose   85
-> tcPerc                                   = makeNonPitched                                                 100
+> tcLead                                   = makePitched OverdrivenGuitar        tcTranspose leadTranspose   NF
+> tcRepeat                                 = makePitched FrenchHorn              tcTranspose repeatTranspose PP
+> tcBass                                   = makePitched FretlessBass            tcTranspose bassTranspose   MF
+> tcPerc                                   = makeNonPitched                                                  NF
 >
 > basicLick :: Directives → Music (Pitch, [NoteAttribute])
 > basicLick dives                          =
@@ -1083,12 +1083,12 @@ DH =============================================================================
 >
 > dhVibe, dhLead, dhBass, dhOrgn, dhSynh, dhPerc
 >                        :: BandPart
-> dhVibe                                   = makePitched Vibraphone            dhTranspose      0         75
-> dhLead                                   = makePitched Violin                dhTranspose      0        100
-> dhBass                                   = makePitched ElectricBassPicked    dhTranspose      0         75
-> dhOrgn                                   = makePitched ReedOrgan             dhTranspose      0         90
-> dhSynh                                   = makePitched FrenchHorn            dhTranspose      0        100
-> dhPerc                                   = makeNonPitched                                              100
+> dhVibe                                   = makePitched Vibraphone            dhTranspose      0         SF
+> dhLead                                   = makePitched Violin                dhTranspose      0         NF
+> dhBass                                   = makePitched ElectricBassPicked    dhTranspose      0         SF
+> dhOrgn                                   = makePitched ReedOrgan             dhTranspose      0         MF
+> dhSynh                                   = makePitched FrenchHorn            dhTranspose      0         NF
+> dhPerc                                   = makeNonPitched                                               NF
 >
 > dhMeasuresIntro, dhMeasuresB1, dhMeasuresA, dhMeasuresCs, dhMeasuresB2, dhMeasuresOutro, dhMeasuresAll
 >                        :: Int
@@ -2216,11 +2216,11 @@ PG =============================================================================
 > pgTranspose                              = 0
 >
 > pgLead                 :: BandPart
-> pgLead                                   = makePitched ElectricGuitarClean               pgTranspose     0     100
+> pgLead                                   = makePitched ElectricGuitarClean               pgTranspose     0     NF
 > pgBass                 :: BandPart
-> pgBass                                   = makePitched SynthBass1 pgTranspose     0     100
+> pgBass                                   = makePitched SynthBass1                        pgTranspose     0     NF
 > pgPerc                 :: BandPart
-> pgPerc                                   = makeNonPitched                                         100
+> pgPerc                                   = makeNonPitched                                                      NF
 >
 > packardGoose           :: Directives → Music (Pitch, [NoteAttribute])
 > packardGoose dives                       =
@@ -2989,11 +2989,11 @@ Hills of Greenmore =============================================================
 > hgTranspose                              = 0
 >
 > hgLead                 :: BandPart
-> hgLead                                   = makePitched Accordion                         hgTranspose     0     100
+> hgLead                                   = makePitched Accordion                         hgTranspose     0     NF
 > hgBass                 :: BandPart
-> hgBass                                   = makePitched SynthBass1                        hgTranspose     0     100
+> hgBass                                   = makePitched SynthBass1                        hgTranspose     0     NF
 > hgPerc                  :: BandPart
-> hgPerc                                   = makeNonPitched                                                      100
+> hgPerc                                   = makeNonPitched                                                      NF
 >
 > greenMore              :: Music (Pitch, [NoteAttribute])
 > greenMore                                =
@@ -3032,9 +3032,9 @@ Igor's Boogie ==================================================================
 >
 > ibLead, ibStrum, ibVoice
 >                        :: BandPart
-> ibLead                                   = makePitched ElectricGrandPiano                ibTranspose     0     100
-> ibStrum                                  = makePitched SopranoSax                        ibTranspose     0     100
-> ibVoice                                  = makePitched BaritoneSax                       ibTranspose     0     100
+> ibLead                                   = makePitched ElectricGrandPiano                ibTranspose     0     NF
+> ibStrum                                  = makePitched SopranoSax                        ibTranspose     0     NF
+> ibVoice                                  = makePitched BaritoneSax                       ibTranspose     0     NF
 >
 > iblEnabled, ibsEnabled, ibvEnabled
 >                        :: Bool
