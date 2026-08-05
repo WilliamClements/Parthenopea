@@ -141,6 +141,7 @@ Implement PCommand =============================================================
 >   if all fst esI && all fst esP
 >     then do
 >       durS             :: Double         ← renderEither emidi
+>       putStrLn $ unwords ["renderSong", name, "duration", show durS]
 >       tsFinish                           ← getZonedTime
 >       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
 >     else
@@ -163,9 +164,7 @@ Implement PCommand =============================================================
 >           else outFile                     (name ++ ".wav") durS s
 >         return durS
 >
->     renderMidi midi                      = do
->       monsterMidi name midi
->       return 0
+>     renderMidi midi                      = do monsterMidi name midi
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

@@ -43,7 +43,7 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >         zones                            = rollupGenSums GSInstLevel itag (VB.fromList lGenSum)
 >         lGenSum                          = map shredSlate slates
 >       in
->         if null lGenSum
+>         if null slates
 >           then Nothing
 >           else Just zones 
 >       where
@@ -117,9 +117,9 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >             iinst                        = loadInst kinst
 >             jinst                        = loadInst (kinst + 1)
 >
->             ist, ien :: Int
->             ist                         = fromIntegral (F.instBagNdx iinst)
->             ien                         = fromIntegral (F.instBagNdx jinst) - 1
+>             ist, ien   :: Int
+>             ist                          = fromIntegral (F.instBagNdx iinst)
+>             ien                          = fromIntegral (F.instBagNdx jinst) - 1
 >           in
 >             if ist >= ien
 >               then m

@@ -15,6 +15,7 @@ October 5, 2025
 > import Euterpea.Music
 > import PLib.Music.Passage
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.Repro.Emission
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec

@@ -878,7 +878,7 @@ The use of following functions requires that their input is normalized between 0
 >   | doub >= 1                            = 1
 >   | otherwise                            = quarterCircleTable ! truncate (doub * tableSize1024)
 > controlConvex doub
->   | (1 - doub) >= 1                      = 1
+>   | (1 - doub) >= 1                      = 0
 >   | otherwise                            = 1 - (quarterCircleTable ! truncate ((1 - doub) * tableSize1024))
 >
 > controlSwitch          :: (Ord a1, Fractional a1, Num a2) ⇒ a1 → a2

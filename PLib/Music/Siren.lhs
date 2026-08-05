@@ -1,7 +1,6 @@
 > {-# LANGUAGE NumericUnderscores  #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
-> {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Siren
@@ -31,6 +30,7 @@ December 12, 2022
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.IO.MIDI.Play
 > import Euterpea.Music
+> import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
 > import System.Random ( mkStdGen, Random(randomR), StdGen )
@@ -64,39 +64,6 @@ Utilities ======================================================================
   
 Extracting passage information from Music1 ============================================================================
 
-> data PContext                            =
->   PContext {
->     _pcInst            :: Maybe InstrumentName
->   , _pcXpo             :: AbsPitch}
->   deriving Show
-> makeLenses ''PContext
-> defPContext                              = PContext Nothing 0
->
-> data NoteAttributeDigest                 =
->   NoteAttributeDigest {
->     _nadName           :: Maybe String
->   , _nadParams         :: Maybe (VB.Vector Double)
->   , _nadVolume         :: Maybe Volume}
->   deriving (Eq, Show)
-> makeLenses ''NoteAttributeDigest
-> defNoteAttributeDigest                   = NoteAttributeDigest Nothing Nothing Nothing
-> slurpNas               :: [NoteAttribute] → NoteAttributeDigest
-> slurpNas                                 = foldl' slurpOne defNoteAttributeDigest
->   where
->     slurpOne nad (Dynamics s)            = (nadName   ?~ s)              nad
->     slurpOne nad (Params ps)             = (nadParams ?~ VB.fromList ps) nad
->     slurpOne nad (Volume v)              = (nadVolume ?~ v)              nad
->     slurpOne nad (Fingering _)           = nad
->
-> data PassageNote                         =
->   PassageNote {
->     _pnContext         :: PContext
->   , _pnNad             :: NoteAttributeDigest
->   , _pnDur             :: DurT
->   , _pnPitch           :: Pitch}
->   deriving Show
-> makeLenses ''PassageNote
->
 > reportSongPassages     :: ∀ a. (VB.Vector PassageNote → [a]) → Music1 → [a]
 > reportSongPassages fun                   = go defPContext []
 >   where
@@ -610,6 +577,14 @@ instrument range checking ======================================================
 > bendNote               :: BandPart → PitchClass → Octave → Dur → AbsPitch → Music1
 > bendNote bp pc o durB _                  =
 >   note durB ((pc, o), [Volume (stdVelocity bp.bpHomeVelocity) {- WOX }, Params [fromIntegral bend] -} ])
+>
+> slurpNas               :: [NoteAttribute] → NoteAttributeDigest
+> slurpNas                                 = foldl' slurpOne defNoteAttributeDigest
+>   where
+>     slurpOne nad (Dynamics s)            = (nadName   ?~ s)              nad
+>     slurpOne nad (Params ps)             = (nadParams ?~ VB.fromList ps) nad
+>     slurpOne nad (Volume v)              = (nadVolume ?~ v)              nad
+>     slurpOne nad (Fingering _)           = nad
 
 examine song for instrument and percussion usage ======================================================================
 

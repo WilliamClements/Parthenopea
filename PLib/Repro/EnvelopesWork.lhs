@@ -1,6 +1,3 @@
-> {-# LANGUAGE LambdaCase #-}
-> {-# LANGUAGE OverloadedRecordDot #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 

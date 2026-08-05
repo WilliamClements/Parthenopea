@@ -30,8 +30,8 @@ January 21, 2025
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music ( InstrumentName, PercussionSound )
 > import Numeric ( showHex )
-> import PLib.Debug
-> import PLib.Repro.Emission
+> import PLib.Debug ( traceIf )
+> import PLib.Repro.Emission ( reapEmissions )
 > import PLib.Repro.Modulation
 > import PLib.Repro.Smashing
 > import PLib.Repro.Zone
@@ -40,7 +40,7 @@ January 21, 2025
 > import PLib.SoundFont.Runtime
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TournamentReport
+> import PLib.SoundFont.TournamentReport ( printRost )
 > import PLib.SoundFont.Utility
 
 a Boot problematic ====================================================================================================
@@ -61,27 +61,6 @@ a...If both True, a valid cross instrument pairing can still work even if absorp
 b...If both False, easy, just don't do either
 c...If cross True, absorption False, cross pairing only accomplished explicitly (honoring well-formed crossings)
 d...If cross False, absorption True, cross pairing only accomplished implicitly (no longer crossing after absorption)
-
-> reduceFileWork         :: FileWork → FileSurvey
-> reduceFileWork fWork                     =
->   FileSurvey
->     (fWork ^. fwPreZones)
->     (fWork ^. fwPerInstruments)
->     (fWork ^. fwMatches)
->     (fWork ^. fwRd)
->
-> data FileSurvey                          =
->   FileSurvey {
->     sPreZones          :: LazyI PreZone
->   , sPerInstruments    :: Map PerGMKey PerInstrument
->   , sMatches           :: Matches
->   , sDispositions      :: ResultDispositions}
-> defSurvey                                =
->   FileSurvey
->     LazyI.empty
->     Map.empty
->     defMatches
->     virginrd
 
 (Mostly ignoring dispo contribution as it is unproblematic)
 
@@ -146,6 +125,26 @@ FileWork development ===========================================================
 >     adopt                                = adoptTaskIf        sffile rost
 >     shrink                               = shrinkTaskIf       sffile rost
 >     perI                                 = perITaskIf         sffile rost
+>
+> reduceFileWork         :: FileWork → FileSurvey
+> reduceFileWork fWork                     =
+>   FileSurvey
+>     (fWork ^. fwPreZones)
+>     (fWork ^. fwPerInstruments)
+>     (fWork ^. fwMatches)
+>     (fWork ^. fwRd)
+> data FileSurvey                          =
+>   FileSurvey {
+>     sPreZones          :: LazyI PreZone
+>   , sPerInstruments    :: Map PerGMKey PerInstrument
+>   , sMatches           :: Matches
+>   , sDispositions      :: ResultDispositions}
+> defSurvey                                =
+>   FileSurvey
+>     LazyI.empty
+>     Map.empty
+>     defMatches
+>     virginrd
 
 Boot executive function ===============================================================================================
           returns overall PerInstrument map
