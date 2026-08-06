@@ -9,40 +9,32 @@ July 7, 2026
 > module PLib.Music.RenderMidi where
 >
 > import qualified Codec.Midi              as M
+> import qualified Control.Monad           as CM
 > import Data.IntSet ( IntSet )
 > import qualified Data.IntSet             as IntSet
+> import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.List
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
+> import Euterpea.IO.MIDI ( fromMidi )
+> import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
-> import PLib.Debug
+> import PLib.Music.Siren
+> import PLib.SoundFont.Utility
 
-Play Midi file directly ===============================================================================================
+Play Midi file directly to WAV ========================================================================================
  
 > data NEvent = On | Off
 >   deriving (Eq, Show, Ord)
 
-> data SimpleMsg = SE (Rational, AbsPitch, Volume, Int, NEvent) |
->               T (Rational, Rational)
+> data SimpleMsg = SE (Rational, AbsPitch, Volume, Int, NEvent) | T (Rational, Rational)
 >   deriving (Eq, Show)
 > instance Ord SimpleMsg where
->     compare (SE (t, _, _, _, _)) (SE (t', _, _, _, _))
->       | t < t' = LT
->       | t > t' = GT
->       | otherwise = EQ
->     compare (T (t, _)) (SE (t', _, _, _, _))
->       | t < t' = LT
->       | t > t' = GT
->       | otherwise = EQ
->     compare (SE (t, _, _, _, _)) (T (t', _))
->       | t < t' = LT
->       | t > t' = GT
->       | otherwise = EQ
->     compare (T (t, _)) (T (t', _))
->       | t < t' = LT
->       | t > t' = GT
->       | otherwise = EQ
+>   compare (SE (t, _, _, _, _)) (SE (t', _, _, _, _))       = compare t t'
+>   compare (T (t, _)) (SE (t', _, _, _, _))                 = compare t t'
+>   compare (SE (t, _, _, _, _)) (T (t', _))                 = compare t t'
+>   compare (T (t, _)) (T (t', _))                           = compare t t'
 >
 > data NoteMsg                             =
 >   NoteMsg {
@@ -54,41 +46,38 @@ Play Midi file directly ========================================================
 >   , smPairId           :: Maybe Int}
 >   deriving (Eq, Ord, Show)
 >
-> confirmMatch           :: NoteMsg → NoteMsg → Bool
-> confirmMatch msg1 msg2                   =   smInstId msg1 == smInstId msg2
->                                            && smPitch msg1 == smPitch msg2
->                                            && smOnOff msg1 == On
->                                            && smOnOff msg2 == Off
->
-> simpleAssign :: SimpleMsg → Maybe NoteMsg
-> simpleAssign (SE (t, p, v, i, n)) = Just $ NoteMsg t p v i n Nothing
-> simpleAssign (T (_, _)) = Nothing
+> simpleAssign           :: SimpleMsg → Maybe NoteMsg
+> simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg t p v i n Nothing
+> simpleAssign (T (_, _))                  = Nothing
 >
 > simplePair :: [NoteMsg] → [NoteMsg]
-> simplePair msgs                          = if null msgs || IntSet.null ons || IntSet.null offs
+> simplePair notes                         = if null notes || IntSet.null ons || IntSet.null offs
 >                                              then []
->                                              else matchOffs vec ons offs
+>                                              else matchOffs vNotes ons offs
 >   where
->     vec                                  = VB.fromList msgs
->     ons, offs          :: IntSet
->     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, VB.length vec - 1))
->                                              where isOn ix = On == (vec VB.! ix).smOnOff
+>     vNotes                               = VB.fromList notes
+>     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, VB.length vNotes - 1))
+>                                              where isOn ix = On == (vNotes VB.! ix).smOnOff
 >
-> matchOffs :: VB.Vector NoteMsg → IntSet → IntSet → [NoteMsg]
+> matchOffs              :: VB.Vector NoteMsg → IntSet → IntSet → [NoteMsg]
 > matchOffs vec ons offs                   = fst $ IntSet.foldl' accumer ([], offs) ons
 >   where
 >     accumer (acc, avail) on              = (acc ++ adds, avail')
 >       where
 >         (adds, avail')                   = matcher avail on
 >
->     matcher offsNow on                   = maybe ([], offsNow) bingo cand
+>     matcher offsNow on                   = maybe ([], offsNow) consume cand
 >       where
->         matches off                      = confirmMatch (vec VB.! on) (vec VB.! off)
->         bingo off                        = ([vec VB.! on, vec VB.! off], IntSet.delete off offsNow)
+>         consume off                      = ([vec VB.! on, vec VB.! off], IntSet.delete off offsNow)
+>
 >         cands                            = IntSet.filter matches offsNow
+>                                              where matches off = confirm (vec VB.! on) (vec VB.! off)
 >         cand                             = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
 >
-> type UserPatchMap = [(InstrumentName, M.Channel)]
+>     confirm msg1 msg2                    =    msg1.smInstId == msg2.smInstId
+>                                            && msg1.smPitch == msg2.smPitch
+>                                            && msg1.smOnOff == On
+>                                            && msg2.smOnOff == Off
 >
 > midiToEvents :: M.Midi -> [[SimpleMsg]]
 > midiToEvents m = distributeTempos $ map (map (applyTD $ M.timeDiv m)) ts
@@ -120,12 +109,8 @@ Play Midi file directly ========================================================
 >              M.TicksPerBeat td -> t / (fromIntegral td * 4)
 >              M.TicksPerSecond fps tpf -> t / fromIntegral (fps * tpf)
 >
-> renderMidi            :: String → M.Midi → IO Double
-> renderMidi name midi                    = do
->   putStrLn $ unwords [fName, name, "# trax", show $ length midi.tracks]
->   print midi.fileType
->   print midi.timeDiv
->
+> extractNotes           :: M.Midi → IO [NoteMsg]
+> extractNotes midi                        = do
 >   let seList = midiToEvents midi
 >     -- KEEP putStrLn $ unwords ["\n", fName, "seList", show seList]
 >         
@@ -133,42 +118,52 @@ Play Midi file directly ========================================================
 >     -- KEEP putStrLn $ unwords ["\n", fName, "flatList", show flatList]
 >
 >   let sorted = sortOn smTime $ zipWith assign flatList [0..]
->                                    where assign sm i = sm {smPairId = Just $ i `div` 2}
->    -- KEEP  putStrLn $ unwords ["\n", fName, "sorted", show sorted]
->
->   if (not . null) sorted
->     then plumPlay sorted
->     else error "empty song dataset"
->   return 0 -- WOX
->     where
->       fName                              = "renderMidi"
+>                                  where assign sm i = sm {smPairId = Just $ i `div` 2}
+>     -- KEEP  putStrLn $ unwords ["\n", fName, "sorted", show sorted]
+>   return sorted
 >
 > type Seed = Int
 >
-> plumPlay :: [NoteMsg] -> IO ()
-> plumPlay msgs
->   | traceIf trace_PP False               = undefined
->   | otherwise                            = do
+> renderMidi             :: String -> M.Midi -> IO Double
+> renderMidi name midi                     = do
+>   putStrLn $ unwords [name, "# trax", show $ length midi.tracks]
+>   print midi.fileType
+>   print midi.timeDiv
+>
+>   notes                                  <- extractNotes midi
+>
+>   CM.when (null notes)                   (error "empty song dataset")
+>
 >   let
->     endTime            :: Double         = fromRational (last msgs).smTime
+>     endTime            :: Double         = fromRational (last notes).smTime
 >     numTicks           :: Int            = round $ endTime * 44_100 -- WOX don't hard code
 >     nextTick           :: [NoteMsg] → Seed → (Double, Seed)
->     nextTick msgs s                      = (0::Double, 0::Seed)
+>     nextTick notes s                      = (0::Double, 0::Seed)
 >
->   putStrLn $ unwords ["\n", fName, "endTime", show endTime, "numTicks", show numTicks]
+>   putStrLn $ unwords ["endTime", show endTime, "numTicks", show numTicks]
 >   let completed        :: VU.Vector Double
->                                          = VU.unfoldrExactN numTicks (nextTick msgs) 0
->   putStrLn $ unwords ["\n", fName, "length completed", show $ VU.length completed]
->   return () -- TODO: implement actual playback of the sorted NoteMsg list
->   where
->     fName                                = "plumPlay"
->     trace_PP                             = unwords [fName, "msgs", show $ length msgs]
->
-> makeUPM :: [InstrumentName] -> UserPatchMap
-> makeUPM is = 
->     case elemIndex Percussion is of 
->         Nothing -> zip is ([0..8]++[10..]) -- no percussion
->         Just i -> (is !! i, 9) : 
->                   zip (take i is ++ drop (i+1) is) ([0..8]++[10..])
+>                                          = VU.unfoldrExactN numTicks (nextTick notes) 0
+>   putStrLn $ unwords ["length completed", show $ VU.length completed]
+>   return 0 -- TODO: implement actual playback of the sorted NoteMsg list
+
+Conversion functions between midi file path and Song ==================================================================
+ 
+> convertFromMidi        :: Bool → FilePath → IO Song
+> convertFromMidi monster path             = do
+>   midi_                                  ← M.importFile path
+>   let midi                               = case midi_ of
+>                                              Left err → error err
+>                                              Right m  → m
+>   let music                              = if monster
+>                                              then rest 0
+>                                              else fromMidi midi
+>   let midiEither                         = if monster
+>                                              then Right midi
+>                                              else Left ""
+>   return $ Song (removeExtension path) music Map.empty midiEither
+> 
+> convertToMidi        :: FilePath → Song → IO ()
+> convertToMidi path song                  = do
+>   writeMidi2 path song.songMusic
 
 The End

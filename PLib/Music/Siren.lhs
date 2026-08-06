@@ -24,10 +24,8 @@ December 12, 2022
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
-> import Euterpea.IO.MIDI ( fromMidi )
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.IO.MIDI.MidiIO ( unsafeOutputID )
-> import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.IO.MIDI.Play
 > import Euterpea.Music
 > import PLib.Music.SirenWork
@@ -788,25 +786,5 @@ Sampling =======================================================================
 >
 > maxSample              :: ∀ p. (Clock p) ⇒ Double → Signal p () Double → Double
 > maxSample durS sf                        = VU.maximum $ VU.map abs (toSamples durS sf)
-
-Conversion functions between midi file path and Song ==================================================================
- 
-> convertFromMidi        :: Bool → FilePath → IO Song
-> convertFromMidi monster path             = do
->   midi_                                  ← M.importFile path
->   let midi                               = case midi_ of
->                                              Left err → error err
->                                              Right m  → m
->   let music                              = if monster
->                                              then rest 0
->                                              else fromMidi midi
->   let midiEither                         = if monster
->                                              then Right midi
->                                              else Left ""
->   return $ Song (removeExtension path) music Map.empty midiEither
-> 
-> convertToMidi        :: FilePath → Song → IO ()
-> convertToMidi path song                  = do
->   writeMidi2 path song.songMusic
 
 The End
