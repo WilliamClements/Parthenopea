@@ -28,7 +28,7 @@ June 16, 2025
 > import PLib.Repro.Render2 ( renderSF2 )
 > import PLib.SoundFont.Boot
 > import PLib.SoundFont.Directives
-> import PLib.Music.MidiMonster
+> import PLib.Music.RenderMidi
 > import PLib.SoundFont.PassageReport
 > import PLib.SoundFont.RangesReport
 > import PLib.SoundFont.ScanReport ( writeScanReport )
@@ -164,7 +164,7 @@ Implement PCommand =============================================================
 >           else outFile                     (name ++ ".wav") durS s
 >         return durS
 >
->     renderEMidi midi                     = do monsterMidi name midi
+>     renderEMidi midi                     = do renderMidi name midi
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

@@ -50,7 +50,7 @@ library
     import:             ghc-options-lib
     default-language:   GHC2021
     hs-source-dirs:     .
-    exposed-modules:    PLib.Debug, PLib.Music.Baking, PLib.Music.MidiMonster,
+    exposed-modules:    PLib.Debug, PLib.Music.Baking, PLib.Music.RenderMidi,
                         PLib.Music.Passage, PLib.Music.Siren, PLib.Music.SirenWork, PLib.Repro.Discrete, 
                         PLib.SoundFont.Boot, PLib.SoundFont.BootWork,
                         PLib.SoundFont.Command, PLib.SoundFont.Directives,

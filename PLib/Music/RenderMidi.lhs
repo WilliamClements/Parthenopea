@@ -2,14 +2,13 @@
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
-MidiMonster
+RenderMidi
 William Clements
 July 7, 2026
 
-> module PLib.Music.MidiMonster where
+> module PLib.Music.RenderMidi where
 >
 > import qualified Codec.Midi              as M
-> import Control.Monad                     as CM  
 > import Data.IntSet ( IntSet )
 > import qualified Data.IntSet             as IntSet
 > import Data.Maybe
@@ -45,8 +44,8 @@ Play Midi file directly ========================================================
 >       | t > t' = GT
 >       | otherwise = EQ
 >
-> data SimplerMsg =
->   SimplerMsg {
+> data NoteMsg                             =
+>   NoteMsg {
 >     smTime             :: Rational
 >   , smPitch            :: AbsPitch
 >   , smVelocity         :: Volume
@@ -55,17 +54,17 @@ Play Midi file directly ========================================================
 >   , smPairId           :: Maybe Int}
 >   deriving (Eq, Ord, Show)
 >
-> confirmMatch           :: SimplerMsg → SimplerMsg → Bool
+> confirmMatch           :: NoteMsg → NoteMsg → Bool
 > confirmMatch msg1 msg2                   =   smInstId msg1 == smInstId msg2
 >                                            && smPitch msg1 == smPitch msg2
 >                                            && smOnOff msg1 == On
 >                                            && smOnOff msg2 == Off
 >
-> simpleAssign :: SimpleMsg → Maybe SimplerMsg
-> simpleAssign (SE (t, p, v, i, n)) = Just $ SimplerMsg t p v i n Nothing
+> simpleAssign :: SimpleMsg → Maybe NoteMsg
+> simpleAssign (SE (t, p, v, i, n)) = Just $ NoteMsg t p v i n Nothing
 > simpleAssign (T (_, _)) = Nothing
 >
-> simplePair :: [SimplerMsg] → [SimplerMsg]
+> simplePair :: [NoteMsg] → [NoteMsg]
 > simplePair msgs                          = if null msgs || IntSet.null ons || IntSet.null offs
 >                                              then []
 >                                              else matchOffs vec ons offs
@@ -75,7 +74,7 @@ Play Midi file directly ========================================================
 >     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, VB.length vec - 1))
 >                                              where isOn ix = On == (vec VB.! ix).smOnOff
 >
-> matchOffs :: VB.Vector SimplerMsg → IntSet → IntSet → [SimplerMsg]
+> matchOffs :: VB.Vector NoteMsg → IntSet → IntSet → [NoteMsg]
 > matchOffs vec ons offs                   = fst $ IntSet.foldl' accumer ([], offs) ons
 >   where
 >     accumer (acc, avail) on              = (acc ++ adds, avail')
@@ -121,59 +120,46 @@ Play Midi file directly ========================================================
 >              M.TicksPerBeat td -> t / (fromIntegral td * 4)
 >              M.TicksPerSecond fps tpf -> t / fromIntegral (fps * tpf)
 >
-> monsterMidi            :: String → M.Midi → IO Double
-> monsterMidi name midi                    = do
->   putStrLn fName
+> renderMidi            :: String → M.Midi → IO Double
+> renderMidi name midi                    = do
+>   putStrLn $ unwords [fName, name, "# trax", show $ length midi.tracks]
 >   print midi.fileType
 >   print midi.timeDiv
->   let ntrax                              = length midi.tracks
->   putStrLn $ unwords [fName, name, "# trax", show ntrax]
 >
->   CM.when (ntrax > 1) (putStrLn "Warning: only first track is processed")
->
->   plumMidi midi
->
->   return 0 -- WOX
->     where
->       fName                              = "monsterMidi"
->
-> plumMidi               :: M.Midi -> IO ()
-> plumMidi midi                            = do
->     putStrLn fName
->
->     let seList = midiToEvents midi
+>   let seList = midiToEvents midi
 >     -- KEEP putStrLn $ unwords ["\n", fName, "seList", show seList]
 >         
->     let flatList = concatMap (simplePair . mapMaybe simpleAssign) seList
+>   let flatList = concatMap (simplePair . mapMaybe simpleAssign) seList
 >     -- KEEP putStrLn $ unwords ["\n", fName, "flatList", show flatList]
 >
->     let sorted = sortOn smTime $ zipWith assign flatList [0..]
+>   let sorted = sortOn smTime $ zipWith assign flatList [0..]
 >                                    where assign sm i = sm {smPairId = Just $ i `div` 2}
 >    -- KEEP  putStrLn $ unwords ["\n", fName, "sorted", show sorted]
 >
->     if (not . null) sorted
->       then plumPlay sorted
->       else error "empty song dataset"
+>   if (not . null) sorted
+>     then plumPlay sorted
+>     else error "empty song dataset"
+>   return 0 -- WOX
 >     where
->       fName                              = "plumMidi"
+>       fName                              = "renderMidi"
 >
 > type Seed = Int
 >
-> plumPlay :: [SimplerMsg] -> IO ()
+> plumPlay :: [NoteMsg] -> IO ()
 > plumPlay msgs
 >   | traceIf trace_PP False               = undefined
 >   | otherwise                            = do
 >   let
 >     endTime            :: Double         = fromRational (last msgs).smTime
 >     numTicks           :: Int            = round $ endTime * 44_100 -- WOX don't hard code
->     nextTick           :: [SimplerMsg] → Seed → (Double, Seed)
+>     nextTick           :: [NoteMsg] → Seed → (Double, Seed)
 >     nextTick msgs s                      = (0::Double, 0::Seed)
 >
 >   putStrLn $ unwords ["\n", fName, "endTime", show endTime, "numTicks", show numTicks]
 >   let completed        :: VU.Vector Double
 >                                          = VU.unfoldrExactN numTicks (nextTick msgs) 0
 >   putStrLn $ unwords ["\n", fName, "length completed", show $ VU.length completed]
->   return () -- TODO: implement actual playback of the sorted SimplerMsg list
+>   return () -- TODO: implement actual playback of the sorted NoteMsg list
 >   where
 >     fName                                = "plumPlay"
 >     trace_PP                             = unwords [fName, "msgs", show $ length msgs]
