@@ -149,12 +149,12 @@ Implement PCommand =============================================================
 >   return ()
 >   where
 >     renderEither       :: Either String M.Midi → IO Double
->     renderMusic        :: String → IO Double
->     renderMidi         :: M.Midi → IO Double
+>     renderEMusic       :: String → IO Double
+>     renderEMidi        :: M.Midi → IO Double
 >
->     renderEither                         = either renderMusic renderMidi
+>     renderEither                         = either renderEMusic renderEMidi
 >
->     renderMusic str                      = do
+>     renderEMusic str                     = do
 >       if (not . null) str
 >         then error str
 >       else do
@@ -164,7 +164,7 @@ Implement PCommand =============================================================
 >           else outFile                     (name ++ ".wav") durS s
 >         return durS
 >
->     renderMidi midi                      = do monsterMidi name midi
+>     renderEMidi midi                     = do monsterMidi name midi
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

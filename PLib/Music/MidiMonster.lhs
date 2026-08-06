@@ -15,7 +15,9 @@ July 7, 2026
 > import Data.Maybe
 > import Data.List
 > import qualified Data.Vector.Strict      as VB
+> import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.Music
+> import PLib.Debug
 
 Play Midi file directly ===============================================================================================
  
@@ -53,18 +55,20 @@ Play Midi file directly ========================================================
 >   , smPairId           :: Maybe Int}
 >   deriving (Eq, Ord, Show)
 >
-> confirmSimpler         :: SimplerMsg → SimplerMsg → Bool
-> confirmSimpler msg1 msg2                 = smInstId msg1 == smInstId msg2
+> confirmMatch           :: SimplerMsg → SimplerMsg → Bool
+> confirmMatch msg1 msg2                   =   smInstId msg1 == smInstId msg2
 >                                            && smPitch msg1 == smPitch msg2
->                                            && smOnOff msg1 == Off
->                                            && smOnOff msg2 == On
+>                                            && smOnOff msg1 == On
+>                                            && smOnOff msg2 == Off
 >
 > simpleAssign :: SimpleMsg → Maybe SimplerMsg
 > simpleAssign (SE (t, p, v, i, n)) = Just $ SimplerMsg t p v i n Nothing
 > simpleAssign (T (_, _)) = Nothing
 >
 > simplePair :: [SimplerMsg] → [SimplerMsg]
-> simplePair msgs = if null msgs || IntSet.null ons || IntSet.null offs then [] else matchOffs vec ons offs
+> simplePair msgs                          = if null msgs || IntSet.null ons || IntSet.null offs
+>                                              then []
+>                                              else matchOffs vec ons offs
 >   where
 >     vec                                  = VB.fromList msgs
 >     ons, offs          :: IntSet
@@ -72,21 +76,17 @@ Play Midi file directly ========================================================
 >                                              where isOn ix = On == (vec VB.! ix).smOnOff
 >
 > matchOffs :: VB.Vector SimplerMsg → IntSet → IntSet → [SimplerMsg]
-> matchOffs vec ons offs = fst folded
+> matchOffs vec ons offs                   = fst $ IntSet.foldl' accumer ([], offs) ons
 >   where
->     folded                               = IntSet.foldl' accumer ([], offs) ons
->
 >     accumer (acc, avail) on              = (acc ++ adds, avail')
 >       where
 >         (adds, avail')                   = matcher avail on
 >
 >     matcher offsNow on                   = maybe ([], offsNow) bingo cand
 >       where
->         matchkes off                     = confirmSimpler (vec VB.! on) (vec VB.! off)
->         bingo off                        = ([smOn, vec VB.! off], IntSet.delete off offsNow)
->
->         smOn                             = vec VB.! on
->         cands                            = IntSet.filter matchkes offsNow
+>         matches off                      = confirmMatch (vec VB.! on) (vec VB.! off)
+>         bingo off                        = ([vec VB.! on, vec VB.! off], IntSet.delete off offsNow)
+>         cands                            = IntSet.filter matches offsNow
 >         cand                             = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
 >
 > type UserPatchMap = [(InstrumentName, M.Channel)]
@@ -121,10 +121,6 @@ Play Midi file directly ========================================================
 >              M.TicksPerBeat td -> t / (fromIntegral td * 4)
 >              M.TicksPerSecond fps tpf -> t / fromIntegral (fps * tpf)
 >
-> getInstrument ((SE(_,_,_,i,_)):_) = i
-> getInstrument ((T _) : xs) = getInstrument xs
-> getInstrument [] = -1 -- No instrument assigned
->
 > monsterMidi            :: String → M.Midi → IO Double
 > monsterMidi name midi                    = do
 >   putStrLn fName
@@ -143,30 +139,44 @@ Play Midi file directly ========================================================
 >
 > plumMidi               :: M.Midi -> IO ()
 > plumMidi midi                            = do
+>     putStrLn fName
+>
 >     let seList = midiToEvents midi
->     putStrLn $ unwords ["\n", fName, "seList", show seList]
+>     -- KEEP putStrLn $ unwords ["\n", fName, "seList", show seList]
 >         
 >     let flatList = concatMap (simplePair . mapMaybe simpleAssign) seList
->     putStrLn $ unwords ["\n", fName, "flatList", show flatList]
+>     -- KEEP putStrLn $ unwords ["\n", fName, "flatList", show flatList]
 >
 >     let sorted = sortOn smTime $ zipWith assign flatList [0..]
 >                                    where assign sm i = sm {smPairId = Just $ i `div` 2}
->     putStrLn $ unwords ["\n", fName, "sorted", show sorted]
+>    -- KEEP  putStrLn $ unwords ["\n", fName, "sorted", show sorted]
 >
->     plumPlay sorted
+>     if (not . null) sorted
+>       then plumPlay sorted
+>       else error "empty song dataset"
 >     where
 >       fName                              = "plumMidi"
 >
+> type Seed = Int
+>
 > plumPlay :: [SimplerMsg] -> IO ()
-> plumPlay msgs                            =
+> plumPlay msgs
+>   | traceIf trace_PP False               = undefined
+>   | otherwise                            = do
 >   let
 >     endTime            :: Double         = fromRational (last msgs).smTime
 >     numTicks           :: Int            = round $ endTime * 44_100 -- WOX don't hard code
->   in do
->     putStrLn $ unwords ["\n", fName, "endTime", show endTime, "numTicks", show numTicks]
->     return () -- TODO: implement actual playback of the sorted SimplerMsg list
+>     nextTick           :: [SimplerMsg] → Seed → (Double, Seed)
+>     nextTick msgs s                      = (0::Double, 0::Seed)
+>
+>   putStrLn $ unwords ["\n", fName, "endTime", show endTime, "numTicks", show numTicks]
+>   let completed        :: VU.Vector Double
+>                                          = VU.unfoldrExactN numTicks (nextTick msgs) 0
+>   putStrLn $ unwords ["\n", fName, "length completed", show $ VU.length completed]
+>   return () -- TODO: implement actual playback of the sorted SimplerMsg list
 >   where
 >     fName                                = "plumPlay"
+>     trace_PP                             = unwords [fName, "msgs", show $ length msgs]
 >
 > makeUPM :: [InstrumentName] -> UserPatchMap
 > makeUPM is = 
