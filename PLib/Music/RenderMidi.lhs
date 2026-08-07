@@ -1,5 +1,6 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
+> {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 RenderMidi
@@ -9,7 +10,11 @@ July 7, 2026
 > module PLib.Music.RenderMidi where
 >
 > import qualified Codec.Midi              as M
+> import Control.Lens
 > import qualified Control.Monad           as CM
+> import Data.IntMap.Strict ( IntMap )
+> -- import Data.IntMap ( IntMap )
+> import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
 > import qualified Data.IntSet             as IntSet
 > import qualified Data.Map.Strict         as Map
@@ -17,6 +22,7 @@ July 7, 2026
 > import Data.List
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
+> import Euterpea.IO.Audio.Types
 > import Euterpea.IO.MIDI ( fromMidi )
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
@@ -45,33 +51,37 @@ Play Midi file directly to WAV =================================================
 >   , smOnOff            :: NEvent
 >   , smPairId           :: Maybe Int}
 >   deriving (Eq, Ord, Show)
+> gmKind                 :: NoteMsg  → GMKind
+> gmKind nm                                = if nm.smInstId /= -1
+>                                              then Left (toEnum nm.smInstId)
+>                                              else Right (toEnum nm.smPitch)
 >
 > simpleAssign           :: SimpleMsg → Maybe NoteMsg
 > simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg t p v i n Nothing
 > simpleAssign (T (_, _))                  = Nothing
 >
-> simplePair :: [NoteMsg] → [NoteMsg]
-> simplePair notes                         = if null notes || IntSet.null ons || IntSet.null offs
->                                              then []
->                                              else matchOffs vNotes ons offs
+> pairNoteMsgs           :: [NoteMsg] → [NoteMsg]
+> pairNoteMsgs nms                         = if null nms || IntSet.null ons || IntSet.null offs
+>                                               then []
+>                                               else matchOffs vNotes ons offs
 >   where
->     vNotes                               = VB.fromList notes
+>     vNotes                               = VB.fromList nms
 >     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, VB.length vNotes - 1))
 >                                              where isOn ix = On == (vNotes VB.! ix).smOnOff
 >
 > matchOffs              :: VB.Vector NoteMsg → IntSet → IntSet → [NoteMsg]
-> matchOffs vec ons offs                   = fst $ IntSet.foldl' accumer ([], offs) ons
+> matchOffs vNotes ons offs                = fst $ IntSet.foldl' accumer ([], offs) ons
 >   where
 >     accumer (acc, avail) on              = (acc ++ adds, avail')
 >       where
 >         (adds, avail')                   = matcher avail on
 >
->     matcher offsNow on                   = maybe ([], offsNow) consume cand
+>     matcher offsFold on                  = maybe ([], offsFold) consume cand
 >       where
->         consume off                      = ([vec VB.! on, vec VB.! off], IntSet.delete off offsNow)
+>         consume off                      = ([vNotes VB.! on, vNotes VB.! off], IntSet.delete off offsFold)
 >
->         cands                            = IntSet.filter matches offsNow
->                                              where matches off = confirm (vec VB.! on) (vec VB.! off)
+>         cands                            = IntSet.filter matches offsFold
+>                                              where matches off = confirm (vNotes VB.! on) (vNotes VB.! off)
 >         cand                             = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
 >
 >     confirm msg1 msg2                    =    msg1.smInstId == msg2.smInstId
@@ -109,12 +119,12 @@ Play Midi file directly to WAV =================================================
 >              M.TicksPerBeat td -> t / (fromIntegral td * 4)
 >              M.TicksPerSecond fps tpf -> t / fromIntegral (fps * tpf)
 >
-> extractNotes           :: M.Midi → IO [NoteMsg]
-> extractNotes midi                        = do
+> extractNoteMsgs        :: M.Midi → IO [NoteMsg]
+> extractNoteMsgs midi                     = do
 >   let seList = midiToEvents midi
 >     -- KEEP putStrLn $ unwords ["\n", fName, "seList", show seList]
 >         
->   let flatList = concatMap (simplePair . mapMaybe simpleAssign) seList
+>   let flatList = concatMap (pairNoteMsgs . mapMaybe simpleAssign) seList
 >     -- KEEP putStrLn $ unwords ["\n", fName, "flatList", show flatList]
 >
 >   let sorted = sortOn smTime $ zipWith assign flatList [0..]
@@ -122,7 +132,23 @@ Play Midi file directly to WAV =================================================
 >     -- KEEP  putStrLn $ unwords ["\n", fName, "sorted", show sorted]
 >   return sorted
 >
-> type Seed = Int
+>
+> data RenderBlock                         =
+>   RenderBlock {
+>     _rbNumChannels      :: Int -- should always be one or two
+>   , _rbNumSamples       :: Int -- the size of the sample = duration of the note in ticks
+>   , _rbMyTick           :: Int -- the tick at which this note was started
+>   , _rbSamples          :: Either (VU.Vector Double) (VU.Vector (Double, Double))}
+>   deriving Show
+> makeLenses ''RenderBlock
+>
+> data RenderSeed                          =
+>   RenderSeed {
+>     rsCurrentTick      :: Int
+>   , rsNoteMsgs         :: [NoteMsg]
+>   , rsMap              :: IntMap RenderBlock}
+>   deriving Show
+> makeLenses ''RenderSeed
 >
 > renderMidi             :: String -> M.Midi -> IO Double
 > renderMidi name midi                     = do
@@ -130,19 +156,49 @@ Play Midi file directly to WAV =================================================
 >   print midi.fileType
 >   print midi.timeDiv
 >
->   notes                                  <- extractNotes midi
->
->   CM.when (null notes)                   (error "empty song dataset")
+>   nms                                    <- extractNoteMsgs midi
+>   CM.when (null nms)                     (error "empty song dataset")
 >
 >   let
->     endTime            :: Double         = fromRational (last notes).smTime
->     numTicks           :: Int            = round $ endTime * 44_100 -- WOX don't hard code
->     nextTick           :: [NoteMsg] → Seed → (Double, Seed)
->     nextTick notes s                      = (0::Double, 0::Seed)
+>     sr                 :: Rational       = 44_100
+>     endTime            :: Rational       = (last nms).smTime
+>     numTicks           :: Int            = convertToTicks sr endTime
+>
+>     nextTick           :: RenderSeed → ((Double, Double), RenderSeed)
+>     nextTick (RenderSeed curT ns m)      = (samplePoint, RenderSeed (curT + 1) ns'  m')
+>       where
+>        (go, ns')                         = span ((<= curT) . convertToTicks sr . smTime) ns
+>        m'                                = modMap m go
+>        samplePoint     :: (Double, Double)
+>        samplePoint                       = IntMap.foldl' (addPoint curT) zero m'
+> 
+>     addPoint           :: Int → (Double, Double) → RenderBlock → (Double, Double)
+>     addPoint tick sIn (RenderBlock _ _ myTick esamples)
+>                                          = either doMono doStereo esamples
+>       where
+>         offsetT        :: Int            = tick - myTick
+>
+>         doMono         :: VU.Vector Double → (Double, Double)
+>         doMono iv                        = mix sIn (iv VU.! offsetT, iv VU.! offsetT)
+>
+>         doStereo       :: VU.Vector (Double, Double) → (Double, Double)
+>         doStereo iv                      = mix sIn $ iv VU.! offsetT
+>
+>     modMap             :: IntMap RenderBlock → [NoteMsg] → IntMap RenderBlock
+>     modMap m nms                         = foldl' mod m nms
+>       where
+>         mod m (NoteMsg _ _ _ _ On (Just pairId))
+>                                          = IntMap.insert pairId rb m
+>         mod m (NoteMsg _ _ _ _ Off (Just pairId))
+>                                          = IntMap.delete pairId m
+>         mod _ _                          = error "RenderMidi.modMap: unexpected NoteMsg"
+>         rb             :: RenderBlock    = RenderBlock 2 0 0 (Right $ VU.replicate 0 (0, 0)) -- WOX
 >
 >   putStrLn $ unwords ["endTime", show endTime, "numTicks", show numTicks]
->   let completed        :: VU.Vector Double
->                                          = VU.unfoldrExactN numTicks (nextTick notes) 0
+>   let
+>     seed               :: RenderSeed       = RenderSeed 0 nms IntMap.empty
+>     completed          :: VU.Vector (Double, Double)
+>                                          = VU.unfoldrExactN numTicks nextTick seed
 >   putStrLn $ unwords ["length completed", show $ VU.length completed]
 >   return 0 -- TODO: implement actual playback of the sorted NoteMsg list
 
