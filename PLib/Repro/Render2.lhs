@@ -9,6 +9,8 @@ able to deal with instruments of arbitrary number of channels.
 > module PLib.Repro.Render2 (
 >          Instr
 >        , InstrMap
+>        , lookupInstr
+>        , NoteId
 >        , renderSF2 ) where
 >
 > import Control.Arrow.Operations

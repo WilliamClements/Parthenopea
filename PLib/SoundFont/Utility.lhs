@@ -154,10 +154,6 @@ time ===========================================================================
 > slwRate                                  = rate (undefined :: SlwRate)
 > ctrRate                                  = rate (undefined :: CtrRate)
 > audRate                                  = rate (undefined :: AudRate)
->
-> {-# INLINE convertToTicks #-}
-> convertToTicks         :: Rational → Rational → Int
-> convertToTicks sr sec                    = truncate $ sec * sr
 
 -- Function to format elapsed time from raw seconds
 

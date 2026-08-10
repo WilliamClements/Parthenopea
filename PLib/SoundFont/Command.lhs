@@ -11,17 +11,23 @@ June 16, 2025
 >         , batchProcessor ) where
 >
 > import qualified Codec.Midi              as M
+> import qualified Codec.Wav               as W
 > import qualified Codec.SoundFont         as F
 > import qualified Control.Monad           as CM
+> import Data.Audio                        as A
+> import Data.Array.Unboxed
 > import qualified Data.Bifunctor          as BF
 > import Data.Either
+> import Data.Int
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List
 > import qualified Data.Map.Strict         as Map
 > import Data.Ord ( Down(Down) )
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
+> import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
+> import Euterpea.IO.Audio.Types
 > import Euterpea.Music ( InstrumentName, PercussionSound )
 > import PLib.Music.Siren
 > import PLib.Repro.Emission
@@ -100,7 +106,7 @@ Implement PCommand =============================================================
 >     captureSong (Song name music _ midiEither)    = do
 >       ding                               ← shredMusic music
 >       return $ Song name music ding midiEither
->     identifyRoster ding songs            = return $ if null songs
+>     identifyRoster ding songs            = return $ if dives.narrowRosterForBoot || null songs -- WOX
 >                                                       then allKinds
 >                                                       else partitionEithers (Map.keys ding)
 >     verbo                                = dives.dReportVerbosity
@@ -158,13 +164,31 @@ Implement PCommand =============================================================
 >       if (not . null) str
 >         then error str
 >       else do
->         let (durS, s)                    = renderSF2 music imap
+>         let (durS, sf)                   = renderSF2 music imap
 >         if dives.synthSwitches.normalizingOutput
->           then outFileNorm                 (name ++ ".wav") durS s
->           else outFile                     (name ++ ".wav") durS s
+>           then outFileNorm (name ++ ".wav") durS sf
+>           else outFile (name ++ ".wav") durS sf
 >         return durS
 >
->     renderEMidi midi                     = do renderMidi name midi
+>     renderEMidi midi                     = do
+>       (durS, vec)                        ← renderMidi name midi imap
+>
+>       let vlist                          = VU.toList vec
+>       let vlist'                         = concatMap collapse vlist
+>       let dat          :: [Int32]        = map (fromSample . (*0.999)) vlist'
+>                        -- WOX (f (toSamples durS sf)) :: [Int32]
+>                    -- multiply by 0.999 to avoid wraparound at 1.0
+>       let array                          = listArray (0, numSamples durS - 1) dat
+>       let aud = Audio { sampleRate       = srI,
+>                          channelNumber   = numChannels,
+>                          sampleData      = array }
+>       W.exportFile (name ++ ".wav") aud
+>       return durS
+>       where
+>         srI            :: Int            = 44_100
+>         srD            :: Double         = 44_100
+>         numChannels                      = 2
+>         numSamples durS                  = truncate (durS * srD) * numChannels
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

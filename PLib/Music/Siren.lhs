@@ -579,9 +579,9 @@ instrument range checking ======================================================
 > slurpNas               :: [NoteAttribute] → NoteAttributeDigest
 > slurpNas                                 = foldl' slurpOne defNoteAttributeDigest
 >   where
->     slurpOne nad (Dynamics s)            = (nadName   ?~ s)              nad
->     slurpOne nad (Params ps)             = (nadParams ?~ VB.fromList ps) nad
->     slurpOne nad (Volume v)              = (nadVolume ?~ v)              nad
+>     slurpOne nad (Dynamics s)            = nad & (nadName   ?~ s)
+>     slurpOne nad (Params ps)             = nad & (nadParams ?~ VB.fromList ps)
+>     slurpOne nad (Volume v)              = nad & (nadVolume ?~ v)
 >     slurpOne nad (Fingering _)           = nad
 
 examine song for instrument and percussion usage ======================================================================
@@ -603,10 +603,9 @@ examine song for instrument and percussion usage ===============================
 > songTimeAndNoteCount song                =
 >   let
 >     sec                :: Double         = (fromRational . dur) song.songMusic
->     sec'               :: Int            = round sec
 >     notes              :: Int            = Map.foldr ((+) . shCount) 0 song.shreds
 >   in
->     unwords [show sec', "sec,", show notes, "notes"]
+>     unwords [show $ round sec, "sec,", show notes, "notes"]
 >
 > shredMusic             :: ToMusic1 a ⇒ Music a → IO (Map GMKind Shred)
 > shredMusic m                             =
