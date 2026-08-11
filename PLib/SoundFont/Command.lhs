@@ -31,9 +31,9 @@ June 16, 2025
 > import PLib.Music.Siren
 > import PLib.Repro.Emission
 > import PLib.Repro.Render2 ( renderSF2 )
+> import PLib.Repro.RenderMidi
 > import PLib.SoundFont.Boot
 > import PLib.SoundFont.Directives
-> import PLib.Music.RenderMidi
 > import PLib.SoundFont.PassageReport
 > import PLib.SoundFont.RangesReport
 > import PLib.SoundFont.ScanReport ( writeScanReport )

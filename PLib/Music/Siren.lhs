@@ -26,8 +26,8 @@ December 12, 2022
 > import Euterpea.IO.MIDI.Play
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
-> import PLib.Music.RenderMidi
 > import PLib.Music.SirenWork
+> import PLib.Repro.RenderMidi
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
 > import System.Random ( mkStdGen, Random(randomR), StdGen )

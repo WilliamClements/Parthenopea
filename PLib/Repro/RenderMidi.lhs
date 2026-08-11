@@ -7,7 +7,7 @@ RenderMidi
 William Clements
 July 7, 2026
 
-> module PLib.Music.RenderMidi where
+> module PLib.Repro.RenderMidi where
 >
 > import qualified Codec.Midi              as M
 > import Control.Lens
