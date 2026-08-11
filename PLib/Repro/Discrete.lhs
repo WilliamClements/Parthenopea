@@ -24,7 +24,6 @@ June 17, 2024
 > import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.Types ( AudioSample(..), Clock(..), Signal )
 > import Numeric.FFT ( fft, ifft )
-> import PLib.Music.Siren
 > import PLib.Repro.DiscreteWork
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility

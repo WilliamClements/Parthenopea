@@ -10,10 +10,8 @@ December 12, 2022
 > module PLib.Music.Siren where
 >
 > import qualified Codec.Midi              as M
-> import Control.Arrow.ArrowP
 > import Control.DeepSeq ( NFData )
 > import Control.Lens hiding ( element, strict )
-> import Control.SF.SF ( unfold )
 > import Data.Array.Unboxed
 > import qualified Data.Bifunctor          as BF
 > import Data.List hiding (transpose)
@@ -22,12 +20,13 @@ December 12, 2022
 > import Data.Maybe
 > import Data.Ord ( comparing )
 > import qualified Data.Vector.Strict      as VB
-> import qualified Data.Vector.Unboxed     as VU
-> import Euterpea.IO.Audio.Types
+> import Euterpea.IO.MIDI ( fromMidi )
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.IO.MIDI.MidiIO ( unsafeOutputID )
 > import Euterpea.IO.MIDI.Play
+> import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
+> import PLib.Music.RenderMidi
 > import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
@@ -586,19 +585,72 @@ instrument range checking ======================================================
 
 examine song for instrument and percussion usage ======================================================================
 
-> data Shred =
+> data Shred                               =
 >   Shred {
->     shLowNote          :: MEvent
->   , shHighNote         :: MEvent
+>     shLowNote          :: (AbsPitch, Double)
+>   , shHighNote         :: (AbsPitch, Double)
 >   , shCount            :: Int}
 >   deriving (Eq, Ord, Show)
+>
+> class Moby a where
+>   ainst                :: a → GMKind
+>   apitch               :: a → AbsPitch
+>   atime                :: a → Double
+>
+> initShred              :: ∀ e . Moby e ⇒ e → Shred
+> initShred moby                           =
+>    Shred
+>      (apitch moby, atime moby)
+>      (apitch moby, atime moby)
+>      0
+>
+> updShred               :: ∀ e . Moby e ⇒ e → Shred → Shred → Shred
+> updShred moby shred _                    =
+>   Shred
+>     (if apitch moby < fst shred.shLowNote then (apitch moby, atime moby) else shred.shLowNote)
+>     (if apitch moby > fst shred.shHighNote then (apitch moby, atime moby) else shred.shHighNote)
+>     (shred.shCount + 1)
+>
+> updShredding          :: ∀ e . Moby e ⇒ Map GMKind Shred → e → Map GMKind Shred
+> updShredding ding moby                   =
+>    Map.insertWith (updShred moby) (ainst moby) (initShred moby) ding
+>
+> instance Moby MEvent where
+>   ainst                :: MEvent → GMKind
+>   ainst mev                              =
+>     case mev.eInst of
+>       Percussion                         → Right $ fromMaybe AcousticBassDrum (pitchToPerc mev.ePitch)
+>       _                                  → Left mev.eInst
+>   apitch               :: MEvent → AbsPitch
+>   apitch mev                             = mev.ePitch
+>   atime                :: MEvent → Double
+>   atime mev                              = fromRational mev.eTime
+>
+> instance Moby NoteMsg where
+>   ainst                :: NoteMsg → GMKind
+>   ainst nm                               =
+>     case nm.smInstId of
+>       -1                                 → Right $ fromMaybe AcousticBassDrum (pitchToPerc nm.smPitch)
+>       i                                  → Left $ toEnum i
+>   apitch               :: NoteMsg → AbsPitch
+>   apitch nm                              = nm.smPitch
+>   atime                :: NoteMsg → Double
+>   atime nm                               = fromRational nm.smTime
 >
 > data Song                                =
 >   Song {
 >     songName           :: String
 >   , songMusic          :: Music1
 >   , shreds             :: Map GMKind Shred
->   , songMidi           :: Either String M.Midi}
+>   , songNoteMsgs       :: [[NoteMsg]]}
+>
+> captureSong           :: Song → IO Song
+> captureSong (Song name music _ nms)      = do
+>   let ding                               = if null nms
+>                                              then shredMusic music
+>                                              else shredMidi nms
+>   return $ Song name music ding nms
+>
 > songTimeAndNoteCount   :: Song → String
 > songTimeAndNoteCount song                =
 >   let
@@ -607,32 +659,22 @@ examine song for instrument and percussion usage ===============================
 >   in
 >     unwords [show $ round sec, "sec,", show notes, "notes"]
 >
-> shredMusic             :: ToMusic1 a ⇒ Music a → IO (Map GMKind Shred)
-> shredMusic m                             =
->   return $ foldl' shredder Map.empty $ fst (musicToMEvents defaultContext (toMusic1 m))
+> shredMusic             :: ToMusic1 a ⇒ Music a → Map GMKind Shred
+> shredMusic m                             = foldl' updShredding Map.empty mevs
 >   where
->     shredder ding mev                    =
->       let
->         getGMKind MEvent{eInst, ePitch}  =
->           case eInst of
->             Percussion                   → Right $ fromMaybe AcousticBassDrum (pitchToPerc ePitch)
->             _                            → Left eInst
->         upd _ shred                      =
->           Shred
->             (if ePitch mev < ePitch shred.shLowNote  then mev else shred.shLowNote)
->             (if ePitch mev > ePitch shred.shHighNote then mev else shred.shHighNote)
->             (shred.shCount + 1)
->       in
->         Map.insertWith upd (getGMKind mev) (Shred mev mev 1) ding
+>     mevs                                 = fst $ musicToMEvents defaultContext (toMusic1 m)
+>
+> shredMidi              :: [[NoteMsg]] → Map GMKind Shred
+> shredMidi nms                            = foldl' updShredding Map.empty (concat nms)
 >
 > combineShreds          :: Shred → Shred → Shred
 > combineShreds s1 s2                      =
 >   s1 {  shLowNote                        =
->           if ePitch s1.shLowNote < ePitch s2.shLowNote
+>           if fst s1.shLowNote < fst s2.shLowNote
 >             then s1.shLowNote
 >             else s2.shLowNote
 >       , shHighNote                       =
->           if ePitch s1.shHighNote > ePitch s2.shHighNote
+>           if fst s1.shHighNote > fst s2.shHighNote
 >             then s1.shHighNote
 >             else s2.shHighNote
 >       , shCount                          =
@@ -641,11 +683,8 @@ examine song for instrument and percussion usage ===============================
 > critiqueShred          :: (GMKind, Shred) → [(InstrumentName, [String])]
 > critiqueShred (kind, shred)              = critiqueNote shred.shLowNote ++ critiqueNote shred.shHighNote
 >   where
->     critiqueNote mev                     =
->       let
->         p                                = mev.ePitch
->       in
->         if inRange rng p
+>     critiqueNote (p, _)                  =
+>       if inRange rng p
 >           then []
 >           else singleton (instr, singleton $ unwords ["...", show p, "out of range", show rng])
 >
@@ -762,28 +801,24 @@ music-related utilities ========================================================
 >       then Just (toEnum ad)
 >       else Nothing
 
-Sampling ==============================================================================================================
-
-> toSamples              :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒
->                           Double → Signal p () a → VU.Vector a
-> toSamples secs sig                       = VU.fromList $ take numSamples $ unfold $ strip sig
->   where
->     sr                                   = rate     (undefined :: p)
->     numSamples                           = round (secs * sr)
->
-> toFftSamples           :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒
->                           Int → Signal p () a → VU.Vector a
-> toFftSamples numSamples sig              = VU.fromList $ take numSamples $ unfold $ strip sig
->
-> toSampleDubs           :: ∀ a p. (AudioSample a, Clock p) ⇒
->                           Double → Signal p () a → VU.Vector Double
-> toSampleDubs secs sig                    = VU.fromList $ take numDubs $ concatMap collapse $ unfold $ strip sig
->   where
->     sr                                   = rate     (undefined :: p)
->     numChannels                          = numChans (undefined :: a)
->     numDubs                              = truncate (secs * sr) * numChannels
->
-> maxSample              :: ∀ p. (Clock p) ⇒ Double → Signal p () Double → Double
-> maxSample durS sf                        = VU.maximum $ VU.map abs (toSamples durS sf)
+Conversion functions between midi file path and Song ==================================================================
+ 
+> convertFromMidi        :: Bool → FilePath → IO Song
+> convertFromMidi monster path             = do
+>   midi_                                  ← M.importFile path
+>   let midi                               = case midi_ of
+>                                              Left err → error err
+>                                              Right m  → m
+>   let music                              = if monster
+>                                              then rest 0
+>                                              else fromMidi midi
+>   nms                                    ← if monster
+>                                              then extractNoteMsgs midi
+>                                              else return []
+>   return $ Song (removeExtension path) music Map.empty nms
+> 
+> convertToMidi        :: FilePath → Song → IO ()
+> convertToMidi path song                  = do
+>   writeMidi2 path song.songMusic
 
 The End

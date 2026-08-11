@@ -19,7 +19,6 @@ October 5, 2025
 > import Data.Maybe
 > import Data.Time
 > import Debug.Trace ( traceIO )
-> import Euterpea.IO.MIDI.MEvent ( MEvent(ePitch) )
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.PassageTest ( passageTests )
@@ -59,7 +58,7 @@ check all the incoming music for instrument range violations ===================
 > writeRangesReport dives songs ding       = do
 >   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, "--", show $ length songs, "songs"])
 >   let rollup                             =
->         Song "rollup" (foldr ((:+:) . songMusic) (rest 0) songs) ding (Left "")
+>         Song "rollup" (foldr ((:+:) . songMusic) (rest 0) songs) ding []
 >   let esAll                              = concatMap doSong songs
 >   let esPrefix                           =
 >         [ToFieldL "GMKind" 22
@@ -88,8 +87,8 @@ check all the incoming music for instrument range violations ===================
 >     doGMKind           :: GMKind → Shred → [Emission]
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind
 >       where
->         lo                               = shred.shLowNote.ePitch
->         hi                               = shred.shHighNote.ePitch
+>         lo                               = fst shred.shLowNote
+>         hi                               = fst shred.shHighNote
 >
 >         this                             = fromLeft (error "writeRangesReport") gmkind
 >         alt                              = findBetterInstrument this (lo, hi)

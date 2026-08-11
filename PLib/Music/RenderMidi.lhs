@@ -16,17 +16,12 @@ July 7, 2026
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
 > import qualified Data.IntSet             as IntSet
-> import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.List
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
-> import Euterpea.IO.MIDI ( fromMidi )
-> import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
-> import PLib.Debug
-> import PLib.Music.Siren
 > import PLib.Repro.Render2
 > import PLib.SoundFont.Utility hiding ( NoteOn )
 
@@ -91,8 +86,9 @@ Play Midi file directly to WAV =================================================
 >             cand                         = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
 >           in
 >             maybe ([], avail) consume cand
->         confirm (NoteMsg _ p1 _ i1 onoff1) (NoteMsg _ p2 _ i2 onoff2)
->                                          = i1 == i2 && p1 == p2 && onoff1 == On && onoff2 == Off
+>         confirm (NoteMsg t1 p1 _ i1 onoff1) (NoteMsg t2 p2 _ i2 onoff2)
+>                                          =     (fromRational (t2 - t1) > (7 * minDeltaT))
+>                                             && i1 == i2 && p1 == p2 && onoff1 == On && onoff2 == Off
 >         smarten            :: NoteId → NoteMsg → NoteMsg → [Evt RSF]
 >         smarten nId (NoteMsg time1 pitch velo instId _) (NoteMsg time2 _ _ _ _)
 >                                          =
@@ -131,12 +127,17 @@ Play Midi file directly to WAV =================================================
 >              M.TicksPerBeat td → t / (fromIntegral td * 4)
 >              M.TicksPerSecond fps tpf → t / fromIntegral (fps * tpf)
 >
-> extractNoteEvts        :: M.Midi → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
-> extractNoteEvts midi imap                = do
+> extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
+> extractNoteMsgs midi                     = do
 >   let ses              :: [[SimpleMsg]]  = midiToEvents midi
->   putStrLn $ unwords ["\n", "ses", show ses]
+>   -- putStrLn $ unwords ["\n", "ses", show ses]
 >   let nms              :: [[NoteMsg]]    = map (mapMaybe simpleAssign) ses
->   putStrLn $ unwords ["\n", "nms", show nms]
+>   -- putStrLn $ unwords ["\n", "nms", show nms]
+>
+>   return nms
+>
+> extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
+> extractNoteEvts nms imap                = do
 >   let evts             :: [Evt RSF]      = sortOn fst $ concatMap (pairNoteMsgs imap) nms
 >   let select           :: (Double, NoteEvt RSF) → String
 >       select (_, NoteOn nid dur _)   = unwords ["On", show nid, show dur]
@@ -161,15 +162,11 @@ Play Midi file directly to WAV =================================================
 > makeLenses ''RenderSeed
 >
 > renderMidi             :: String
->                           → M.Midi
+>                           → [[NoteMsg]]
 >                           → [(InstrumentName, Instr (Stereo AudRate))]
 >                           → IO (Double, VU.Vector (Double, Double))
-> renderMidi name midi imap                = do
->   putStrLn $ unwords [name, "# trax", show $ length midi.tracks]
->   print midi.fileType
->   print midi.timeDiv
->
->   evts                                   ← extractNoteEvts midi imap
+> renderMidi _ nms imap                    = do
+>   evts                                   ← extractNoteEvts nms imap
 >   CM.when (null evts)                    (error "empty song dataset")
 >
 >   let
@@ -178,13 +175,8 @@ Play Midi file directly to WAV =================================================
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
 >     nextTick           :: RenderSeed → ((Double, Double), RenderSeed)
->     nextTick (RenderSeed curT evts m)
->       | traceNow trace_NT False          = undefined
->       | otherwise                        = (IntMap.foldl' (addPoint curT) zero m', seed')
+>     nextTick (RenderSeed curT evts m)    = (IntMap.foldl' (addPoint curT) zero m', seed')
 >       where
->        fName                             = "nextTick"
->        trace_NT                          = unwords [fName, show curT, if null go then "" else unwords ["go!!!", show $ map fst go]]
->
 >        fencePost       :: Double         = fromIntegral curT / sr
 >        (go, evts')                       = span ((<= fencePost) . fst) evts
 >        m'                                = modMap curT m go
@@ -218,25 +210,5 @@ Play Midi file directly to WAV =================================================
 >     completed          :: VU.Vector (Double, Double)
 >                                          = VU.unfoldrExactN numTicksAll nextTick seed
 >   return (durAll, completed)
-
-Conversion functions between midi file path and Song ==================================================================
- 
-> convertFromMidi        :: Bool → FilePath → IO Song
-> convertFromMidi monster path             = do
->   midi_                                  ← M.importFile path
->   let midi                               = case midi_ of
->                                              Left err → error err
->                                              Right m  → m
->   let music                              = if monster
->                                              then rest 0
->                                              else fromMidi midi
->   let midiEither                         = if monster
->                                              then Right midi
->                                              else Left ""
->   return $ Song (removeExtension path) music Map.empty midiEither
-> 
-> convertToMidi        :: FilePath → Song → IO ()
-> convertToMidi path song                  = do
->   writeMidi2 path song.songMusic
 
 The End

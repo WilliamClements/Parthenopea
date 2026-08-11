@@ -12,6 +12,7 @@ October 8, 2025
 > import Control.Arrow
 > import Control.Arrow.ArrowP
 > import Control.Arrow.Operations
+> import Control.SF.SF ( unfold )
 > import Data.Array.Unboxed
 > import Data.Complex
 > import Data.Graph (Graph)
@@ -24,7 +25,7 @@ October 8, 2025
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Basics ( outA )
-> import Euterpea.IO.Audio.Types ( AudRate, Clock(..), CtrRate, SigFun, Signal )
+> import Euterpea.IO.Audio.Types
 > import Euterpea.IO.MIDI.GeneralMidi ( )
 > import Euterpea.Music
 >
@@ -227,6 +228,30 @@ Returns the amplitude ratio (based on input 10ths of a percent)
 >     else (1000 - jS) / 1000
 >   where
 >     jS                 :: Double         = maybe 0 fromIntegral iS
+
+Sampling ==============================================================================================================
+
+> toSamples              :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒
+>                           Double → Signal p () a → VU.Vector a
+> toSamples secs sig                       = VU.fromList $ take numSamples $ unfold $ strip sig
+>   where
+>     sr                                   = rate     (undefined :: p)
+>     numSamples                           = round (secs * sr)
+>
+> toFftSamples           :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒
+>                           Int → Signal p () a → VU.Vector a
+> toFftSamples numSamples sig              = VU.fromList $ take numSamples $ unfold $ strip sig
+>
+> toSampleDubs           :: ∀ a p. (AudioSample a, Clock p) ⇒
+>                           Double → Signal p () a → VU.Vector Double
+> toSampleDubs secs sig                    = VU.fromList $ take numDubs $ concatMap collapse $ unfold $ strip sig
+>   where
+>     sr                                   = rate     (undefined :: p)
+>     numChannels                          = numChans (undefined :: a)
+>     numDubs                              = truncate (secs * sr) * numChannels
+>
+> maxSample              :: ∀ p. (Clock p) ⇒ Double → Signal p () Double → Double
+> maxSample durS sf                        = VU.maximum $ VU.map abs (toSamples durS sf)
 
 An adaptor to make CtlSF into AudSF, communicating an IntMap
 

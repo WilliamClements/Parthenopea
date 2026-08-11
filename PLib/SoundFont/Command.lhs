@@ -10,7 +10,6 @@ June 16, 2025
 >           pCommand
 >         , batchProcessor ) where
 >
-> import qualified Codec.Midi              as M
 > import qualified Codec.Wav               as W
 > import qualified Codec.SoundFont         as F
 > import qualified Control.Monad           as CM
@@ -48,11 +47,8 @@ June 16, 2025
   
 Implement PCommand ====================================================================================================
 
-> pCommand               :: IO ()
-> pCommand                                 = do
->   batchProcessor defDirectives []
+> pCommand               :: IO ()          = batchProcessor defDirectives []
 >
-> batchProcessor         :: Directives → [Song] → IO ()
 > batchProcessor dives isongs              = do
 >   timeThen                               ← getZonedTime
 >   putStr $ reapEmissions $ openingRemarks timeThen
@@ -94,19 +90,15 @@ Implement PCommand =============================================================
 >   CM.unless (null sf2s)
 >             (putStr $ reapEmissions [Unblocked $ unwords ["surveySoundFonts"], EndOfLine])
 >   extraction                             ← CM.zipWithM openSoundFontFile [0..] sf2s
->   let vFilesBoot                         = VB.fromList extraction
->   if VB.null vFilesBoot
->     then return ()
->     else do
+>   CM.unless (null extraction)
+>     (do
 >       putStrLn "extracted!"
+>       let vFilesBoot                     = VB.fromList extraction
 >       runt                               ← buildRuntime dives rost vFilesBoot
 >       -- here's the heart of the coconut
->       mapM_ (renderSong runt) songs
+>       mapM_ (renderSong runt) songs)
 >   where
->     captureSong (Song name music _ midiEither)    = do
->       ding                               ← shredMusic music
->       return $ Song name music ding midiEither
->     identifyRoster ding songs            = return $ if dives.narrowRosterForBoot || null songs -- WOX
+>     identifyRoster ding songs            = return $ if not dives.narrowRosterForBoot || null songs
 >                                                       then allKinds
 >                                                       else partitionEithers (Map.keys ding)
 >     verbo                                = dives.dReportVerbosity
@@ -135,7 +127,7 @@ Implement PCommand =============================================================
 >     verbo                                = dives.dReportVerbosity
 >
 > renderSong             :: SFRuntime → Song → IO ()
-> renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds emidi)
+> renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
 >                                          = do
 >   tsStart                                ← getZonedTime
 >   putStr $ reapEmissions [Unblocked $ unwords ["renderSong", name], EndOfLine]
@@ -146,7 +138,9 @@ Implement PCommand =============================================================
 >     -- render song only if all OK
 >   if all fst esI && all fst esP
 >     then do
->       durS             :: Double         ← renderEither emidi
+>       durS             :: Double         ← if null nms
+>                                              then renderEMusic name
+>                                              else renderEMidi name
 >       putStrLn $ unwords ["renderSong", name, "duration", show durS]
 >       tsFinish                           ← getZonedTime
 >       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
@@ -154,12 +148,6 @@ Implement PCommand =============================================================
 >       putStr $ reapEmissions skipSong
 >   return ()
 >   where
->     renderEither       :: Either String M.Midi → IO Double
->     renderEMusic       :: String → IO Double
->     renderEMidi        :: M.Midi → IO Double
->
->     renderEither                         = either renderEMusic renderEMidi
->
 >     renderEMusic str                     = do
 >       if (not . null) str
 >         then error str
@@ -170,8 +158,8 @@ Implement PCommand =============================================================
 >           else outFile (name ++ ".wav") durS sf
 >         return durS
 >
->     renderEMidi midi                     = do
->       (durS, vec)                        ← renderMidi name midi imap
+>     renderEMidi name                     = do
+>       (durS, vec)                        ← renderMidi name nms imap
 >
 >       let vlist                          = VU.toList vec
 >       let vlist'                         = concatMap collapse vlist

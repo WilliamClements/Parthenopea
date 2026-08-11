@@ -19,7 +19,6 @@ November 24, 2023
 > import Euterpea.IO.Audio.Types ( AudSF, Clock, Signal )
 > import Euterpea.IO.Audio.BasicSigFuns ( osc, Table )
 > import PLib.Debug ( aEqual )
-> import PLib.Music.Siren
 > import PLib.Repro.Chart
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility

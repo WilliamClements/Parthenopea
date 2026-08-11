@@ -284,7 +284,7 @@ February 15, 2026
 >
 >     inspectGen _ zd                      = zd
 > okGMRanges             :: ZoneDigest → Bool
-> okGMRanges zd                            = rOk && iOk
+> okGMRanges zd                            = rOk
 >   where
 >     infinite                             = (0, qMidiWord128 - 1)
 >
@@ -293,8 +293,6 @@ February 15, 2026
 >
 >     rOk                                  = okRange kLim && okRange vLim
 >     okRange (j, k)                       = (0 <= j) && j <= k && k < qMidiWord128
->
->     iOk = kLim /= infinite || vLim /= infinite
 >
 > normalizeLooping       :: Recon → (Double, Double)
 > normalizeLooping r                       = ((loopst - fullst) / denom, (loopen - fullst) / denom)

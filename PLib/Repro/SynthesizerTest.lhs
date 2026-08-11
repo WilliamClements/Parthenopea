@@ -12,7 +12,6 @@ March 2, 2024
 > import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.Types ( Clock(..), AudRate, Signal )
 > import PLib.Debug ( aEqual )
-> import PLib.Music.Siren
 > import PLib.Repro.EnvelopesWork
 > import PLib.Repro.Modulation
 > import PLib.Repro.Zone
