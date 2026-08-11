@@ -139,31 +139,33 @@ Implement PCommand =============================================================
 >   if all fst esI && all fst esP
 >     then do
 >       durS             :: Double         ← if null nms
->                                              then renderEMusic name
->                                              else renderEMidi name
->       putStrLn $ unwords ["renderSong", name, "duration", show durS]
+>                                              then renderEMusic
+>                                              else renderEMidi
 >       tsFinish                           ← getZonedTime
 >       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
 >     else
 >       putStr $ reapEmissions skipSong
 >   return ()
 >   where
->     renderEMusic str                     = do
->       if (not . null) str
->         then error str
->       else do
->         let (durS, sf)                   = renderSF2 music imap
->         if dives.synthSwitches.normalizingOutput
->           then outFileNorm (name ++ ".wav") durS sf
->           else outFile (name ++ ".wav") durS sf
->         return durS
->
->     renderEMidi name                     = do
->       (durS, vec)                        ← renderMidi name nms imap
+>     renderEMusic                       = do
+>       let (durS, sf)                   = renderSF2 music imap
+>       if dives.synthSwitches.normalizingOutput
+>         then outFileNorm (name ++ ".wav") durS sf
+>         else outFile (name ++ ".wav") durS sf
+>       return durS
+>     renderEMidi                          = do
+>       (durS, vec)                        ← renderMidi nms imap
 >
 >       let vlist                          = VU.toList vec
 >       let vlist'                         = concatMap collapse vlist
->       let dat          :: [Int32]        = map (fromSample . (*0.999)) vlist'
+>       let vlist''                        = if not dives.synthSwitches.normalizingOutput
+>                                              then vlist'
+>                                              else
+>                                                let
+>                                                  r = maximum (map abs vlist')
+>                                                in
+>                                                  map (/r) vlist'
+>       let dat          :: [Int32]        = map (fromSample . (*0.999)) vlist''
 >                        -- WOX (f (toSamples durS sf)) :: [Int32]
 >                    -- multiply by 0.999 to avoid wraparound at 1.0
 >       let array                          = listArray (0, numSamples durS - 1) dat

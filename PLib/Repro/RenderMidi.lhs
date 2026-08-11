@@ -161,11 +161,10 @@ Play Midi file directly to WAV =================================================
 > makeLenses ''RenderBlock
 > makeLenses ''RenderSeed
 >
-> renderMidi             :: String
->                           → [[NoteMsg]]
+> renderMidi             :: [[NoteMsg]]
 >                           → [(InstrumentName, Instr (Stereo AudRate))]
 >                           → IO (Double, VU.Vector (Double, Double))
-> renderMidi _ nms imap                    = do
+> renderMidi nms imap                      = do
 >   evts                                   ← extractNoteEvts nms imap
 >   CM.when (null evts)                    (error "empty song dataset")
 >
