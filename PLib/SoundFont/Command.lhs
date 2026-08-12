@@ -10,23 +10,17 @@ June 16, 2025
 >           pCommand
 >         , batchProcessor ) where
 >
-> import qualified Codec.Wav               as W
 > import qualified Codec.SoundFont         as F
 > import qualified Control.Monad           as CM
-> import Data.Audio                        as A
-> import Data.Array.Unboxed
 > import qualified Data.Bifunctor          as BF
 > import Data.Either
-> import Data.Int
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List
 > import qualified Data.Map.Strict         as Map
 > import Data.Ord ( Down(Down) )
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
-> import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
-> import Euterpea.IO.Audio.Types
 > import Euterpea.Music ( InstrumentName, PercussionSound )
 > import PLib.Music.Siren
 > import PLib.Repro.Emission
@@ -154,31 +148,10 @@ Implement PCommand =============================================================
 >         else outFile (name ++ ".wav") durS sf
 >       return durS
 >     renderEMidi                          = do
->       (durS, vec)                        ← renderMidi nms imap
->
->       let vlist                          = VU.toList vec
->       let vlist'                         = concatMap collapse vlist
->       let vlist''                        = if not dives.synthSwitches.normalizingOutput
->                                              then vlist'
->                                              else
->                                                let
->                                                  r = maximum (map abs vlist')
->                                                in
->                                                  map (/r) vlist'
->       let dat          :: [Int32]        = map (fromSample . (*0.999)) vlist''
->                        -- WOX (f (toSamples durS sf)) :: [Int32]
->                    -- multiply by 0.999 to avoid wraparound at 1.0
->       let array                          = listArray (0, numSamples durS - 1) dat
->       let aud = Audio { sampleRate       = srI,
->                          channelNumber   = numChannels,
->                          sampleData      = array }
->       W.exportFile (name ++ ".wav") aud
+>       (durS, vecDD)                      ← renderMidi nms imap
+>       outputVecToWav dives name vecDD
 >       return durS
->       where
->         srI            :: Int            = 44_100
->         srD            :: Double         = 44_100
->         numChannels                      = 2
->         numSamples durS                  = truncate (durS * srD) * numChannels
+>
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

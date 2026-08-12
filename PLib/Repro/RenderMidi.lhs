@@ -10,8 +10,12 @@ July 7, 2026
 > module PLib.Repro.RenderMidi where
 >
 > import qualified Codec.Midi              as M
+> import qualified Codec.Wav               as W
 > import Control.Lens
 > import qualified Control.Monad           as CM
+> import Data.Array.Unboxed                as UA
+> import Data.Audio                        as A
+> import Data.Int
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
@@ -23,6 +27,7 @@ July 7, 2026
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
 > import PLib.Repro.Render2
+> import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility hiding ( NoteOn )
 
 In order of appearance SimpleMsg, NoteMsg, and Evt RSF ================================================================
@@ -182,12 +187,13 @@ Play Midi file directly to WAV =================================================
 >        seed'                             = RenderSeed (curT + 1) evts' m'
 > 
 >     addPoint           :: Int → (Double, Double) → RenderBlock → (Double, Double)
->     addPoint tick sIn (RenderBlock _ _ myTick esamples)
+>     addPoint tick sIn (RenderBlock _ numPoints myTick esamples)
 >                                          = either doMono doStereo esamples
 >       where
->         offsetT        :: Int            = tick - myTick
->         doMono iv                        = mix sIn (iv VU.! offsetT, iv VU.! offsetT)
->         doStereo iv                      = if offsetT >= VU.length iv then sIn else mix sIn (iv VU.! offsetT)
+>         dt             :: Int            = tick - myTick
+>         doStereo iv                      = if dt >= numPoints then sIn else mix sIn (iv VU.! dt)
+>
+>         doMono iv                        = mix sIn (iv VU.! dt, iv VU.! dt)
 >
 >     modMap             :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
 >     modMap myTick                        = foldl' mod
@@ -209,5 +215,38 @@ Play Midi file directly to WAV =================================================
 >     completed          :: VU.Vector (Double, Double)
 >                                          = VU.unfoldrExactN numTicksAll nextTick seed
 >   return (durAll, completed)
+>
+> outputVecToWav         :: Directives → String → VU.Vector (Double, Double) → IO ()
+> outputVecToWav dives name vecD           = do
+>   let maxabs                             = VU.foldl' inabs 0 vecD
+>                                              where inabs fore aft = max fore (uncurry max aft)
+>   let fact                               = if not dives.synthSwitches.normalizingOutput
+>                                              then 0.999
+>                                              else 0.999 / maxabs
+>   let vecI             :: VU.Vector Int32
+>                                          = collapseVector fact vecD
+>   let aud = Audio { sampleRate           = 44_100,
+>                     channelNumber        = 2,
+>                     sampleData           = vectorToUArray vecI }
+>   W.exportFile (name ++ ".wav") aud
+>   where
+>     vectorToUArray     :: (VU.Unbox e, UA.IArray UA.UArray e) => VU.Vector e → UA.UArray Int e
+>     vectorToUArray vec                   =
+>       let
+>         len = VU.length vec
+>       in
+>         UA.array (0, len - 1) [ (i, vec VU.! i) | i <- [0 .. len - 1] ]
+>
+>     collapseVector :: Double → VU.Vector (Double, Double) → VU.Vector Int32
+>     collapseVector fact vec          =
+>       let
+>         nextTick n                   = (v, n + 1)
+>           where
+>             (a, b)                   = vec VU.! (n `div` 2)
+>             v                        = if even n
+>                                          then (fromSample . (*fact)) a
+>                                          else (fromSample . (*fact)) b
+>       in
+>         VU.unfoldrExactN (2 * VU.length vec) nextTick 0
 
 The End
