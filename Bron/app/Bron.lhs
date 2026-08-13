@@ -2,7 +2,7 @@
 >
 > module Main (main) where
 >
-> import Eng.Command
+> import Eng.BCommand
 >
 > main :: IO ()
 > main = bron

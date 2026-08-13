@@ -4,7 +4,7 @@ Command
 William Clements
 May 18, 2026
 
-> module Eng.Command (
+> module Eng.BCommand (
 >         bron ) where
 >
 > import qualified Control.Monad           as CM
