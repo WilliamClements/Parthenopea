@@ -48,8 +48,8 @@ Implement PCommand =============================================================
 >   putStr $ reapEmissions $ openingRemarks timeThen
 >   CM.unless (okDirectives dives)         (error $ unwords[fName, "garbage in Directives", show dives])
 >
->   mids                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.mid", "*.midi"] []
->   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2"] []
+>   mids                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.mid", "*.midi", "*.MID", "*.MIDI"] []
+>   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
 >   putStr $ reapEmissions [shareIntention mids sf2s, EndOfLine]
 >
 >   proceed dives isongs mids sf2s
@@ -133,25 +133,26 @@ Implement PCommand =============================================================
 >   if all fst esI && all fst esP
 >     then do
 >       durS             :: Double         ← if null nms
->                                              then renderEMusic
->                                              else renderEMidi
+>                                              then reMusic
+>                                              else reMidi
 >       tsFinish                           ← getZonedTime
 >       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
 >     else
 >       putStr $ reapEmissions skipSong
 >   return ()
 >   where
->     renderEMusic                       = do
->       let (durS, sf)                   = renderSF2 music imap
+>     reMusic                              = do
+>       let (durS, sf)                     = renderSF2 music imap
+>       putStrLn $ unwords ["reMusic durS", show durS]
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (name ++ ".wav") durS sf
 >         else outFile (name ++ ".wav") durS sf
 >       return durS
->     renderEMidi                          = do
+>     reMidi                               = do
 >       (durS, vecDD)                      ← renderMidi nms imap
->       outputVecToWav dives name vecDD
+>       putStrLn $ unwords ["reMidi durS", show durS]
+>       outputVecToWav dives.synthSwitches.normalizingOutput name vecDD
 >       return durS
->
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do

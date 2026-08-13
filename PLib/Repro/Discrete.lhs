@@ -110,7 +110,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >       then Just $ fromRawVector tag dlist
 >       else Nothing
 >   where
->     dlist                                = toSamples dur sf
+>     dlist                                = toVector dur sf
 >
 > toMonoSignal           :: ∀ p a. (Clock p, Coeff a, VU.Unbox a) ⇒
 >                           DiscreteSig a → Signal p () a

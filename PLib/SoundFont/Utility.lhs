@@ -12,7 +12,7 @@ October 8, 2025
 > import Control.Arrow
 > import Control.Arrow.ArrowP
 > import Control.Arrow.Operations
-> import Control.SF.SF ( unfold )
+> import Control.SF.SF ( runSF, SF, unfold )
 > import Data.Array.Unboxed
 > import Data.Complex
 > import Data.Graph (Graph)
@@ -231,12 +231,17 @@ Returns the amplitude ratio (based on input 10ths of a percent)
 
 Sampling ==============================================================================================================
 
-> toSamples              :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒
->                           Double → Signal p () a → VU.Vector a
-> toSamples secs sig                       = VU.fromList $ take numSamples $ unfold $ strip sig
->   where
->     sr                                   = rate     (undefined :: p)
->     numSamples                           = round (secs * sr)
+> type RSF                                 = AudSF () (Double, Double)
+>
+> toVector               :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒ Double → Signal p () a → VU.Vector a
+> toVector secs rsf                        = 
+>   let
+>     sr                 :: Double         = rate (undefined :: p)
+>     nPoints            :: Int            = truncate $ secs * sr
+>     nextTick           :: SF () a → (a, SF () a)
+>     nextTick rsf                         = runSF rsf ()
+>   in
+>     VU.unfoldrExactN nPoints nextTick (strip rsf)
 >
 > toFftSamples           :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒
 >                           Int → Signal p () a → VU.Vector a
@@ -251,7 +256,7 @@ Sampling =======================================================================
 >     numDubs                              = truncate (secs * sr) * numChannels
 >
 > maxSample              :: ∀ p. (Clock p) ⇒ Double → Signal p () Double → Double
-> maxSample durS sf                        = VU.maximum $ VU.map abs (toSamples durS sf)
+> maxSample durS sf                        = VU.maximum $ VU.map abs (toVector durS sf)
 
 An adaptor to make CtlSF into AudSF, communicating an IntMap
 
@@ -299,6 +304,11 @@ Need this definition
 
 > constA                 :: Arrow a ⇒ c → a b c
 > constA                                   = arr . const
+
+Not sure if this is really needed
+    
+> deriveRange            :: Integral n ⇒ n → n → [n]
+> deriveRange x y                          = if x >= y || y <= 0 then [] else [x..(y-1)]
 
 Constants
 

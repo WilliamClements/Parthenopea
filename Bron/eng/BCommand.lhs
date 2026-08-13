@@ -23,7 +23,7 @@ Executive ======================================================================
 >   timeThen                               ← getZonedTime
 >   putStrLn $ show timeThen ++ "\n"
 >
->   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2"] []
+>   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
 >   if null sf2s
 >     then putStrLn "No .sf2 files found."
 >     else proceedWith sf2s

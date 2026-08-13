@@ -330,6 +330,11 @@ capture task ===================================================================
 >     dives                                = fWork ^. fwDirectives
 >     sw                                   = dives.synthSwitches
 >
+>     ibags                                = sffile.zFileArrays.ssIBags
+>     igens                                = sffile.zFileArrays.ssIGens
+>     iinsts                               = sffile.zFileArrays.ssInsts
+>     imods                                = sffile.zFileArrays.ssIMods
+>
 >     (zrecsOut, pzdbOut, _, rdOut)        = LazyI.foldl' capture ftuple (fWork ^. fwZRecs)
 >       where
 >         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwPreZones, defZone, fWork ^. fwRd)
@@ -351,11 +356,13 @@ produce judgements and process them ============================================
 >         judged         :: [(Word, Either PreZone (PreZoneKey, [Scan]))]
 >         judged                           =
 >           let
->             iinsts                       = sffile.zFileArrays.ssInsts
 >             ibagi                        = F.instBagNdx (iinsts ! pgkwInst pergm)
 >             jbagi                        = F.instBagNdx (iinsts ! (pgkwInst pergm + 1))
 >           in
->             map (judgePreZone pergm) (deriveRange ibagi jbagi)
+>             map judge (deriveRange ibagi jbagi)
+>           where
+>             judge      :: Word → (Word, Either PreZone (PreZoneKey, [Scan]))
+>             judge bix                    = (bix, judgePreZone pergm bix)
 >
 >         (_, pzdbIn', _, rdIn')           = foldl' acceptZone (zrecsIn', pzdbIn, defZone, rdMain) judged
 >           where
@@ -376,14 +383,14 @@ produce judgements and process them ============================================
 >                       then (zrecsIn', pzdbIn, bz, rdIn)
 >                       else (zrecsIn', pzdbIn, sfzoneIn, dispose k ssZone rdIn)
 >
->     judgePreZone       :: PerGMKey → Word → (Word, Either PreZone (PreZoneKey, [Scan]))
+>     judgePreZone       :: PerGMKey → Word → Either PreZone (PreZoneKey, [Scan])
 >     judgePreZone pergm bix
->       | isNothing digest.zdSampleIndex   = (bix, Right (prezk, ssGlobalZone))
->       | isNothing mpres                  = (bix, Right (prezk, ssOrphaned))
->       | not (okGMRanges digest)          = (bix, Right (prezk, ssBadGMRange      (rangeClue pz)))
->       | hasRom pz                        = (bix, Right (prezk, ssRom             (romClue pz)))
->       | isJust probeLimits               = (bix, Right (prezk, ssApplied         (fromJust probeLimits)))
->       | otherwise                        = (bix, Left pz{pzChanges = ChangeEar (effPSShdr pres) []})
+>       | isNothing digest.zdSampleIndex   = Right (prezk, ssGlobalZone)
+>       | isNothing mpres                  = Right (prezk, ssOrphaned)
+>       | not (okGMRanges digest)          = Right (prezk, ssBadGMRange      (rangeClue pz))
+>       | hasRom pz                        = Right (prezk, ssRom             (romClue pz))
+>       | isJust probeLimits               = Right (prezk, ssApplied         (fromJust probeLimits))
+>       | otherwise                        = Left pz{pzChanges = ChangeEar (effPSShdr pres) []}
 >       where
 >         fName                            = "judgePreZone"
 >
@@ -391,12 +398,11 @@ produce judgements and process them ============================================
 >         gens                             =
 >           let
 >             (xgeni, ygeni)               = (F.genNdx $ ibags ! bix, F.genNdx $ ibags ! (bix + 1))
->                                              where ibags = sffile.zFileArrays.ssIBags
 >           in
 >             profess
 >               (0 <= xgeni && xgeni <= ygeni)
 >               (unwords [fName, "SoundFont file corrupt (gens)"])
->               (map (sffile.zFileArrays.ssIGens !) (deriveRange xgeni ygeni))
+>               (map (igens !) (deriveRange xgeni ygeni))
 >             
 >         digest                           = formDigest gens                                 
 >
@@ -440,25 +446,23 @@ consume zone ===================================================================
 >             Nothing                      → "<global>"
 >             Just pz                      → show (effPZShdr pz).sampleName
 >
->         boota                            = sffile.zFileArrays
->
 >         gens           :: [F.Generator]  =
 >           profess
 >             (xgeni <= ygeni)
 >             (unwords[fName, "SoundFont file", show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
->             (map (boota.ssIGens !) (deriveRange xgeni ygeni))
+>             (map (igens !) (deriveRange xgeni ygeni))
 >           where
->             xgeni                        = F.genNdx $ boota.ssIBags!bix
->             ygeni                        = F.genNdx $ boota.ssIBags!(bix + 1)
+>             xgeni                        = F.genNdx $ ibags ! bix
+>             ygeni                        = F.genNdx $ ibags ! (bix + 1)
 >         mods           :: [(Node, F.Mod)]
 >         mods                             =
 >           profess
 >             (xmodi <= ymodi)
 >             (unwords[fName, "SoundFont file", show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
->             (zip [baseId..] (map (boota.ssIMods !) (deriveRange xmodi ymodi)))
+>             (zip [baseId..] (map (imods !) (deriveRange xmodi ymodi)))
 >           where
->             xmodi                        = F.modNdx $ boota.ssIBags!bix
->             ymodi                        = F.modNdx $ boota.ssIBags!(bix + 1)
+>             xmodi                        = F.modNdx $ ibags ! bix
+>             ymodi                        = F.modNdx $ ibags ! (bix + 1)
 >             baseId     :: Node           = if fromZone == defZone then 10_000 else 20_000
 >
 >     addGen             :: SFZone → F.Generator → SFZone
@@ -585,9 +589,9 @@ convenience functions ==========================================================
 >                           → IntSet                     {- [InstIndex]                            -}
 >                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
 >                           → IntMap IntSet              {- [InstIndex → [BagIndex]]               -}
-> repairOwners pzdb dirtyIs owners         = invalidated `IntMap.union` makeOwners (LazyI.filter wasDirty pzdb) 
+> repairOwners pzdb dirtyIs owners         = culled `IntMap.union` makeOwners (LazyI.filter wasDirty pzdb) 
 >   where
->     invalidated                          = IntSet.foldl' (flip IntMap.delete) owners dirtyIs
+>     culled                               = IntSet.foldl' (flip IntMap.delete) owners dirtyIs
 >     wasDirty pz                          = wordI pz `IntSet.member` dirtyIs
 
 pair task =============================================================================================================

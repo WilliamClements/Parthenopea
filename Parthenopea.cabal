@@ -114,7 +114,7 @@ executable Bron
     default-language:   GHC2021
     main-is:            app/Bron.lhs
     hs-source-dirs:     Bron
-    other-modules:      Eng.GenSpec, Eng.ShredFile, Eng.ShowResults, Eng.Command
+    other-modules:      Eng.GenSpec, Eng.ShredFile, Eng.ShowResults, Eng.BCommand
     build-depends:
         array                      >= 0.5.8.0,
         base                       >= 4.19.2.0,

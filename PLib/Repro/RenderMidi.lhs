@@ -26,8 +26,8 @@ July 7, 2026
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
+> import PLib.Debug
 > import PLib.Repro.Render2
-> import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility hiding ( NoteOn )
 
 In order of appearance SimpleMsg, NoteMsg, and Evt RSF ================================================================
@@ -57,12 +57,11 @@ In order of appearance SimpleMsg, NoteMsg, and Evt RSF =========================
 
 > type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
 > data NoteEvt a                           = NoteOn NoteId Dur a | NoteOff NoteId
-> type RSF                                 = AudSF () (Double, Double)
 
 Play Midi file directly to WAV ========================================================================================
  
 > simpleAssign           :: SimpleMsg → Maybe NoteMsg
-> simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg t p v i n
+> simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg (t*2) p v i n
 > simpleAssign (T (_, _))                  = Nothing
 >
 > pairNoteMsgs           :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
@@ -120,7 +119,7 @@ Play Midi file directly to WAV =================================================
 >           case m of
 >               (M.NoteOn _ p v) → SE (fromIntegral t, p, v, icur, if v > 0 then On else Off) : simplifyTrack icur ts
 >               (M.NoteOff _ p v) → SE (fromIntegral t, p, v, icur, Off) : simplifyTrack icur ts
->               (M.ProgramChange c p) → simplifyTrack (if c==9 then (-1) else p) ts 
+>               (M.ProgramChange c p) → simplifyTrack (if c==9 then fromEnum Percussion else p) ts 
 >               (M.TempoChange x) → T (fromIntegral t, fromIntegral x) : simplifyTrack icur ts
 >               _ → simplifyTrack icur ts
 >         applyTD :: M.TimeDiv → SimpleMsg → SimpleMsg
@@ -142,14 +141,11 @@ Play Midi file directly to WAV =================================================
 >   return nms
 >
 > extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
-> extractNoteEvts nms imap                = do
->   let evts             :: [Evt RSF]      = sortOn fst $ concatMap (pairNoteMsgs imap) nms
->   let select           :: (Double, NoteEvt RSF) → String
->       select (_, NoteOn nid dur _)   = unwords ["On", show nid, show dur]
->       select (_, NoteOff nid)        = unwords ["Off", show nid]
->   putStrLn $ unwords ["\n", "evts", show (map select evts)]
->
->   return evts
+> extractNoteEvts nms imap                 = return $ sortOn fst $ concatMap (pairNoteMsgs imap) nms
+>   -- let select           :: (Double, NoteEvt RSF) → String
+>   --    select (_, NoteOn nid dur _)   = unwords ["On", show nid, show dur]
+>   --    select (_, NoteOff nid)        = unwords ["Off", show nid]
+>   -- putStrLn $ unwords ["\n", "evts", show (map select evts)]
 >
 > data RenderBlock                         =
 >   RenderBlock {
@@ -175,7 +171,7 @@ Play Midi file directly to WAV =================================================
 >
 >   let
 >     sr                 :: Double         = 44_100
->     durAll             :: Double         = fst (last evts)
+>     durAll             :: Double         = tracer "durAll" $ fst (last evts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
 >     nextTick           :: RenderSeed → ((Double, Double), RenderSeed)
@@ -205,7 +201,7 @@ Play Midi file directly to WAV =================================================
 >             IntMap.insert nid rb m
 >           where
 >             numPoints                    = truncate $ sr * fromRational dur
->             evec                         = Right $ toSamples (fromRational dur) sf
+>             evec                         = Right $ toVector (fromRational dur) sf
 >         mod m (_, NoteOff nid)           = IntMap.delete nid m
 >
 >   putStrLn $ unwords ["numTicks", show numTicksAll]
@@ -216,11 +212,11 @@ Play Midi file directly to WAV =================================================
 >                                          = VU.unfoldrExactN numTicksAll nextTick seed
 >   return (durAll, completed)
 >
-> outputVecToWav         :: Directives → String → VU.Vector (Double, Double) → IO ()
-> outputVecToWav dives name vecD           = do
+> outputVecToWav         :: Bool → String → VU.Vector (Double, Double) → IO ()
+> outputVecToWav donorm name vecD          = do
 >   let maxabs                             = VU.foldl' inabs 0 vecD
 >                                              where inabs fore aft = max fore (uncurry max aft)
->   let fact                               = if not dives.synthSwitches.normalizingOutput
+>   let fact                               = if not donorm
 >                                              then 0.999
 >                                              else 0.999 / maxabs
 >   let vecI             :: VU.Vector Int32
