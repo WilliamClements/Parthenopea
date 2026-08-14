@@ -592,30 +592,30 @@ examine song for instrument and percussion usage ===============================
 >   , shCount            :: Int}
 >   deriving (Eq, Ord, Show)
 >
-> class Moby a where
+> class Glue a where
 >   ainst                :: a → GMKind
 >   apitch               :: a → AbsPitch
 >   atime                :: a → Double
 >
-> initShred              :: ∀ e . Moby e ⇒ e → Shred
-> initShred moby                           =
+> initShred              :: ∀ e . Glue e ⇒ e → Shred
+> initShred glue                           =
 >    Shred
->      (apitch moby, atime moby)
->      (apitch moby, atime moby)
+>      (apitch glue, atime glue)
+>      (apitch glue, atime glue)
 >      0
 >
-> updShred               :: ∀ e . Moby e ⇒ e → Shred → Shred → Shred
-> updShred moby shred _                    =
+> updShred               :: ∀ e . Glue e ⇒ e → Shred → Shred → Shred
+> updShred glue shred _                    =
 >   Shred
->     (if apitch moby < fst shred.shLowNote then (apitch moby, atime moby) else shred.shLowNote)
->     (if apitch moby > fst shred.shHighNote then (apitch moby, atime moby) else shred.shHighNote)
+>     (if apitch glue < fst shred.shLowNote then (apitch glue, atime glue) else shred.shLowNote)
+>     (if apitch glue > fst shred.shHighNote then (apitch glue, atime glue) else shred.shHighNote)
 >     (shred.shCount + 1)
 >
-> updShredding          :: ∀ e . Moby e ⇒ Map GMKind Shred → e → Map GMKind Shred
-> updShredding ding moby                   =
->    Map.insertWith (updShred moby) (ainst moby) (initShred moby) ding
+> updShredding          :: ∀ e . Glue e ⇒ Map GMKind Shred → e → Map GMKind Shred
+> updShredding ding glue                   =
+>    Map.insertWith (updShred glue) (ainst glue) (initShred glue) ding
 >
-> instance Moby MEvent where
+> instance Glue MEvent where
 >   ainst                :: MEvent → GMKind
 >   ainst mev                              =
 >     case mev.eInst of
@@ -626,7 +626,7 @@ examine song for instrument and percussion usage ===============================
 >   atime                :: MEvent → Double
 >   atime mev                              = fromRational mev.eTime
 >
-> instance Moby NoteMsg where
+> instance Glue NoteMsg where
 >   ainst                :: NoteMsg → GMKind
 >   ainst nm                               =
 >     case nm.smInstId of

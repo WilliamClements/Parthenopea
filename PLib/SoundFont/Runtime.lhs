@@ -157,15 +157,15 @@ define signal functions and instrument maps to support rendering ===============
 >                           → (Map InstrumentName GMChoices, Map PercussionSound GMChoices)
 >                           → IO [(InstrumentName, Instr (Stereo AudRate))]
 > prepareInstruments runt choices          = do
->     return $ (Percussion, assignPercussion)                                                               : imap
+>     return $ (Percussion, assignPercussion) : imap
 >   where
 >     (zI, zP)                             = BF.bimap middle middle choices
 >                                              where middle = Map.mapMaybe (\gmr → gmr.gmPerGMKey)
 >     imap                                 = Map.foldrWithKey imapFolder [] zI
 >     pmap                                 = Map.foldrWithKey pmapFolder [] zP
 >
->     imapFolder kind _ target             = (kind, assignInstrument (zI Map.! kind))                       : target
->     pmapFolder kind _ target             = (kind, (pergm.pgkwFile, pergm.pgkwInst))                       : target
+>     imapFolder kind _ target             = (kind, assignInstrument (zI Map.! kind)) : target
+>     pmapFolder kind _ target             = (kind, (pergm.pgkwFile, pergm.pgkwInst)) : target
 >                                              where pergm = zP Map.! kind
 >
 >     assignInstrument   :: ∀ p . Clock p ⇒ PerGMKey → Instr (Stereo p)

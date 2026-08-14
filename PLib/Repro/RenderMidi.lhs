@@ -26,7 +26,6 @@ July 7, 2026
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
-> import PLib.Debug
 > import PLib.Repro.Render2
 > import PLib.SoundFont.Utility hiding ( NoteOn )
 
@@ -69,8 +68,11 @@ Play Midi file directly to WAV =================================================
 >                                               then []
 >                                               else matchOffs
 >   where
->     vNM                                  = VB.fromList nms
->     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, VB.length vNM - 1))
+>     vNM                :: VB.Vector NoteMsg
+>                                          = VB.fromList nms
+>     nMsgs              :: Int            = VB.length vNM
+>     ons, offs          :: IntSet
+>     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, nMsgs - 1))
 >                                              where isOn ix = On == (vNM VB.! ix).smOnOff
 >
 >     matchOffs          :: [Evt RSF]
@@ -93,11 +95,14 @@ Play Midi file directly to WAV =================================================
 >         confirm (NoteMsg t1 p1 _ i1 onoff1) (NoteMsg t2 p2 _ i2 onoff2)
 >                                          =     (fromRational (t2 - t1) > (7 * minDeltaT))
 >                                             && i1 == i2 && p1 == p2 && onoff1 == On && onoff2 == Off
->         smarten            :: NoteId → NoteMsg → NoteMsg → [Evt RSF]
+>         smarten        :: NoteId → NoteMsg → NoteMsg → [Evt RSF]
 >         smarten nId (NoteMsg time1 pitch velo instId _) (NoteMsg time2 _ _ _ _)
 >                                          =
 >           let
->             rsf            :: RSF        = lookupInstr (toEnum instId) imap (time2 - time1) pitch velo []
+>             inst       :: InstrumentName = if instId < 0
+>                                              then Percussion
+>                                              else toEnum instId
+>             rsf        :: RSF            = lookupInstr inst imap (time2 - time1) pitch velo []
 >           in
 >             [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
 >
@@ -119,7 +124,7 @@ Play Midi file directly to WAV =================================================
 >           case m of
 >               (M.NoteOn _ p v) → SE (fromIntegral t, p, v, icur, if v > 0 then On else Off) : simplifyTrack icur ts
 >               (M.NoteOff _ p v) → SE (fromIntegral t, p, v, icur, Off) : simplifyTrack icur ts
->               (M.ProgramChange c p) → simplifyTrack (if c==9 then fromEnum Percussion else p) ts 
+>               (M.ProgramChange c p) → simplifyTrack (if c==9 then ( -1 ) else p) ts 
 >               (M.TempoChange x) → T (fromIntegral t, fromIntegral x) : simplifyTrack icur ts
 >               _ → simplifyTrack icur ts
 >         applyTD :: M.TimeDiv → SimpleMsg → SimpleMsg
@@ -142,10 +147,6 @@ Play Midi file directly to WAV =================================================
 >
 > extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
 > extractNoteEvts nms imap                 = return $ sortOn fst $ concatMap (pairNoteMsgs imap) nms
->   -- let select           :: (Double, NoteEvt RSF) → String
->   --    select (_, NoteOn nid dur _)   = unwords ["On", show nid, show dur]
->   --    select (_, NoteOff nid)        = unwords ["Off", show nid]
->   -- putStrLn $ unwords ["\n", "evts", show (map select evts)]
 >
 > data RenderBlock                         =
 >   RenderBlock {
@@ -166,12 +167,12 @@ Play Midi file directly to WAV =================================================
 >                           → [(InstrumentName, Instr (Stereo AudRate))]
 >                           → IO (Double, VU.Vector (Double, Double))
 > renderMidi nms imap                      = do
->   evts                                   ← extractNoteEvts nms imap
->   CM.when (null evts)                    (error "empty song dataset")
+>   nevts                                  ← extractNoteEvts nms imap
+>   CM.when (null nevts)                   (error "empty song dataset")
 >
 >   let
 >     sr                 :: Double         = 44_100
->     durAll             :: Double         = tracer "durAll" $ fst (last evts)
+>     durAll             :: Double         = fst (last nevts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
 >     nextTick           :: RenderSeed → ((Double, Double), RenderSeed)
@@ -207,41 +208,41 @@ Play Midi file directly to WAV =================================================
 >   putStrLn $ unwords ["numTicks", show numTicksAll]
 >
 >   let
->     seed                                 = RenderSeed 0 evts IntMap.empty
+>     seed                                 = RenderSeed 0 nevts IntMap.empty
 >     completed          :: VU.Vector (Double, Double)
 >                                          = VU.unfoldrExactN numTicksAll nextTick seed
 >   return (durAll, completed)
 >
 > outputVecToWav         :: Bool → String → VU.Vector (Double, Double) → IO ()
-> outputVecToWav donorm name vecD          = do
->   let maxabs                             = VU.foldl' inabs 0 vecD
+> outputVecToWav donorm name vecDD         = do
+>   let maxabs           :: Double         = VU.foldl' inabs 0 vecDD
 >                                              where inabs fore aft = max fore (uncurry max aft)
 >   let fact                               = if not donorm
 >                                              then 0.999
 >                                              else 0.999 / maxabs
 >   let vecI             :: VU.Vector Int32
->                                          = collapseVector fact vecD
+>                                          = collapseVector fact vecDD
 >   let aud = Audio { sampleRate           = 44_100,
 >                     channelNumber        = 2,
 >                     sampleData           = vectorToUArray vecI }
 >   W.exportFile (name ++ ".wav") aud
 >   where
->     vectorToUArray     :: (VU.Unbox e, UA.IArray UA.UArray e) => VU.Vector e → UA.UArray Int e
+>     vectorToUArray     :: ∀ e . (VU.Unbox e, UA.IArray UA.UArray e) ⇒ VU.Vector e → UA.UArray Int e
 >     vectorToUArray vec                   =
 >       let
 >         len = VU.length vec
 >       in
->         UA.array (0, len - 1) [ (i, vec VU.! i) | i <- [0 .. len - 1] ]
+>         UA.array (0, len - 1) [ (i, vec VU.! i) | i ← [0 .. len - 1] ]
 >
 >     collapseVector :: Double → VU.Vector (Double, Double) → VU.Vector Int32
 >     collapseVector fact vec          =
 >       let
 >         nextTick n                   = (v, n + 1)
 >           where
->             (a, b)                   = vec VU.! (n `div` 2)
+>             (aL, aR)                 = vec VU.! (n `div` 2)
 >             v                        = if even n
->                                          then (fromSample . (*fact)) a
->                                          else (fromSample . (*fact)) b
+>                                          then (fromSample . (*fact)) aL
+>                                          else (fromSample . (*fact)) aR
 >       in
 >         VU.unfoldrExactN (2 * VU.length vec) nextTick 0
 
