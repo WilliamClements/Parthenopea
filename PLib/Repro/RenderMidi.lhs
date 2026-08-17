@@ -64,12 +64,12 @@ Play Midi file directly to WAV =================================================
 > simpleAssign (T (_, _))                  = Nothing
 >
 > pairNoteMsgs           :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
-> pairNoteMsgs imap nms                    = if null nms || IntSet.null ons || IntSet.null offs
+> pairNoteMsgs imap _nms                   = if null _nms || IntSet.null ons || IntSet.null offs
 >                                               then []
 >                                               else matchOffs
 >   where
 >     vNM                :: VB.Vector NoteMsg
->                                          = VB.fromList nms
+>                                          = VB.fromList _nms
 >     nMsgs              :: Int            = VB.length vNM
 >     ons, offs          :: IntSet
 >     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, nMsgs - 1))
@@ -86,25 +86,29 @@ Play Midi file directly to WAV =================================================
 >             (acc ++ adds, avail')
 >         matcher avail nId on             =
 >           let
->             consume off                  = (smarten nId (vNM VB.! on) (vNM VB.! off), IntSet.delete off avail)
+>             consume off                  = (thumbs nId (vNM VB.! on) (vNM VB.! off), IntSet.delete off avail)
 >             cands                        = IntSet.filter matches avail
 >                                              where matches off = confirm (vNM VB.! on) (vNM VB.! off)
 >             cand                         = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
 >           in
 >             maybe ([], avail) consume cand
 >         confirm (NoteMsg t1 p1 _ i1 onoff1) (NoteMsg t2 p2 _ i2 onoff2)
->                                          =     (fromRational (t2 - t1) > (7 * minDeltaT))
->                                             && i1 == i2 && p1 == p2 && onoff1 == On && onoff2 == Off
->         smarten        :: NoteId → NoteMsg → NoteMsg → [Evt RSF]
->         smarten nId (NoteMsg time1 pitch velo instId _) (NoteMsg time2 _ _ _ _)
+>                                          =     t1 <= t2
+>                                             && i1 == i2 && p1 == p2
+>                                             && onoff1 == On && onoff2 == Off
+>         thumbs         :: NoteId → NoteMsg → NoteMsg → [Evt RSF]
+>         thumbs nId (NoteMsg time1 pitch velo instId _) (NoteMsg time2 _ _ _ _)
 >                                          =
 >           let
 >             inst       :: InstrumentName = if instId < 0
 >                                              then Percussion
 >                                              else toEnum instId
 >             rsf        :: RSF            = lookupInstr inst imap (time2 - time1) pitch velo []
+>             tooShort   :: Bool           = (fromRational (time2 - time1) < (7 * minDeltaT))
 >           in
->             [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
+>             if tooShort
+>               then []
+>               else [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
 >
 > midiToEvents :: M.Midi → [[SimpleMsg]]
 > midiToEvents m = distributeTempos $ map (map (applyTD $ M.timeDiv m)) ts

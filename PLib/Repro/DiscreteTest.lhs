@@ -100,7 +100,7 @@ Feed chart =====================================================================
 >       v = fromIntegral vol / 100
 >       env1 = envExpon 20 10 10_000
 >   in proc () → do
->        a1 ← osc sineTable 0 <<< env1 -< () 
+>        a1 ← osc sineTable 0 <<< env1 ⤙ () 
 >        a2 ← sf ⤙ (a1,f)
 >        outA ⤙ a2*v
 >

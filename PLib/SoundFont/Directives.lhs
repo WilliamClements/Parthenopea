@@ -60,7 +60,8 @@ configuration ("Directives") ===================================================
 >   , chorusRate         :: !Double
 >   , chorusDepth        :: !Double
 >   , noStereoNoPan      :: !Bool
->   , normalizingOutput  :: !Bool}
+>   , normalizingOutput  :: !Bool
+>   , vetEnvelopes       :: !Bool}
 >   deriving (Eq, Show)
 
 useLFO
@@ -85,6 +86,7 @@ useLFO
 >     True
 >     5.0
 >     0.0001
+>     True
 >     True
 >     True
 >

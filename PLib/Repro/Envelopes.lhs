@@ -1,7 +1,6 @@
 > {-# LANGUAGE LambdaCase #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
-> {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Envelopes
@@ -72,7 +71,7 @@ Create a straight-line envelope generator with following phases:
 >         extras                           =
 >           EnvelopeExtras secs releaseT releaseT
 >       in
->         refineEnvelope ((fExtras ?~ extras) envRaw)
+>         refineEnvelope $ envRaw & fExtras ?~ extras
 >
 >     segs                                 =
 >       let

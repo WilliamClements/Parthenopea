@@ -954,8 +954,7 @@ To build the map
 >               Nothing                    → False
 >
 >     dismissed          :: IntSet                       {- [InstIndex]                            -}
->     dismissed                            = IntMap.foldr combine IntSet.empty nogood
->                                              where combine v m = m `IntSet.union` v
+>     dismissed                            = IntMap.foldr IntSet.union IntSet.empty nogood
 >
 >     absorptionMap      :: IntMap Int                   {- [InstIndex → InstIndex]                -}
 >     absorptionMap                        = IntMap.foldlWithKey fold1Fun IntMap.empty ready

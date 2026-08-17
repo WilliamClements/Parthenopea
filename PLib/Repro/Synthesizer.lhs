@@ -36,7 +36,7 @@ May 14, 2023
   
 Signal function-based synth ===========================================================================================
 
-Euterpea provides call back mechanism for rendering. Each Midi note, fully specified, comes here to be synthesized.
+Each Midi note, fully specified, comes here to be synthesized.
 
 > eutSynthesize          :: ∀ p . Clock p ⇒
 >                           SynthSwitches
@@ -101,9 +101,9 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >     pumpMono                             =
 >       eutDriver
 >         >>> pumpMonoSample
->         >>> eutModulate         tf m8nL noon
+>         >>> eutModulate         sw tf m8nL noon
 >         >>> eutEffectsMono      sw (deJust fName reconL.rEffects)
->         >>> eutAmplify          tf reconL.rM8n reconL.rVolEnv sweeps noon
+>         >>> eutAmplify          sw tf reconL.rM8n reconL.rVolEnv sweeps noon
 >
 >     pumpStereo                           = 
 >       eutDriver
@@ -111,6 +111,7 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >         >>> modulateStereo
 >         >>> eutEffectsStereo    sw (deJust fName reconL.rEffects) (deJust fName reconR.rEffects)
 >         >>> ampStereo 
+>     {-# SCC pumpStereo #-}
 >
 >     eutSplit                             =
 >       proc sIn → do
@@ -130,27 +131,30 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >                                              where frac = snd . properFraction
 >
 >         procDriver calcPhase             = proc () → do
->           modSig                         ← eutModSignals tf reconL.rM8n ToPitch     ⤙ ()
+>           modSig                         ← eutModSignals sw tf reconL.rM8n ToPitch     ⤙ ()
 >           let delta                      =
 >                 deltaCalc * evaluateModSignals "procDriver" reconL.rM8n ToPitch noon modSig
 >           rec
 >             let phase                    = calcPhase next
 >             next           ← delay 0     ⤙ phase + delta                           
 >           outA                           ⤙ phase
+>     {-# SCC eutDriver #-}
 >
 >     modulateStereo                       =
 >       proc (sL, sR) → do
->         mL                               ← eutModulate tf m8nL noon                 ⤙ sL
->         mR                               ← eutModulate tf m8nR noon                 ⤙ sR
->         outA                                                                               ⤙ (mL, mR)
+>         mL                               ← eutModulate sw tf m8nL noon                 ⤙ sL
+>         mR                               ← eutModulate sw tf m8nR noon                 ⤙ sR
+>         outA                                                                           ⤙ (mL, mR)
+>     {-# SCC modulateStereo #-}
 >
 >     ampStereo                            =
 >       proc (tL, tR) → do
->         mL                               ← eutAmplify tf reconL.rM8n reconL.rVolEnv sweeps noon
->                                                                                            ⤙ tL
->         mR                               ← eutAmplify tf reconR.rM8n reconR.rVolEnv sweeps noon
->                                                                                            ⤙ tR
->         outA                                                                               ⤙ (mL, mR)
+>         mL                               ← eutAmplify sw tf reconL.rM8n reconL.rVolEnv sweeps noon
+>                                                                                        ⤙ tL
+>         mR                               ← eutAmplify sw tf reconR.rM8n reconR.rVolEnv sweeps noon
+>                                                                                        ⤙ tR
+>         outA                                                                           ⤙ (mL, mR)
+>     {-# SCC ampStereo #-}
 >
 >     pumpMonoSample                       =
 >       proc pos                           → do
@@ -165,6 +169,7 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >         cAttenL        :: Double         =
 >           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten reconL.rM8n.mModsMap noon)
 >         ampL                             = fromIntegral noon.noteOnVel / 100 / cAttenL
+>     {-# SCC pumpMonoSample #-}
 >
 >     pumpStereoSample                     =
 >       proc pos                           → do
@@ -186,6 +191,7 @@ Euterpea provides call back mechanism for rendering. Each Midi note, fully speci
 >         cAttenR                          = fromCentibels (attenR + evaluateMods ToInitAtten mmodsR noon)
 >         ampL                             = fromIntegral noon.noteOnVel / 100 / cAttenL
 >         ampR                             = fromIntegral noon.noteOnVel / 100 / cAttenR
+>     {-# SCC pumpStereoSample #-}
 
 Returns sample point as (normalized) Double
 
@@ -195,6 +201,7 @@ Returns sample point as (normalized) Double
 >       where
 >         n16            :: Int16          = samplea.ssData ! ix
 >         n32            :: Int32          = fromIntegral n16 * 2 ^ 16 + fromIntegral (fromJust samplea.ssM24 ! ix)
+>     {-# SCC samplePoint #-}
 >
 >     {-# INLINE samplePointInterp #-}
 >     samplePointInterp  :: Double → Int → Double
@@ -202,6 +209,7 @@ Returns sample point as (normalized) Double
 >       where
 >         s0, s1         :: Double
 >         (s0, s1)                         = (samplePoint ix, samplePoint (ix + 1))
+>     {-# SCC samplePointInterp #-}
 
 Microtones ============================================================================================================
 
@@ -231,11 +239,11 @@ Resonance ======================================================================
 
 Modulation Signals ====================================================================================================
 
-> eutModSignals          :: ∀ p . Clock p ⇒ TimeFrame → Modulation → ModDestType
+> eutModSignals          :: ∀ p . Clock p ⇒ SynthSwitches → TimeFrame → Modulation → ModDestType
 >                           → Signal p () ModSignals
-> eutModSignals tf m8n md                  =
+> eutModSignals sw tf m8n md            =
 >   proc _                                 → do
->     aL1 ← doEnvelope  tf kModEnvL                    ⤙ ()
+>     aL1 ← doEnvelope  sw tf kModEnvL                 ⤙ ()
 >     aL2 ← doLFO       kModLfoL                       ⤙ ()
 >     aL3 ← doLFO       kVibLfoL                       ⤙ ()
 >     outA                                             ⤙ ModSignals aL1 aL2 aL3
@@ -251,16 +259,16 @@ Modulation Signals =============================================================
 
 Modulation ============================================================================================================
 
-> eutModulate            :: ∀ p . Clock p ⇒ TimeFrame → Modulation → NoteOn
+> eutModulate            :: ∀ p . Clock p ⇒ SynthSwitches → TimeFrame → Modulation → NoteOn
 >                           → Signal p Double Double
-> eutModulate tf m8n noon                  =
+> eutModulate sw tf m8n noon               =
 >   proc a1L                               → do
->     modSigL                              ← eutModSignals tf m8n ToFilterFc                ⤙ ()
+>     modSigL                              ← eutModSignals sw tf m8n ToFilterFc             ⤙ ()
 >     a2L                                  ← addResonance m8n noon                          ⤙ (a1L, modSigL)
 >     outA                                                                                  ⤙ a2L
 >
-> doEnvelope             :: ∀ p . Clock p ⇒ TimeFrame → Maybe FEnvelope → Signal p () Double
-> doEnvelope tf                            = maybe (constA 1) makeSF
+> doEnvelope             :: ∀ p . Clock p ⇒ SynthSwitches → TimeFrame → Maybe FEnvelope → Signal p () Double
+> doEnvelope sw tf                         = maybe (constA 1) makeSF
 >   where
 >     fName                                = "doEnvelope"
 >
@@ -268,7 +276,7 @@ Modulation =====================================================================
 >     makeSF envIn                         =
 >       let
 >         (envNow, segs)                   = proposeSegments tf envIn
->         ok                               = vetEnvelope envNow segs
+>         ok                               = vetEnvelope sw envNow segs
 >       in
 >         if ok
 >           then envLineSeg segs.sAmps segs.sDeltaTs
@@ -330,12 +338,9 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     fName                                = "discretizeEnvelope"
 >
 >     dsig
->       | abs (clockRate - slwRate) < epsilon
->                                          = deJust fName $ fromSignal fName (targetT + minUseful) ssignal
->       | abs (clockRate - ctrRate) < epsilon
->                                          = deJust fName $ fromSignal fName (targetT + minUseful) csignal
->       | abs (clockRate - audRate) < epsilon
->                                          = deJust fName $ fromSignal fName (targetT + minUseful) asignal
+>       | slwR                             = deJust fName $ fromSignal fName (targetT + minUseful) ssignal
+>       | ctrR                             = deJust fName $ fromSignal fName (targetT + minUseful) csignal
+>       | audR                             = deJust fName $ fromSignal fName (targetT + minUseful) asignal
 >       | otherwise                        = error $ unwords [fName, show clockRate, "clockRate not supported"]
 >
 >     nindices                             = VU.findIndices (< 0) dsig.dsigVec
@@ -360,12 +365,18 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >       proc () → do
 >         aud ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
 >         outA ⤙ aud
+>
+>     slwR, ctrR, audR   :: Bool
+>     slwR                                 = abs (clockRate - slwRate) < epsilon
+>     ctrR                                 = abs (clockRate - ctrRate) < epsilon
+>     audR                                 = abs (clockRate - audRate) < epsilon
 >       
-> vetEnvelope            :: FEnvelope → Segments → Bool
-> vetEnvelope env segs
+> vetEnvelope            :: SynthSwitches → FEnvelope → Segments → Bool
+> vetEnvelope sw env segs
 >   | badAmp || badDeltaT                  = error $ unwords [fName, "negative amp or deltaT", show segs]
 >   | abs (a - b) > 0.01 || abs (b - c) > 0.01
 >                                          = error $ unwords [fName, "doesn't add up", show (a, b, c)]
+>   | not sw.vetEnvelopes                  = True
 >   | otherwise                            = maybeVetAsDiscreteSig env segs
 >   where
 >     fName                                = "vetEnvelope"
@@ -387,13 +398,15 @@ Three different ways of computing the envelope duration must all get same answer
 
 Amplification =========================================================================================================
 
-> eutAmplify             :: ∀ p . Clock p ⇒ TimeFrame → Modulation → Maybe FEnvelope → VB.Vector Double → NoteOn
->                           → Signal p Double Double
-> eutAmplify tf m8n volEnv sweeps noon     =
+> eutAmplify             :: ∀ p . Clock p ⇒
+>                           SynthSwitches → TimeFrame → Modulation
+>                           → Maybe FEnvelope → VB.Vector Double
+>                           → NoteOn → Signal p Double Double
+> eutAmplify sw tf m8n volEnv sweeps noon  =
 >   proc a1L → do
+>     aenvL                                ← doEnvelope sw tf volEnv                       ⤙ ()
 >     aSweep                               ← doSweepingEnvelope (tf ^. tfSecsToPlay) eor   ⤙ ()
->     aenvL                                ← doEnvelope tf volEnv                          ⤙ ()
->     modSigL                              ← eutModSignals tf m8n ToVolume                 ⤙ ()
+>     modSigL                              ← eutModSignals sw tf m8n ToVolume              ⤙ ()
 >     let a2L                              =
 >           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName m8n ToVolume noon modSigL
 >     outA                                 ⤙ a2L
