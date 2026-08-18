@@ -84,6 +84,7 @@ Play Midi file directly to WAV =================================================
 >             (adds, avail')               = matcher avail nId on
 >           in
 >             (acc ++ adds, avail')
+>         matcher        :: IntSet → NoteId → Int → ([Evt RSF], IntSet)
 >         matcher avail nId on             =
 >           let
 >             consume off                  = (thumbs nId (vNM VB.! on) (vNM VB.! off), IntSet.delete off avail)
@@ -92,6 +93,7 @@ Play Midi file directly to WAV =================================================
 >             cand                         = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
 >           in
 >             maybe ([], avail) consume cand
+>         confirm        :: NoteMsg → NoteMsg → Bool
 >         confirm (NoteMsg t1 p1 _ i1 onoff1) (NoteMsg t2 p2 _ i2 onoff2)
 >                                          =     t1 <= t2
 >                                             && i1 == i2 && p1 == p2
@@ -110,35 +112,37 @@ Play Midi file directly to WAV =================================================
 >               then []
 >               else [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
 >
-> midiToEvents :: M.Midi → [[SimpleMsg]]
-> midiToEvents m = distributeTempos $ map (map (applyTD $ M.timeDiv m)) ts
->     where
->         ts = map (simplifyTrack 0 . addTrackTicks 0) (M.tracks m)
+> midiToEvents           :: M.Midi → [[SimpleMsg]]
+> midiToEvents m                           = distributeTempos $ map (map (applyTD $ M.timeDiv m)) ts
+>   where
+>     ts                                   = map (simplifyTrack 0 . addTrackTicks 0) (M.tracks m)
 >
->         distributeTempos :: [[SimpleMsg]] → [[SimpleMsg]]
->         distributeTempos tracks = if length tracks > 1
->                                     then map (sort . (head tracks ++)) (tail tracks)
->                                     else tracks -- must be a single-track file with embedded tempo changes.
->         addTrackTicks :: Int → [(M.Ticks, a)] → [(M.Ticks, a)]
->         addTrackTicks _ [] = []
->         addTrackTicks sum ((t,x):ts) = (t+sum,x) : addTrackTicks (t+sum) ts
->         simplifyTrack :: Int → [(M.Ticks, M.Message)] → [SimpleMsg]
->         simplifyTrack _ [] = []
->         simplifyTrack icur ((t,m):ts) = 
->           case m of
->               (M.NoteOn _ p v) → SE (fromIntegral t, p, v, icur, if v > 0 then On else Off) : simplifyTrack icur ts
->               (M.NoteOff _ p v) → SE (fromIntegral t, p, v, icur, Off) : simplifyTrack icur ts
->               (M.ProgramChange c p) → simplifyTrack (if c==9 then ( -1 ) else p) ts 
->               (M.TempoChange x) → T (fromIntegral t, fromIntegral x) : simplifyTrack icur ts
->               _ → simplifyTrack icur ts
->         applyTD :: M.TimeDiv → SimpleMsg → SimpleMsg
->         applyTD tdw x =  case x of
->                            T(t,i) → T(fixT tdw t, i) 
->                            SE(t,p,v,i,e) → SE(fixT tdw t, p, v, i, e)
->         fixT tdw t = 
->           case tdw of
->              M.TicksPerBeat td → t / (fromIntegral td * 4)
->              M.TicksPerSecond fps tpf → t / fromIntegral (fps * tpf)
+>     distributeTempos   :: [[SimpleMsg]] → [[SimpleMsg]]
+>     distributeTempos tracks              = if length tracks > 1
+>                                              then map (sort . (head tracks ++)) (tail tracks)
+>                                              else tracks -- must be a single-track file with embedded tempo changes.
+>     addTrackTicks      :: Int → [(M.Ticks, a)] → [(M.Ticks, a)]
+>     addTrackTicks _ []                   = []
+>     addTrackTicks sum ((t,x):ts)         = (t+sum,x) : addTrackTicks (t+sum) ts
+>     simplifyTrack      :: Int → [(M.Ticks, M.Message)] → [SimpleMsg]
+>     simplifyTrack _ []                   = []
+>     simplifyTrack icur ((t,m):ts)        = 
+>       case m of
+>           (M.NoteOn _ p v)               → SE (fromIntegral t, p, v, icur, if v > 0 then On else Off) : simplifyTrack icur ts
+>           (M.NoteOff _ p v)              → SE (fromIntegral t, p, v, icur, Off) : simplifyTrack icur ts
+>           (M.ProgramChange c p)          → simplifyTrack (if c==9 then ( -1 ) else p) ts 
+>           (M.TempoChange x)              → T (fromIntegral t, fromIntegral x) : simplifyTrack icur ts
+>           _                              → simplifyTrack icur ts
+>     applyTD            :: M.TimeDiv → SimpleMsg → SimpleMsg
+>     applyTD tdw x                        =
+>       case x of
+>         T(t,i)                           → T(fixT tdw t, i) 
+>         SE(t,p,v,i,e)                    → SE(fixT tdw t, p, v, i, e)
+>     fixT               :: M.TimeDiv → Rational → Rational
+>     fixT tdw t                           = 
+>       case tdw of
+>          M.TicksPerBeat td               → t / (fromIntegral td * 4)
+>          M.TicksPerSecond fps tpf        → t / fromIntegral (fps * tpf)
 >
 > extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
 > extractNoteMsgs midi                     = do
@@ -213,8 +217,8 @@ Play Midi file directly to WAV =================================================
 >
 >   let
 >     seed                                 = RenderSeed 0 nevts IntMap.empty
->     completed          :: VU.Vector (Double, Double)
->                                          = VU.unfoldrExactN numTicksAll nextTick seed
+>     completed                            = VU.unfoldrExactN numTicksAll nextTick seed
+>
 >   return (durAll, completed)
 >
 > outputVecToWav         :: Bool → String → VU.Vector (Double, Double) → IO ()
@@ -244,7 +248,7 @@ Play Midi file directly to WAV =================================================
 >         nextTick n                   = (v, n + 1)
 >           where
 >             (aL, aR)                 = vec VU.! (n `div` 2)
->             v                        = if even n
+>             v          :: Int32      = if even n
 >                                          then (fromSample . (*fact)) aL
 >                                          else (fromSample . (*fact)) aR
 >       in

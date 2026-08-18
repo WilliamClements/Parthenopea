@@ -171,9 +171,9 @@ Override here only if this is a Parthenopea library sandbox. ===================
 
 Remarks on directives and defaults 18-Mar-2026:
 
-1. hackWildJumps and hackWildMidiValues are intended to be off by default. But we trade off in favor of a higher
-   success rate. Typical glitches that are thus masked are usually not interesting. However, the harmful side of the
-   tradeoff is loss in diagnostic clarity when chasing actual bugs.
+1. hackWildJumps and hackWildMidiValues are intended to be off by default. But, in practice, we trade off in favor
+   of a higher success rate. Typical glitches that are thus masked are usually not interesting. However, the harmful
+   side of the tradeoff is loss in diagnostic clarity when chasing actual bugs.
 2. dReportVerbosity is intended to be allOff by default for performance. Setting it to allOn for diagnostic value.
 3. synthSwitches are intended to be all on. Currently opting out of note bending. Troubleshooting experiments are
    the usual reason for overriding something in synthSwitches.

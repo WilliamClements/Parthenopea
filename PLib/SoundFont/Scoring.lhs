@@ -814,16 +814,16 @@ Utilities ======================================================================
 >       Ocarina                   → Just $ singleton "ocarina"
 >       Lead1Square               → Just $ singleton "lead1square"
 >       Lead2Sawtooth             → Just $ singleton "lead2sawtooth"
->       Lead3Calliope             → Just $ singleton "lead3calliope"
+>       Lead3Calliope             → Just $ singleton "calliop"
 >       Lead4Chiff                → Just $ singleton "lead4chiff"
 >       Lead5Charang              → Just $ singleton "lead5charang"
 >       Lead6Voice                → Just $ singleton "lead6voice"
 >       Lead7Fifths               → Just $ singleton "lead7fifths"
 >       Lead8BassLead             → Just $ singleton "lead8basslead"
 >       Pad1NewAge                → Just             ["new", "age"]
->       Pad2Warm                  → Just $ singleton "pad2warm"
+>       Pad2Warm                  → Just             ["pad", "warm"]
 >       Pad3Polysynth             → Just $ singleton "pad3polysynth"
->       Pad4Choir                 → Just $ singleton "pad4choir"
+>       Pad4Choir                 → Just             ["pad", "choir"]
 >       Pad5Bowed                 → Just $ singleton "pad5bowed"
 >       Pad6Metallic              → Just $ singleton "pad6metallic"
 >       Pad7Halo                  → Just             ["halo", "pad"]

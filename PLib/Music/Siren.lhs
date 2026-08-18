@@ -396,6 +396,7 @@ also
 >       Glockenspiel              → Just (( G, 5), ( C, 8))
 >       Vibraphone                → Just (( F, 3), ( F, 6))
 >       MusicBox                  → Just (( C, 4), ( E, 7)) -- made up out of thin air
+>       Lead3Calliope             → Just (( C, 3), ( G, 5))
 >       Percussion                → Nothing
 >       -- Chimes
 >       AcousticGuitarNylon       → Just (( E, 2), ( B, 6))
