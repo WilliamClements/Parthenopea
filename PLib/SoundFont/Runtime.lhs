@@ -47,7 +47,7 @@ February 1, 2025
 >   , zInstrumentMap     :: [(InstrumentName, Instr (Stereo AudRate))]}
 > instance Show SFRuntime where
 >   show runt                 =
->     unwords ["SFRuntime", show (length runt.zRuntimeFiles, length runt.zInstrumentMap)]
+>     unwords ["SFRuntime (#files, #insts)", show (length runt.zRuntimeFiles, length runt.zInstrumentMap)]
 > data SFFileBoot                          =
 >   SFFileBoot {
 >     zWordFBoot         :: !Int
@@ -184,15 +184,7 @@ define signal functions and instrument maps to support rendering ===============
 >             Nothing    → error $ unwords ["Percussion does not have", show kind, "in the supplied pmap."]
 >             Just x     → x
 >         kind           :: PercussionSound
->         kind                             =
->           let
->             percProbe                    = pitchToPerc pch
->             percNum                      = fromJust percProbe
->           in
->             profess
->               (isJust percProbe)
->               (unwords ["assignPercussion illegal pch", show pch])
->               percNum
+>         kind                             = forcePitchToPerc pch
 >
 > instrumentSF           :: ∀ p . Clock p ⇒
 >                           SFRuntime

@@ -869,6 +869,7 @@ Utilities ======================================================================
 >       AcousticBassDrum          → Just            ["elec"]
 >       AcousticSnare             → Just            ["elec"]
 >       BassDrum1                 → Just            ["orch", "concert"]
+>       ClosedHiHat               → Just            ["door"]
 >       _                         → Nothing
 >
 > percussionProFFKeys    :: PercussionSound → Maybe (PercussionSound, [String])

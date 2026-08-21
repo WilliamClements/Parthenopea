@@ -26,31 +26,9 @@ July 7, 2026
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
+> import PLib.Music.SirenWork
 > import PLib.Repro.Render2
 > import PLib.SoundFont.Utility hiding ( NoteOn )
-
-In order of appearance SimpleMsg, NoteMsg, and Evt RSF ================================================================
- 
-> data SimpleMsg = SE (Rational, AbsPitch, Volume, Int, NEvent) | T (Rational, Rational)
->   deriving (Eq, Show)
-> instance Ord SimpleMsg where
->   compare (SE (t, _, _, _, _)) (SE (t', _, _, _, _))       = compare t t'
->   compare (T (t, _))           (SE (t', _, _, _, _))       = compare t t'
->   compare (SE (t, _, _, _, _)) (T (t', _))                 = compare t t'
->   compare (T (t, _))           (T (t', _))                 = compare t t'
-> data NEvent = On | Off
->   deriving (Eq, Show)
-
------------------------------------------------------------------------------------------------------------------------
-
-> data NoteMsg                             =
->   NoteMsg {
->     smTime             :: Rational
->   , smPitch            :: AbsPitch
->   , smVelocity         :: Volume
->   , smInstId           :: Int
->   , smOnOff            :: NEvent}
->   deriving (Eq, Show)
 
 -----------------------------------------------------------------------------------------------------------------------
 
@@ -73,7 +51,7 @@ Play Midi file directly to WAV =================================================
 >     nMsgs              :: Int            = VB.length vNM
 >     ons, offs          :: IntSet
 >     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, nMsgs - 1))
->                                              where isOn ix = On == (vNM VB.! ix).smOnOff
+>                                              where isOn ix = On == (vNM VB.! ix) ^. smOnOff
 >
 >     matchOffs          :: [Evt RSF]
 >     matchOffs                            = fst $ foldl' accumer ([], offs) (zip [0..] (IntSet.toList ons))

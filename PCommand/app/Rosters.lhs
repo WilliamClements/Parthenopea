@@ -9,7 +9,7 @@
 > import Tunes.Fanfare
 > import Tunes.Opus131 ( opus131 )
 > import PLib.Music.Baking
-> import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
 > import Tunes.SunPyg
 >

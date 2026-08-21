@@ -11,6 +11,7 @@ October 5, 2025
 >        , skipSong
 >        , writeRangesReport ) where
 >
+> import Control.Lens hiding ( element, strict )
 > import qualified Control.Monad           as CM
 > import Data.Array.Unboxed ( inRange )
 > import Data.Either
@@ -23,6 +24,7 @@ October 5, 2025
 > import PLib.Debug
 > import PLib.Music.PassageTest ( passageTests )
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.Repro.Emission
 > import PLib.Repro.EnvelopesTest ( envelopesTests )
 > import PLib.Repro.ModulationTest ( modulationTests )
@@ -58,7 +60,7 @@ check all the incoming music for instrument range violations ===================
 > writeRangesReport dives songs ding       = do
 >   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, "--", show $ length songs, "songs"])
 >   let rollup                             =
->         Song "rollup" (foldr ((:+:) . songMusic) (rest 0) songs) ding []
+>         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
 >   let esAll                              = concatMap doSong songs
 >   let esPrefix                           =
 >         [ToFieldL "GMKind" 22
@@ -79,16 +81,16 @@ check all the incoming music for instrument range violations ===================
 >     doSong             :: Song → [Emission]
 >     doSong song                          =
 >       [EndOfLine
->      , ToFieldL song.songName 60
+>      , ToFieldL (song ^. songName) 60
 >      , ToFieldL (songTimeAndNoteCount song) 60
->      , EndOfLine, EndOfLine] ++ doMusic song.shreds
+>      , EndOfLine, EndOfLine] ++ doMusic (song ^. shreds)
 >     doMusic            :: Map GMKind Shred → [Emission]
 >     doMusic ding'                        = concatMap (uncurry doGMKind) (Map.assocs ding')
 >     doGMKind           :: GMKind → Shred → [Emission]
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind
 >       where
->         lo                               = fst shred.shLowNote
->         hi                               = fst shred.shHighNote
+>         lo                               = fst (shred ^. shLowNote)
+>         hi                               = fst (shred ^. shHighNote)
 >
 >         this                             = fromLeft (error "writeRangesReport") gmkind
 >         alt                              = findBetterInstrument this (lo, hi)
@@ -103,7 +105,7 @@ check all the incoming music for instrument range violations ===================
 >          , ToFieldL (indicator lo) 8
 >          , emitShowL (pitch hi) 8, Blanks 3
 >          , ToFieldL (indicator hi) 8
->          , emitShowL shred.shCount 10, Blanks 5
+>          , emitShowL (shred ^. shCount) 10, Blanks 5
 >          , ToFieldL strAlt 20, EndOfLine]
 >           
 >         doPercussion       :: PercussionSound → [Emission]
@@ -111,7 +113,7 @@ check all the incoming music for instrument range violations ===================
 >           [emitShowL kind 22
 >          , emitShowL (fromEnum kind + 35) 22
 >          , Blanks 38
->          , emitShowL shred.shCount 15, EndOfLine]
+>          , emitShowL (shred ^. shCount) 15, EndOfLine]
 >
 >         mrange                           =
 >           case gmkind of

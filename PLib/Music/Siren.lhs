@@ -68,8 +68,8 @@ Extracting passage information from Music1 =====================================
 >
 >     go _ as (Prim _)                     = as
 >
->     go pc as (Modify (Transpose k) m)    = go ((pcXpo +~ k) pc) as m
->     go pc as (Modify (Instrument i) m)   = go ((pcInst ?~ i) pc) as m
+>     go pc as (Modify (Transpose k) m)    = go (pc & pcXpo +~ k) as m
+>     go pc as (Modify (Instrument i) m)   = go (pc & pcInst ?~ i) as m
 >     go pc as (Modify (Phrase [Dyn (StdLoudness _)]) m) 
 >                                          =
 >       let
@@ -586,64 +586,44 @@ instrument range checking ======================================================
 
 examine song for instrument and percussion usage ======================================================================
 
-> data Shred                               =
->   Shred {
->     shLowNote          :: (AbsPitch, Double)
->   , shHighNote         :: (AbsPitch, Double)
->   , shCount            :: Int}
->   deriving (Eq, Ord, Show)
->
 > class Glue a where
 >   ainst                :: a → GMKind
 >   apitch               :: a → AbsPitch
 >   atime                :: a → Double
+> instance Glue MEvent where
+>   ainst mev                              =
+>     case mev.eInst of
+>       Percussion                         → Right $ forcePitchToPerc mev.ePitch
+>       _                                  → Left mev.eInst
+>   apitch mev                             = mev.ePitch
+>   atime mev                              = fromRational mev.eTime
+>
+> instance Glue NoteMsg where
+>   ainst nm                               =
+>     if nm ^. smInstId < 0
+>       then Right $ forcePitchToPerc (nm ^. smPitch)
+>       else Left $ toEnum $ nm ^. smInstId
+>   apitch nm                              = nm ^. smPitch
+>   atime nm                               = fromRational (nm ^. smTime)
 >
 > initShred              :: ∀ e . Glue e ⇒ e → Shred
 > initShred glue                           =
 >    Shred
 >      (apitch glue, atime glue)
 >      (apitch glue, atime glue)
->      0
+>      1
 >
-> updShred               :: ∀ e . Glue e ⇒ e → Shred → Shred → Shred
-> updShred glue shred _                    =
->   Shred
->     (if apitch glue < fst shred.shLowNote then (apitch glue, atime glue) else shred.shLowNote)
->     (if apitch glue > fst shred.shHighNote then (apitch glue, atime glue) else shred.shHighNote)
->     (shred.shCount + 1)
->
-> updShredding          :: ∀ e . Glue e ⇒ Map GMKind Shred → e → Map GMKind Shred
-> updShredding ding glue                   =
->    Map.insertWith (updShred glue) (ainst glue) (initShred glue) ding
->
-> instance Glue MEvent where
->   ainst                :: MEvent → GMKind
->   ainst mev                              =
->     case mev.eInst of
->       Percussion                         → Right $ fromMaybe AcousticBassDrum (pitchToPerc mev.ePitch)
->       _                                  → Left mev.eInst
->   apitch               :: MEvent → AbsPitch
->   apitch mev                             = mev.ePitch
->   atime                :: MEvent → Double
->   atime mev                              = fromRational mev.eTime
->
-> instance Glue NoteMsg where
->   ainst                :: NoteMsg → GMKind
->   ainst nm                               =
->     case nm.smInstId of
->       -1                                 → Right $ fromMaybe AcousticBassDrum (pitchToPerc nm.smPitch)
->       i                                  → Left $ toEnum i
->   apitch               :: NoteMsg → AbsPitch
->   apitch nm                              = nm.smPitch
->   atime                :: NoteMsg → Double
->   atime nm                               = fromRational nm.smTime
->
-> data Song                                =
->   Song {
->     songName           :: String
->   , songMusic          :: Music1
->   , shreds             :: Map GMKind Shred
->   , songNoteMsgs       :: [[NoteMsg]]}
+> combineShreds          :: Shred → Shred → Shred
+> combineShreds s1 s2                      =
+>   s1 & (shLowNote .~
+>           (if (s1 ^. shLowNote) < (s2 ^. shLowNote)
+>             then s1 ^. shLowNote
+>             else s2 ^. shLowNote))
+>      . (shHighNote .~
+>           (if (s1 ^. shHighNote) > (s2 ^. shHighNote)
+>             then s1 ^. shHighNote
+>             else s2 ^. shHighNote))
+>      . (shCount +~ s2 ^. shCount)
 >
 > captureSong           :: Song → IO Song
 > captureSong (Song name music _ nms)      = do
@@ -653,12 +633,18 @@ examine song for instrument and percussion usage ===============================
 >   return $ Song name music ding nms
 >
 > songTimeAndNoteCount   :: Song → String
-> songTimeAndNoteCount song                =
+> songTimeAndNoteCount (Song _ music shreds nms)                =
 >   let
->     sec                :: Double         = (fromRational . dur) song.songMusic
->     notes              :: Int            = Map.foldr ((+) . shCount) 0 song.shreds
+>     sec                :: Double         = if null nms
+>                                              then (fromRational . dur) music
+>                                              else fromRational $ maximum (concat nms) ^. smTime
+>     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
 >   in
 >     unwords [show $ round sec, "sec,", show notes, "notes"]
+>
+> updShredding          :: ∀ e . Glue e ⇒ Map GMKind Shred → e → Map GMKind Shred
+> updShredding ding glue                   =
+>    Map.insertWith combineShreds (ainst glue) (initShred glue) ding
 >
 > shredMusic             :: ToMusic1 a ⇒ Music a → Map GMKind Shred
 > shredMusic m                             = foldl' updShredding Map.empty mevs
@@ -668,21 +654,8 @@ examine song for instrument and percussion usage ===============================
 > shredMidi              :: [[NoteMsg]] → Map GMKind Shred
 > shredMidi nms                            = foldl' updShredding Map.empty (concat nms)
 >
-> combineShreds          :: Shred → Shred → Shred
-> combineShreds s1 s2                      =
->   s1 {  shLowNote                        =
->           if fst s1.shLowNote < fst s2.shLowNote
->             then s1.shLowNote
->             else s2.shLowNote
->       , shHighNote                       =
->           if fst s1.shHighNote > fst s2.shHighNote
->             then s1.shHighNote
->             else s2.shHighNote
->       , shCount                          =
->           s1.shCount + s2.shCount}
->
 > critiqueShred          :: (GMKind, Shred) → [(InstrumentName, [String])]
-> critiqueShred (kind, shred)              = critiqueNote shred.shLowNote ++ critiqueNote shred.shHighNote
+> critiqueShred (kind, shred)              = critiqueNote (shred ^. shLowNote) ++ critiqueNote (shred ^. shHighNote)
 >   where
 >     critiqueNote (p, _)                  =
 >       if inRange rng p
@@ -786,20 +759,16 @@ music-related utilities ========================================================
 > percPitchRange                           = ((fromIntegral . fromEnum) AcousticBassDrum + 35
 >                                           , (fromIntegral . fromEnum) OpenTriangle + 35)
 >
-> pinnedKR               :: [PercussionSound] → (AbsPitch, AbsPitch) → Maybe (AbsPitch, AbsPitch)
-> pinnedKR pss (p1, p2)                    = if qualifies then Just (p1, p2) else Nothing                   
->   where
->     qualifies                            = (p2 < p1 + 2) && any available [p1 .. p2]
->     available          :: AbsPitch → Bool
->     available ap                         = maybe False (`elem` pss) (pitchToPerc ap)
+> forcePitchToPerc       :: AbsPitch → PercussionSound
+> forcePitchToPerc ap                      = deJust (unwords ["no PercussionSound at", show ap]) (pitchToPerc ap)
 >
 > pitchToPerc            :: AbsPitch → Maybe PercussionSound
 > pitchToPerc ap                           =
 >   let
->     ad                                   = ap - 35
+>     ap'                :: Word           = fromIntegral ap
 >   in
->     if ad >= fromEnum AcousticBassDrum && ad <= fromEnum OpenTriangle
->       then Just (toEnum ad)
+>     if ap' == clip percPitchRange ap'
+>       then Just $ toEnum (ap - 35)
 >       else Nothing
 
 Conversion functions between midi file path and Song ==================================================================
@@ -820,6 +789,6 @@ Conversion functions between midi file path and Song ===========================
 > 
 > convertToMidi        :: FilePath → Song → IO ()
 > convertToMidi path song                  = do
->   writeMidi2 path song.songMusic
+>   writeMidi2 path (song ^. songMusic)
 
 The End

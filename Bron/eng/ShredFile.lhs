@@ -166,9 +166,9 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >           | otherwise                    = clip staticClip val_
 >
 >         isWild                           = maybe False (/= val) valMaybe
->         genData'                         = (  (gOccur      +~ 1)
->                                             . (gHisto      %~ tickUp val)
->                                             . (gWildValues %~ if isWild then tickUp val_ else id)) genData
+>         genData'                         = genData & (  (gOccur      +~ 1)
+>                                                       . (gHisto      %~ tickUp val)
+>                                                       . (gWildValues %~ if isWild then tickUp val_ else id))
 >           where
 >             tickUp     :: Int → IntMap Int → IntMap Int
 >             tickUp tickVal               = IntMap.insertWith (+) tickVal 1

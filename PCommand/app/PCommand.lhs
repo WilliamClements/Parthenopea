@@ -10,7 +10,7 @@ Jingle-list will be rendered also if named in the plus argument.
 > import App.Rosters
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
-> import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.SoundFont.Command
 > import PLib.SoundFont.Directives
 > import System.Environment

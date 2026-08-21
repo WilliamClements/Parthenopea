@@ -629,10 +629,9 @@ pairing main loop  =============================================================
 >               where
 >                 pzkFrom                  = extractZoneKey $ pzdb LazyI.! ifrom
 >                 pzkTo                    = extractZoneKey $ pzdb LazyI.! ito
->                 clueFrom                 = unwords [phaseTag, show ito]
->                 clueTo                   = unwords [phaseTag, show ifrom]
->                 ssFrom                   = [Scan Modified Paired fName clueFrom] 
->                 ssTo                     = [Scan Modified Paired fName clueTo] 
+>                 cluey n                  = unwords [phaseTag, show n]
+>                 ssFrom                   = [Scan Modified Paired fName (cluey ito)] 
+>                 ssTo                     = [Scan Modified Paired fName (cluey ifrom)] 
 >           in
 >             PairsSurvey
 >               ((sy ^. psUnpaired) `IntSet.difference` unpair newPairs)
@@ -681,9 +680,9 @@ Form the maps from Left or Right (SampleIndex) to one or more BagIndex
 >       where
 >         bsL, bsR       :: IntSet                       {- [BagIndex]                             -}             
 >         bsL                              =
->           unp `IntSet.intersection` fromMaybe IntSet.empty (siFrom `IntMap.lookup` mLeft)
+>           maybe IntSet.empty (unp `IntSet.intersection`) (siFrom `IntMap.lookup` mLeft)
 >         bsR                              =
->           unp `IntSet.intersection` fromMaybe IntSet.empty (siTo   `IntMap.lookup` mRight)
+>           maybe IntSet.empty (unp `IntSet.intersection`) (siTo `IntMap.lookup` mRight)
 
 Induce Pairs ==========================================================================================================
       Peg 'em and pin 'em! I.E. collate (peg) candidates to push (pin) matchers to pairs list.
@@ -786,8 +785,7 @@ vet task =======================================================================
 >           let
 >             pz                           = pzdb LazyI.! bix
 >           in
->             (LazyI.update (Just . makeMono) (wordB pz) pzdb, rd)
->             
+>             (LazyI.update (Just . makeMono) (wordB pz) pzdb, rd)        
 >         killThem pzdb rd bix             = 
 >           let
 >             pz                           = pzdb LazyI.! bix

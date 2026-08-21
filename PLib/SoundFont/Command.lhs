@@ -23,6 +23,7 @@ June 16, 2025
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
 > import Euterpea.Music ( InstrumentName, PercussionSound )
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.Repro.Emission
 > import PLib.Repro.Render2 ( renderSF2 )
 > import PLib.Repro.RenderMidi
@@ -75,7 +76,7 @@ Implement PCommand =============================================================
 >
 >   CM.when (20 < nSongs && not (null sf2s)) runUnitTests
 >
->   let ding                               = Map.unionsWith combineShreds (map shreds songs)
+>   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   CM.when (verbo.dForPassage > 0 && 0 < nSongs) (writePassageReport dives songs)
 >   CM.when (verbo.dForRanges > 0 && 0 < nSongs) (writeRangesReport dives songs ding)
 >

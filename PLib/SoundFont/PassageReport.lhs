@@ -24,7 +24,7 @@ October 5, 2025
 summarize incoming passage ============================================================================================
 
 > summarizeOnePassage     :: VB.Vector MekNote → [Emission]
-> summarizeOnePassage                      = concatMap summarize
+> summarizeOnePassage meks                 = concatMap summarize (VB.toList meks)
 >   where
 >     summarize           :: MekNote → [Emission]
 >     summarize mek                        =
@@ -48,13 +48,13 @@ summarize incoming passage =====================================================
 >     reportSong         :: Song → [Emission]
 >     reportSong song                      =
 >       let
->         esSong                           = reportSongPassages reportPassageNotes song.songMusic
+>         esSong                           = reportSongPassages reportPassageNotes (song ^. songMusic)
 >       in
 >         if null esSong
 >           then []
 >           else 
 >             [ EndOfLine
->             , ToFieldL song.songName 60
+>             , ToFieldL (song ^. songName) 60
 >             , EndOfLine, EndOfLine] ++ esLegend ++ [EndOfLine] ++ esSong
 >
 >     reportPassageNotes :: VB.Vector PassageNote → [Emission]
