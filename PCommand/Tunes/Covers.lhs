@@ -18,8 +18,8 @@ January 13, 2023
 > import Euterpea.Music
 > import PLib.Music.Passage
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
-> import PLib.SoundFont.Utility
   
 Saucy Sailor ==========================================================================================================
 

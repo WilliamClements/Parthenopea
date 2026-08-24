@@ -24,6 +24,7 @@ May 14, 2023
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music ( Dur, AbsPitch )
 > import PLib.Debug
+> import PLib.Music.Siren
 > import PLib.Repro.Discrete
 > import PLib.Repro.DiscreteWork
 > import PLib.Repro.Envelopes

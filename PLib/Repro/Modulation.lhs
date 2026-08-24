@@ -31,6 +31,7 @@ November 6, 2023
 > import Euterpea.IO.Audio.Types
 > import GHC.Generics ( Generic ) 
 > import PLib.Debug
+> import PLib.Music.Siren
 > import PLib.Repro.EnvelopesWork
 > import PLib.SoundFont.Utility
 

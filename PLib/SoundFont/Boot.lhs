@@ -28,9 +28,10 @@ January 21, 2025
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import qualified Data.Vector.Strict      as VB
-> import Euterpea.Music ( InstrumentName, PercussionSound )
+> import Euterpea.Music ( InstrumentName )
 > import Numeric ( showHex )
 > import PLib.Debug ( traceIf )
+> import PLib.Music.SirenWork
 > import PLib.Repro.Emission ( reapEmissions )
 > import PLib.Repro.Modulation
 > import PLib.Repro.Smashing
@@ -94,9 +95,9 @@ FileWork development ===========================================================
 > preSampleTaskIf, smellTaskIf, instrumentTaskIf, captureTaskIf, escrowTaskIf, pairTaskIf, vetTaskIf
 >                , adoptTaskIf, smashTaskIf, reorgTaskIf, matchTaskIf, cleanTaskIf, perITaskIf
 >                , shrinkTaskIf
->                        :: SFFileBoot → ([InstrumentName], [PercussionSound]) → FileWork → FileWork
+>                        :: SFFileBoot → ([InstrumentName], [NPInstrumentName]) → FileWork → FileWork
 >
-> makeFileIterate        :: SFFileBoot → ([InstrumentName], [PercussionSound]) → [(String, FileWork → FileWork)]
+> makeFileIterate        :: SFFileBoot → ([InstrumentName], [NPInstrumentName]) → [(String, FileWork → FileWork)]
 > makeFileIterate sffile rost              =
 >     [  ("preSample",  preSample)
 >      , ("smell",      smell)
@@ -150,7 +151,7 @@ Boot executive function ========================================================
           returns overall PerInstrument map
 
 > surveyInstruments      :: Directives
->                           → ([InstrumentName], [PercussionSound])
+>                           → ([InstrumentName], [NPInstrumentName])
 >                           → VB.Vector SFFileBoot
 >                           → IO (VB.Vector SFFileBoot, FileSurvey)
 > surveyInstruments dives rost sfs         = do
@@ -206,7 +207,7 @@ pre-sample task ================================================================
 >         good                             = fixName raw
 >
 >         mtype                            = toMaybeSampleType shdr.sampleType
->         stereo                           =
+>         stereo         :: String         =
 >           case mtype of
 >             Just SampleTypeLeft          → "stereo"
 >             Just SampleTypeRight         → "stereo"
@@ -275,7 +276,7 @@ instrument task ================================================================
 >     (zrecsOut, rdOut)                    =
 >       let
 >         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
->         iis                              = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
+>         iis            :: [Word]         = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
 >       in
 >         foldl' (uncurry instInst) ftuple iis
 >

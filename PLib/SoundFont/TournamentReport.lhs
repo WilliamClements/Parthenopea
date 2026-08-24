@@ -16,10 +16,12 @@ October 5, 2025
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Debug.Trace
 > import Euterpea.Music
 > import PLib.Debug
+> import PLib.Music.SirenWork
 > import PLib.Repro.Emission
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Runtime
@@ -29,7 +31,7 @@ October 5, 2025
 >
 > writeTournamentReport  :: Directives
 >                           → VB.Vector SFFileBoot
->                           → (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
+>                           → (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 >                           → IO ()
 > writeTournamentReport dives vBootFiles (pContI, pContP)
 >                        = do
@@ -65,9 +67,9 @@ October 5, 2025
 
 emit standard output text detailing what choices we made for rendering GM items =======================================
 
-> printChoices           :: (Map InstrumentName GMChoices, Map PercussionSound GMChoices)
+> printChoices           :: (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
 >                           → [InstrumentName]
->                           → [PercussionSound]
+>                           → [NPInstrumentName]
 >                           → ([(Bool, [Emission])], [(Bool, [Emission])])
 > printChoices (zI, zP) is ps              = (map (extract zI) is, map (extract zP) ps)
 >   where
@@ -80,7 +82,7 @@ emit standard output text detailing what choices we made for rendering GM items 
 >   where
 >     prolog, ex, epilog :: [Emission]
 >
->     prolog                               = emitLine [emitShowL kind 50]
+>     prolog                               = emitLine [ToFieldL (T.unpack $ showGM kind) 50]
 >     ex                                   = concatMap dumpContestant contestants
 >     epilog                               = emitLine []
 >
@@ -104,11 +106,11 @@ emit standard output text detailing what choices we made for rendering GM items 
 >     fun x                                = fillFieldL spacing (show $ roundBy 10 x)
 >     spacing                              = 7
 >
-> printRost              :: String → ([InstrumentName], [PercussionSound]) → [Emission]
+> printRost              :: String → ([InstrumentName], [NPInstrumentName]) → [Emission]
 > printRost fName rost                     =
 >     [   EndOfLine
 >       , Unblocked fName, EndOfLine
 >       , Blanks 2, Unblocked $ show $ fst rost, EndOfLine
->       , Blanks 2, Unblocked $ show $ snd rost, EndOfLine, EndOfLine]
+>       , Blanks 2, Unblocked $ show $ map (T.unpack . showGM) (snd rost), EndOfLine, EndOfLine]
 
 The End

@@ -19,7 +19,6 @@ November 9, 2023
 >         , emitShowR
 >         , fillFieldL
 >         , fillFieldR
->         , gmId
 >         , openingRemarks
 >         , parens
 >         , reapEmissions
@@ -99,9 +98,6 @@ Quick & dirty way to format strings into tabular form
 >
 > emitDefault            :: (Show a) ⇒ a → Emission
 > emitDefault item                         = Unblocked (show item)
->
-> gmId                   :: (Show a) ⇒ a → Emission
-> gmId i                                   = emitShowL i 22
 >
 > reapEmissions          :: [Emission] → String
 > reapEmissions                            = concatMap makeString

@@ -25,7 +25,7 @@ Jingle-list will be rendered also if named in the plus argument.
 >       defDirectives
 >         {   client                       = "PCommand"
 >           , dReportVerbosity             = allOn
->           , useMonsterMidi               = False
+>           , useMonsterMidi               = True
 >           , synthSwitches                = sw} -- e.g. {useReverb = False}}
 >
 >     jingleDB           :: Map String [Song]

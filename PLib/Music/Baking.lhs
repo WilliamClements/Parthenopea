@@ -22,6 +22,7 @@ December 16, 2022
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring ( scoreOnsets )
 > import PLib.SoundFont.Utility
@@ -174,7 +175,7 @@ accessed in end time order.
 >         fillDur                          = 1.0
 >         fillTempo                        = urn.bTempo
 >
->     generateSection    :: PercussionSound
+>     generateSection    :: NPInstrumentName
 >                           → Volume
 >                           → SectionSpec
 >                           → InstrumentName
@@ -201,13 +202,13 @@ accessed in end time order.
 >         theInstFill                      =
 >           instrument inst $ makeInstFill fillBeats rng dXp sweep (fractionOf (stdLoudness vol) 0.60)
 >
-> makePercFill           :: Directives → PercussionSound → Rational → StdLoudness → Dur → Music1
-> makePercFill dives sound beats loud durP  = bandPart (makeNonPitched loud) m
+> makePercFill           :: Directives → NPInstrumentName → Rational → StdLoudness → Dur → Music1
+> makePercFill dives npi beats loud durP  = bandPart (makeNonPitched loud) m
 >   where
 >     m                                    =
 >       if dives.skipGlissandi
 >         then rest durP
->         else roll durP $ perc sound beats
+>         else roll durP ((perc $ forcePitchToPerc npi) beats)
 >
 > makeInstFill           :: Int → (AbsPitch, AbsPitch) → Double → Double → StdLoudness → Music1
 > makeInstFill beats (lo, hi) dXp _ loud   = note (qn * toRational beats) (p, [Volume (stdVelocity loud) {- WOX , Params [bend] -} ])
@@ -297,7 +298,7 @@ accessed in end time order.
 >     where
 >       vChoiceI         :: Array Int (InstrumentName, (AbsPitch, AbsPitch))
 >       vChoiceI                           = selectRanged choices
->       vChoiceP         :: Array Int PercussionSound
+>       vChoiceP         :: Array Int NPInstrumentName
 >       vChoiceP                           = listArray (0, length curatedP - 1) curatedP
 >
 >       curatedP                           = filter (not . flip elem blacklist) (snd allKinds)
@@ -306,7 +307,7 @@ accessed in end time order.
 >                  , Trombone,        Marimba,   Vibraphone,          ElectricGuitarJazz
 >                  , OrchestralHarp,  SlapBass1, HonkyTonkPiano,      Harpsichord
 >                  , HammondOrgan,    Violin,    Tuba]
->       blacklist = [MuteCuica, OpenCuica, LongWhistle, ShortWhistle, Vibraslap]
+>       blacklist        :: [NPInstrumentName] = map fromEnum [MuteCuica, OpenCuica, LongWhistle, ShortWhistle, Vibraslap]
 >
 > computeEnd             :: Double → Double → Double
 > computeEnd onset durE                    = min songLength (onset + durE)
@@ -319,7 +320,7 @@ Definitions ====================================================================
 >     , bWch             :: (InstrumentName, (AbsPitch, AbsPitch))
 >     , bOnset           :: Double
 >     , bXpose           :: Double
->     , bSnd             :: PercussionSound
+>     , bSnd             :: NPInstrumentName
 >     , bVol             :: Volume
 >     , bTempo           :: Double
 >     , bSweep           :: Double} deriving (Show, Eq, Ord)

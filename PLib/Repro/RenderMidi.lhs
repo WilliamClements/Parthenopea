@@ -28,7 +28,7 @@ July 7, 2026
 > import Euterpea.Music
 > import PLib.Music.SirenWork
 > import PLib.Repro.Render2
-> import PLib.SoundFont.Utility hiding ( NoteOn )
+> import PLib.SoundFont.Utility
 
 -----------------------------------------------------------------------------------------------------------------------
 

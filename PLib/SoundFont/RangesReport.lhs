@@ -1,4 +1,3 @@
-> {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 RangesReport
@@ -18,6 +17,7 @@ October 5, 2025
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import qualified Data.Text               as T
 > import Data.Time
 > import Debug.Trace ( traceIO )
 > import Euterpea.Music
@@ -32,6 +32,7 @@ October 5, 2025
 > import PLib.Repro.SynthesizerTest ( synthesizerTests )
 > import PLib.SoundFont.BootTest ( bootTests )
 > import PLib.SoundFont.Directives
+> import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
 
@@ -99,7 +100,7 @@ check all the incoming music for instrument range violations ===================
 >                                              else ""  
 >         doInstrument       :: InstrumentName → [Emission]
 >         doInstrument kind                =
->           [emitShowL kind 22
+>           [ToFieldL (T.unpack $ showGM kind) 22
 >          , emitShowL (instrumentPitchRange kind) 22
 >          , emitShowL (pitch lo) 8, Blanks 3
 >          , ToFieldL (indicator lo) 8
@@ -108,10 +109,10 @@ check all the incoming music for instrument range violations ===================
 >          , emitShowL (shred ^. shCount) 10, Blanks 5
 >          , ToFieldL strAlt 20, EndOfLine]
 >           
->         doPercussion       :: PercussionSound → [Emission]
->         doPercussion kind                =
->           [emitShowL kind 22
->          , emitShowL (fromEnum kind + 35) 22
+>         doPercussion       :: NPInstrumentName → [Emission]
+>         doPercussion npi                =
+>           [ToFieldL (T.unpack $ showGM npi) 22
+>          , emitShowL (pitch npi) 22
 >          , Blanks 38
 >          , emitShowL (shred ^. shCount) 15, EndOfLine]
 >

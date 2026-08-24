@@ -17,6 +17,7 @@ Apr 26, 2025
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.BasicSigFuns ( envLineSeg )
 > import Euterpea.IO.Audio.Types ( Clock(..), Signal )
+> import PLib.Music.SirenWork
 > import PLib.Repro.EnvelopesWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility

@@ -49,6 +49,7 @@ February 15, 2026
 > import Data.Maybe
 > import Euterpea.Music
 > import PLib.Debug
+> import PLib.Music.Siren
 > import PLib.Repro.Envelopes
 > import PLib.Repro.EnvelopesWork
 > import PLib.Repro.Modulation

@@ -10,6 +10,7 @@ August 3, 2026
 >
 > import Control.Lens hiding ( element )
 > import Data.Map.Strict (Map)
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.Music
@@ -17,6 +18,57 @@ August 3, 2026
   
 Utilities =============================================================================================================
 
+> type NPInstrumentName                    = Int
+> type GMKind                              = Either InstrumentName NPInstrumentName
+> type KeyNumber                           = AbsPitch
+> type Velocity                            = Volume
+>
+> npiNames               :: VB.Vector T.Text
+> npiNames                                = VB.generate 128 labor
+>   where
+>     labor              :: Int → T.Text
+>     labor n
+>       | n < 21                           = T.pack "illegal NPI pitch"
+>       | n < 35                           = rangeNPI n
+>       | n < 81                           = T.show (toEnum (n - 35)::PercussionSound)
+>       | n < 108                          = rangeNPI n
+>       | otherwise                        = T.pack "illegal NPI pitch"
+>     rangeNPI           :: Int → T.Text
+>     rangeNPI n                           =
+>       case n of
+>         21                               → T.pack "Brush Tap 1"
+>         22                               → T.pack "Brush Tap 2"
+>         23                               → T.pack "Brush Tap 3"
+>         24                               → T.pack "Brush Tap 4"
+>         25                               → T.pack "Brush Tap 5"
+>         26                               → T.pack "Brush Tap 6"
+>         27                               → T.pack "High Q"
+>         28                               → T.pack "Whip / Slapstick"
+>         29                               → T.pack "Scratch Push"
+>         30                               → T.pack "Scratch Pull"
+>         31                               → T.pack "Stick Click"
+>         32                               → T.pack "Chirp"
+>         33                               → T.pack "Metronome Click"
+>         34                               → T.pack "Metronome Bell"
+>         82                               → T.pack "Shaker"
+>         83                               → T.pack "Sleigh Bell"
+>         84                               → T.pack "Bell Tree"
+>         85                               → T.pack "Castanets"
+>         86                               → T.pack "Mute Surdo"
+>         87                               → T.pack "Open Surdo"
+>         _                                → T.pack "Custom Effect"
+>
+> showNPI                :: NPInstrumentName → String
+> showNPI npi                              =
+>   let
+>     fName                                = "showNPI"
+>     addendum           :: String         = "(" ++ show npi ++ ")"
+>   in
+>     profess
+>       (0 <= npi && npi < 128)
+>       (unwords [fName, show npi, "is a wild pitch - not a percussion type selector"])
+>       (T.unpack (npiNames VB.! npi) ++ addendum)
+>
 > data NEvent = On | Off
 >   deriving (Eq, Ord, Show)
 >

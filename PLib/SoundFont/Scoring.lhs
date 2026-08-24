@@ -19,6 +19,7 @@ September 12, 2024
 >        , dropped
 >        , establishWinners
 >        , GMChoices(..)
+>        , GMPlayable(..)
 >        , hasImpact
 >        , Impact(..)
 >        , Matches(..)
@@ -45,11 +46,13 @@ September 12, 2024
 > import qualified Data.Map.Lazy           as Lazy
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
+> import qualified Data.Text               as T
 > import Data.Maybe
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.Repro.Emission
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Directives
@@ -69,7 +72,7 @@ In order of when they occur in the overall process:
                       Percussion winners go mostly by matching incoming pitch with Zonal key range.
   
 2. artifact grading - Before rendering, we bind the tournament winner (highest grade) to each GM InstrumentName or
-                      PercussionSound. Empirically measured attributes (stereo, number of splits, fuzziness, etc.)
+                      NPInstrumentName. Empirically measured attributes (stereo, number of splits, fuzziness, etc.)
                       are weighted, summed, and compared.
 
 3. zone scoring     - Nowadays  we just crunch all the pitch and velocity ranges so that incoming notes are
@@ -102,12 +105,14 @@ use "matching as" cache ========================================================
 >
 > class GMPlayable a where
 >   toGMKind             :: a → GMKind
->   select               :: ([InstrumentName], [PercussionSound]) → Bool → [a]
+>   showGM               :: a → T.Text
+>   select               :: ([InstrumentName], [NPInstrumentName]) → Bool → [a]
 >   specialCase          :: a → Bool
 >   getFuzzMap           :: FFMatches → Map a Fuzz
 >
 > instance GMPlayable InstrumentName where
 >   toGMKind                               = Left
+>   showGM                                 = T.show
 >   select rost narrowInstrumentScope      =
 >     if narrowInstrumentScope
 >       then fst rost
@@ -115,8 +120,9 @@ use "matching as" cache ========================================================
 >   specialCase kind                       = Percussion == kind
 >   getFuzzMap                             = ffInst
 >
-> instance GMPlayable PercussionSound where
+> instance GMPlayable NPInstrumentName where
 >   toGMKind                               = Right
+>   showGM                                 = T.pack . showNPI  
 >   select rost narrowInstrumentScope      =
 >     if narrowInstrumentScope
 >       then snd rost
@@ -132,7 +138,7 @@ use "matching as" cache ========================================================
 >   splitScore _ pzs                       = fromIntegral (length pzs)
 >   fuzzFactor _                           = 7/8
 >
-> instance SFScorable PercussionSound where
+> instance SFScorable NPInstrumentName where
 >   splitScore _ _                         = 1
 >   fuzzFactor _                           = 3/4
 >
@@ -140,7 +146,7 @@ use "matching as" cache ========================================================
 >   FFMatches {
 >     ffInput            :: !String
 >   , ffInst             :: Map InstrumentName Fuzz
->   , ffPerc             :: Map PercussionSound Fuzz} deriving Show
+>   , ffPerc             :: Map NPInstrumentName Fuzz} deriving Show
 >
 > data Matches                             =
 >   Matches {
@@ -331,10 +337,10 @@ Scoring stuff ==================================================================
 > qqHints                :: Map HintId HintBody
 > qqHints                                  = Map.fromList myHints
 >
-> establishWinners       :: ([InstrumentName], [PercussionSound])
->                           → (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
+> establishWinners       :: ([InstrumentName], [NPInstrumentName])
+>                           → (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 >                           → ResultDispositions
->                           → IO ((Map InstrumentName GMChoices, Map PercussionSound GMChoices), ResultDispositions)
+>                           → IO ((Map InstrumentName GMChoices, Map NPInstrumentName GMChoices), ResultDispositions)
 > establishWinners rost m2 rd              = do
 >   return ((cI, cP), rd'')
 >   where
@@ -364,7 +370,7 @@ Scoring stuff ==================================================================
 >           GMChoices
 >             True
 >             pergm
->             [Blanks 3, gmId k, Unblocked "(pseudo-instrument)", EndOfLine]
+>             [Blanks 3, ToFieldL (T.unpack $ showGM k) 22, Unblocked "(pseudo-instrument)", EndOfLine]
 >       | otherwise                        =
 >           GMChoices
 >             False
@@ -375,18 +381,18 @@ Scoring stuff ==================================================================
 >         pergm                            = mscored >>= (Just . pPerGMKey)
 >
 >         trueChoice kind scored           =
->           [Blanks 3, gmId kind, Unblocked " ... "] ++ showPerGM scored ++ [EndOfLine]
+>           [Blanks 3, ToFieldL (T.unpack $ showGM kind) 22, Unblocked " ... "] ++ showPerGM scored ++ [EndOfLine]
 >         falseChoice kind                 =
->           [Blanks 3, gmId kind, Unblocked " not found", EndOfLine]
+>           [Blanks 3, ToFieldL (T.unpack $ showGM kind) 22, Unblocked " not found", EndOfLine]
 
 tournament starts here ================================================================================================
 
 > proposeCandidates      :: Directives
->                           → ([InstrumentName], [PercussionSound]) 
+>                           → ([InstrumentName], [NPInstrumentName]) 
 >                           → VB.Vector (LazyI PreZone)
 >                           → Map PerGMKey PerInstrument
 >                           → Matches
->                           → IO (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
+>                           → IO (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 > proposeCandidates dives rost vpzdbs perIs matches
 >                                          = do
 >   return $ Map.foldlWithKey propose (Map.empty, Map.empty) perIs
@@ -396,9 +402,9 @@ tournament starts here =========================================================
 >     narrow                               = dives.narrowRosterForBoot
 >     competes                             = dives.multipleCompetes
 >
->     propose            :: (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
+>     propose            :: (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 >                           → PerGMKey → PerInstrument
->                           → (Map InstrumentName [PerGMScored], Map PercussionSound [PerGMScored])
+>                           → (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 >     propose (wI, wP) pergmI perI         = (proposeInst, proposePerc)
 >       where
 >         pzdb           :: LazyI PreZone
@@ -411,7 +417,7 @@ tournament starts here =========================================================
 >           in
 >             proposeXAs iMatches wI pergmI
 >            
->         proposePerc    :: Map PercussionSound [PerGMScored]
+>         proposePerc    :: Map NPInstrumentName [PerGMScored]
 >         proposePerc                      = IntMap.foldl' propose wP pergmsP
 >           where
 >             pergmsP                      = IntMap.fromSet cv (ownedOnly perI)
@@ -424,13 +430,13 @@ tournament starts here =========================================================
 >               where
 >                 trace_PF                 = unwords [fName, show pergmP, show mz
 >                                                   , show (mz >>= getAP)
->                                                   , show (mz >>= getAP >>= pitchToPerc)]
+>                                                   , show (mz >>= getAP >>= pitchToPerc)] --WOX
 >
 >                 mz     :: Maybe PreZone
 >                 mz                       =
 >                   pergmP.pgkwBag >>= Just . (pzdb LazyI.!) . fromIntegral
->                 mkind  :: Maybe PercussionSound
->                 mkind                    = mz >>= getAP >>= pitchToPerc
+>                 mkind  :: Maybe NPInstrumentName
+>                 mkind                    = mz >>= getAP >>= pitchToNPI
 >                 mffm   :: Maybe FFMatches
 >                 mffm                     =
 >                   mz >>= (zdSampleIndex . pzDigest)
@@ -442,7 +448,7 @@ tournament starts here =========================================================
 >     getAP pz                             =
 >       pz.pzDigest.zdKeyRange
 >       >>= Just . singleton
->       >>= Just . (++) (singleton percPitchRange)
+>       >>= Just . (++) (singleton percPitchRangeW)
 >       >>= intersectRanges
 >       >>= Just . fromIntegral . fst
 >
@@ -862,9 +868,11 @@ Utilities ======================================================================
 >       Gunshot                   → Just $ singleton "gunshot"
 >       _                         → Nothing
 >
-> percussionConFFKeys    :: PercussionSound → Maybe (PercussionSound, [String])
-> percussionConFFKeys p = embed p keys
+> percussionConFFKeys    :: NPInstrumentName → Maybe (NPInstrumentName, [String])
+> percussionConFFKeys npi                  = embed npi keys
 >   where
+>     p                                    = forcePitchToPerc npi
+>
 >     keys = case p of
 >       AcousticBassDrum          → Just            ["elec"]
 >       AcousticSnare             → Just            ["elec"]
@@ -872,9 +880,11 @@ Utilities ======================================================================
 >       ClosedHiHat               → Just            ["door"]
 >       _                         → Nothing
 >
-> percussionProFFKeys    :: PercussionSound → Maybe (PercussionSound, [String])
-> percussionProFFKeys p = embed p keys
+> percussionProFFKeys    :: NPInstrumentName → Maybe (NPInstrumentName, [String])
+> percussionProFFKeys npi                  = embed npi keys
 >   where
+>     p                                    = forcePitchToPerc npi
+>
 >     keys = case p of
 >       AcousticBassDrum          → Just            ["drum", "acous", "bass", "concert"]
 >       BassDrum1                 → Just            ["kick", "drum", "bass"]

@@ -21,7 +21,7 @@ June 16, 2025
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
-> import Euterpea.Music ( InstrumentName, PercussionSound )
+> import Euterpea.Music ( InstrumentName )
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
 > import PLib.Repro.Emission
@@ -36,7 +36,6 @@ June 16, 2025
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.TournamentReport ( printChoices, writeTournamentReport )
-> import PLib.SoundFont.Utility
 > import qualified System.FilePattern.Directory
 >                                          as FP
   
@@ -98,7 +97,7 @@ Implement PCommand =============================================================
 >                                                       else partitionEithers (Map.keys ding)
 >     verbo                                = dives.dReportVerbosity
 >
-> buildRuntime           :: Directives → ([InstrumentName], [PercussionSound]) → VB.Vector SFFileBoot → IO SFRuntime
+> buildRuntime           :: Directives → ([InstrumentName], [NPInstrumentName]) → VB.Vector SFFileBoot → IO SFRuntime
 > buildRuntime dives rost vFilesBoot_      = do
 >   putStrLn fName
 >   (vFilesBoot, FileSurvey _ insts matches rd)
@@ -114,8 +113,7 @@ Implement PCommand =============================================================
 >   CM.when (verbo.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
 >   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
 >   CM.when (verbo.dForScan > 0)           (writeScanReport dives verbo.dForScan vFilesBoot rd')
->   runt                                   ← prepareRuntime dives rost vFilesBoot insts (wonI, wonP)
->   return runt{zWinners = (wonI, wonP)}
+>   prepareRuntime dives rost vFilesBoot insts (wonI, wonP)
 >   where
 >     fName                                = "buildRuntime"
 >

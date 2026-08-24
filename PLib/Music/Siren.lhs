@@ -27,13 +27,18 @@ December 12, 2022
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
 > import PLib.Music.SirenWork
-> import PLib.Repro.RenderMidi
+> import PLib.Repro.RenderMidi hiding ( NoteOn )
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
 > import System.Random ( mkStdGen, Random(randomR), StdGen )
   
-Utilities =============================================================================================================
+Siren is concerned with Songs and Music ===============================================================================
 
+> allKinds               :: ([InstrumentName], [NPInstrumentName])
+> allKinds                                 =
+>   (  map toEnum [fromEnum AcousticGrandPiano .. fromEnum Gunshot]
+>    , uncurry deriveRange npiPitchRange )
+>
 > addDur                 :: Dur → [Dur → Music a] → Music a
 > addDur durA ns                           =
 >   let
@@ -58,6 +63,33 @@ Utilities ======================================================================
 > metro setting durM                       = 60 / (fromIntegral setting * durM)
 >
 > metro2                                   = metro 120 qn
+
+note-on abstraction ===================================================================================================
+
+> data NoteOn                              =
+>   NoteOn {
+>     noteOnVel          :: Velocity
+>   , noteOnKey          :: KeyNumber} deriving (Eq, Ord, Show)
+>
+> carefulNoteOn      :: Bool → Velocity → KeyNumber → NoteOn
+> carefulNoteOn hack volIn pchIn           = NoteOn (safeMidiValue volIn) (safeMidiValue pchIn)
+>   where
+>     fName                                = "carefulNoteOn"
+>
+>     safeMidiValue      :: Int → Int
+>     safeMidiValue x                      =
+>       let
+>         x'                               = clip (0, qMidiInt128 - 1) x
+>       in
+>         profess
+>           (hack || x == x')
+>           (unwords [fName, "wild", show (volIn, pchIn), show (x, x')])
+>           x'
+>
+> noonAsCoords           :: NoteOn → ([Word], [Word])
+> noonAsCoords noon                        =
+>   (  [fromIntegral noon.noteOnKey, fromIntegral noon.noteOnVel, 0]
+>    , [fromIntegral noon.noteOnKey, fromIntegral noon.noteOnVel, 1])
   
 Extracting passage information from Music1 ============================================================================
 
@@ -593,7 +625,7 @@ examine song for instrument and percussion usage ===============================
 > instance Glue MEvent where
 >   ainst mev                              =
 >     case mev.eInst of
->       Percussion                         → Right $ forcePitchToPerc mev.ePitch
+>       Percussion                         → Right $ forcePitchToNPI mev.ePitch
 >       _                                  → Left mev.eInst
 >   apitch mev                             = mev.ePitch
 >   atime mev                              = fromRational mev.eTime
@@ -601,7 +633,7 @@ examine song for instrument and percussion usage ===============================
 > instance Glue NoteMsg where
 >   ainst nm                               =
 >     if nm ^. smInstId < 0
->       then Right $ forcePitchToPerc (nm ^. smPitch)
+>       then Right $ forcePitchToNPI (nm ^. smPitch)
 >       else Left $ toEnum $ nm ^. smInstId
 >   apitch nm                              = nm ^. smPitch
 >   atime nm                               = fromRational (nm ^. smTime)
@@ -670,7 +702,7 @@ examine song for instrument and percussion usage ===============================
 perc helpers ==========================================================================================================
 
 > percm                  :: PercussionSound → [Dur] → Music Pitch
-> percm p durs                             = line (map (perc p) durs)
+> percm psound durs                        = line (map (perc psound) durs)
 >
 > percBDqn, percOHHqn, percCHHqn, percCCqn, percRCqn, percSDqn, percLTqn, percHTqn
 >                        :: Music Pitch
@@ -755,21 +787,36 @@ music-related utilities ========================================================
 > roll                                     = trill  0
 > rolln                                    = trilln 0
 >
-> percPitchRange         :: (Word, Word)
-> percPitchRange                           = ((fromIntegral . fromEnum) AcousticBassDrum + 35
+> percPitchRange         :: (Int, Int)
+> percPitchRange                           = (fromEnum AcousticBassDrum + 35
+>                                           , fromEnum OpenTriangle + 35)
+>
+> percPitchRangeW        :: (Word, Word)
+> percPitchRangeW                          = ((fromIntegral . fromEnum) AcousticBassDrum + 35
 >                                           , (fromIntegral . fromEnum) OpenTriangle + 35)
+>
+> newPercRange                             = False
+> npiPitchRange          :: (Int, Int)
+> npiPitchRange                            = if newPercRange
+>                                              then (21, 108)
+>                                              else percPitchRange
 >
 > forcePitchToPerc       :: AbsPitch → PercussionSound
 > forcePitchToPerc ap                      = deJust (unwords ["no PercussionSound at", show ap]) (pitchToPerc ap)
 >
+> forcePitchToNPI        :: AbsPitch → NPInstrumentName
+> forcePitchToNPI ap                       = deJust (unwords ["no NPInstrumentName at", show ap]) (pitchToNPI ap)
+>
 > pitchToPerc            :: AbsPitch → Maybe PercussionSound
 > pitchToPerc ap                           =
->   let
->     ap'                :: Word           = fromIntegral ap
->   in
->     if ap' == clip percPitchRange ap'
->       then Just $ toEnum (ap - 35)
->       else Nothing
+>   if ap == clip percPitchRange ap
+>     then Just $ toEnum (ap - 35)
+>     else Nothing
+>
+> pitchToNPI             :: AbsPitch → Maybe NPInstrumentName -- WOX
+> pitchToNPI ap                            = if ap == clip npiPitchRange ap
+>                                              then Just ap
+>                                              else Nothing
 
 Conversion functions between midi file path and Song ==================================================================
  

@@ -21,6 +21,7 @@ August 15, 2025
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.Repro.Chart
 > import PLib.Repro.Envelopes
 > import PLib.SoundFont.Directives

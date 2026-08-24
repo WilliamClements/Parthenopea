@@ -29,15 +29,7 @@ October 8, 2025
 > import Euterpea.IO.MIDI.GeneralMidi ( )
 > import Euterpea.Music
 >
-> type GMKind                              = Either InstrumentName PercussionSound
-> type KeyNumber                           = AbsPitch
-> type Velocity                            = Volume
 > type Node                                = Int
->
-> allKinds               :: ([InstrumentName], [PercussionSound])
-> allKinds                                 =
->   (  map toEnum [fromEnum AcousticGrandPiano .. fromEnum Gunshot]
->    , map toEnum [fromEnum AcousticBassDrum .. fromEnum OpenTriangle])
 >
 > qMidiWord128           :: Word
 > qMidiWord128                             = 128
@@ -78,33 +70,6 @@ ranges/numerics ================================================================
 >
 > inZRange               :: (Ix a, Num a) ⇒ a → a → Bool
 > inZRange x y                             = inRange (0, y - 1) x 
-
-note-on abstraction ===================================================================================================
-
-> data NoteOn                              =
->   NoteOn {
->     noteOnVel          :: Velocity
->   , noteOnKey          :: KeyNumber} deriving (Eq, Ord, Show)
->
-> carefulNoteOn      :: Bool → Velocity → KeyNumber → NoteOn
-> carefulNoteOn hack volIn pchIn           = NoteOn (safeMidiValue volIn) (safeMidiValue pchIn)
->   where
->     fName                                = "carefulNoteOn"
->
->     safeMidiValue      :: Int → Int
->     safeMidiValue x                      =
->       let
->         x'                               = clip (0, qMidiInt128 - 1) x
->       in
->         profess
->           (hack || x == x')
->           (unwords [fName, "wild", show (volIn, pchIn), show (x, x')])
->           x'
->
-> noonAsCoords           :: NoteOn → ([Word], [Word])
-> noonAsCoords noon                        =
->   (  [fromIntegral noon.noteOnKey, fromIntegral noon.noteOnVel, 0]
->    , [fromIntegral noon.noteOnKey, fromIntegral noon.noteOnVel, 1])
 
 graph Theory ==========================================================================================================
 

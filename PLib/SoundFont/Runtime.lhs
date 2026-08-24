@@ -30,6 +30,7 @@ February 1, 2025
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.Siren
+> import PLib.Music.SirenWork
 > import PLib.Repro.Smashing
 > import PLib.Repro.Synthesizer ( eutSynthesize )
 > import PLib.Repro.Zone
@@ -41,8 +42,8 @@ February 1, 2025
 > data SFRuntime                           =
 >   SFRuntime {
 >     zDirectives        :: Directives
->   , zRoster            :: ([InstrumentName], [PercussionSound])
->   , zWinners           :: (Map InstrumentName GMChoices, Map PercussionSound GMChoices)
+>   , zRoster            :: ([InstrumentName], [NPInstrumentName])
+>   , zWinners           :: (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
 >   , zRuntimeFiles      :: IntMap SFFileRuntime         {- [FileIndex → SFFileRuntime]   -}
 >   , zInstrumentMap     :: [(InstrumentName, Instr (Stereo AudRate))]}
 > instance Show SFRuntime where
@@ -70,10 +71,10 @@ February 1, 2025
 cache SoundFont data that is only needed for Runtime ==================================================================
 
 > prepareRuntime     :: Directives
->                       → ([InstrumentName], [PercussionSound]) 
+>                       → ([InstrumentName], [NPInstrumentName]) 
 >                       → VB.Vector SFFileBoot
 >                       → Map PerGMKey PerInstrument
->                       → (Map InstrumentName GMChoices, Map PercussionSound GMChoices)
+>                       → (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
 >                       → IO SFRuntime
 > prepareRuntime dives rost vFilesBoot perIs choices
 >                                          = do
@@ -154,7 +155,7 @@ cache SoundFont data that is only needed for Runtime ===========================
 define signal functions and instrument maps to support rendering ======================================================
 
 > prepareInstruments     :: SFRuntime
->                           → (Map InstrumentName GMChoices, Map PercussionSound GMChoices)
+>                           → (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
 >                           → IO [(InstrumentName, Instr (Stereo AudRate))]
 > prepareInstruments runt choices          = do
 >     return $ (Percussion, assignPercussion) : imap
@@ -183,8 +184,8 @@ define signal functions and instrument maps to support rendering ===============
 >           case lookup kind pmap of
 >             Nothing    → error $ unwords ["Percussion does not have", show kind, "in the supplied pmap."]
 >             Just x     → x
->         kind           :: PercussionSound
->         kind                             = forcePitchToPerc pch
+>         kind           :: NPInstrumentName
+>         kind                             = forcePitchToNPI pch
 >
 > instrumentSF           :: ∀ p . Clock p ⇒
 >                           SFRuntime
