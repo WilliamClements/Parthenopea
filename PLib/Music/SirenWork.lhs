@@ -26,48 +26,46 @@ Utilities ======================================================================
 > npiNames               :: VB.Vector T.Text
 > npiNames                                = VB.generate 128 labor
 >   where
->     labor              :: Int → T.Text
 >     labor n
 >       | n < 21                           = T.pack "illegal NPI pitch"
->       | n < 35                           = rangeNPI n
->       | n < 81                           = T.show (toEnum (n - 35)::PercussionSound)
->       | n < 108                          = rangeNPI n
+>       | n < 35                           = T.pack $ rangeNPI n
+>       | n < 82                           = T.show (toEnum (n - 35)::PercussionSound)
+>       | n < 108                          = T.pack $ rangeNPI n
 >       | otherwise                        = T.pack "illegal NPI pitch"
->     rangeNPI           :: Int → T.Text
 >     rangeNPI n                           =
 >       case n of
->         21                               → T.pack "Brush Tap 1"
->         22                               → T.pack "Brush Tap 2"
->         23                               → T.pack "Brush Tap 3"
->         24                               → T.pack "Brush Tap 4"
->         25                               → T.pack "Brush Tap 5"
->         26                               → T.pack "Brush Tap 6"
->         27                               → T.pack "High Q"
->         28                               → T.pack "Whip / Slapstick"
->         29                               → T.pack "Scratch Push"
->         30                               → T.pack "Scratch Pull"
->         31                               → T.pack "Stick Click"
->         32                               → T.pack "Chirp"
->         33                               → T.pack "Metronome Click"
->         34                               → T.pack "Metronome Bell"
->         82                               → T.pack "Shaker"
->         83                               → T.pack "Sleigh Bell"
->         84                               → T.pack "Bell Tree"
->         85                               → T.pack "Castanets"
->         86                               → T.pack "Mute Surdo"
->         87                               → T.pack "Open Surdo"
->         _                                → T.pack "Custom Effect"
+>         21                               → "Brush Tap 1"
+>         22                               → "Brush Tap 2"
+>         23                               → "Brush Tap 3"
+>         24                               → "Brush Tap 4"
+>         25                               → "Brush Tap 5"
+>         26                               → "Brush Tap 6"
+>         27                               → "High Q"
+>         28                               → "Whip / Slapstick"
+>         29                               → "Scratch Push"
+>         30                               → "Scratch Pull"
+>         31                               → "Stick Click"
+>         32                               → "Chirp"
+>         33                               → "Metronome Click"
+>         34                               → "Metronome Bell"
+>         82                               → "Shaker"
+>         83                               → "Sleigh Bell"
+>         84                               → "Bell Tree"
+>         85                               → "Castanets"
+>         86                               → "Mute Surdo"
+>         87                               → "Open Surdo"
+>         _                                → "Custom Effect"
 >
 > showNPI                :: NPInstrumentName → String
 > showNPI npi                              =
 >   let
 >     fName                                = "showNPI"
->     addendum           :: String         = "(" ++ show npi ++ ")"
+>     addendum           :: T.Text         = T.pack $ "(" ++ show npi ++ ")"
 >   in
 >     profess
 >       (0 <= npi && npi < 128)
 >       (unwords [fName, show npi, "is a wild pitch - not a percussion type selector"])
->       (T.unpack (npiNames VB.! npi) ++ addendum)
+>       (T.unpack $ (npiNames VB.! npi) `T.append` addendum)
 >
 > data NEvent = On | Off
 >   deriving (Eq, Ord, Show)

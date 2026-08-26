@@ -189,8 +189,8 @@ use "matching as" cache ========================================================
 >     ias = createFuzzMap instrumentProFFKeys
 >     ibs = createFuzzMap instrumentConFFKeys
 >
->     pas = createFuzzMap percussionProFFKeys
->     pbs = createFuzzMap percussionConFFKeys
+>     pas = createFuzzMap npiProFFKeys
+>     pbs = createFuzzMap npiConFFKeys
 > 
 > data ArtifactGrade =
 >   ArtifactGrade {
@@ -402,9 +402,6 @@ tournament starts here =========================================================
 >     narrow                               = dives.narrowRosterForBoot
 >     competes                             = dives.multipleCompetes
 >
->     propose            :: (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
->                           → PerGMKey → PerInstrument
->                           → (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 >     propose (wI, wP) pergmI perI         = (proposeInst, proposePerc)
 >       where
 >         pzdb           :: LazyI PreZone
@@ -423,34 +420,31 @@ tournament starts here =========================================================
 >             pergmsP                      = IntMap.fromSet cv (ownedOnly perI)
 >                                              where cv bix = pergmI {pgkwBag = (Just . fromIntegral) bix}
 >             propose wpFold pergmP
->               | traceNot trace_PF False  = undefined
->               | null mkind               = wpFold
->               | null mffm                = wpFold
+>               | isNothing mkind          = wpFold
+>               | isNothing mffm           = wpFold
 >               | otherwise                = proposeXAs ffm wpFold pergmP
 >               where
->                 trace_PF                 = unwords [fName, show pergmP, show mz
->                                                   , show (mz >>= getAP)
->                                                   , show (mz >>= getAP >>= pitchToPerc)] --WOX
->
->                 mz     :: Maybe PreZone
->                 mz                       =
->                   pergmP.pgkwBag >>= Just . (pzdb LazyI.!) . fromIntegral
+>                 mz     :: Maybe PreZone  = pergmP.pgkwBag >>= Just . (pzdb LazyI.!) . fromIntegral
 >                 mkind  :: Maybe NPInstrumentName
->                 mkind                    = mz >>= getAP >>= pitchToNPI
+>                                          = mz >>= getAP >>= pitchToNPI
 >                 mffm   :: Maybe FFMatches
->                 mffm                     =
+>                                          =
 >                   mz >>= (zdSampleIndex . pzDigest)
 >                      >>= Just . PreSampleKey pergmI.pgkwFile
 >                      >>= (`Lazy.lookup` matches.mSMatches)
 >                 ffm                      = deJust (unwords [fName, "mffm"]) mffm
 >
 >     getAP  :: PreZone → Maybe AbsPitch
->     getAP pz                             =
->       pz.pzDigest.zdKeyRange
->       >>= Just . singleton
->       >>= Just . (++) (singleton percPitchRangeW)
->       >>= intersectRanges
->       >>= Just . fromIntegral . fst
+>     getAP pz                             = pz.pzDigest.zdKeyRange >>= pickAbsPitch 
+>       where
+>         pickAbsPitch   :: (Word, Word) → Maybe AbsPitch
+>         pickAbsPitch (lo, hi)            =
+>           let
+>             intersected                  = BF.bimap (max lo) (min hi) npiPitchRangeW
+>           in
+>             if uncurry (>) intersected
+>               then Nothing
+>               else (Just . fromIntegral . fst) intersected
 >
 >     proposeXAs         :: ∀ a. (Ord a, SFScorable a, Show a) ⇒
 >                           FFMatches
@@ -868,24 +862,60 @@ Utilities ======================================================================
 >       Gunshot                   → Just $ singleton "gunshot"
 >       _                         → Nothing
 >
-> percussionConFFKeys    :: NPInstrumentName → Maybe (NPInstrumentName, [String])
-> percussionConFFKeys npi                  = embed npi keys
+> npiConFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [String])
+> npiConFFKeys npi                         = embed npi keys
 >   where
->     p                                    = forcePitchToPerc npi
+>     keys
+>       | npi == clip percPitchRange npi   = pkeys
+>       | otherwise                        = nkeys
 >
->     keys = case p of
+>     nkeys                                = Nothing
+>     pkeys                                = case forcePitchToPerc npi of
 >       AcousticBassDrum          → Just            ["elec"]
 >       AcousticSnare             → Just            ["elec"]
 >       BassDrum1                 → Just            ["orch", "concert"]
 >       ClosedHiHat               → Just            ["door"]
 >       _                         → Nothing
 >
-> percussionProFFKeys    :: NPInstrumentName → Maybe (NPInstrumentName, [String])
-> percussionProFFKeys npi                  = embed npi keys
+> npiProFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [String])
+> npiProFFKeys npi                         = embed npi keys
 >   where
->     p                                    = forcePitchToPerc npi
+>     keys
+>       | npi == clip percPitchRange npi   = pkeys
+>       | otherwise                        = nkeys
 >
->     keys = case p of
+>     nkeys
+>       | npi < 21                         = Nothing
+>       | npi < 35                         =
+>         case npi of
+>           21                             → Just            ["tap", "brush", "tap1"]
+>           22                             → Just            ["tap", "brush", "tap2"]
+>           23                             → Just            ["tap", "brush", "tap3"]
+>           24                             → Just            ["tap", "brush", "tap4"]
+>           25                             → Just            ["tap", "brush", "tap5"]
+>           26                             → Just            ["tap", "brush", "tap6"]
+>           27                             → Just            ["highq"]
+>           28                             → Just            ["whip", "slap"]
+>           29                             → Just            ["scratch", "push"]
+>           30                             → Just            ["scratch", "pull"]
+>           31                             → Just            ["stick", "click"]
+>           32                             → Just            ["chirp", "click"]
+>           33                             → Just            ["metro", "click"]
+>           34                             → Just            ["metro", "bell"]
+>           _                              → Nothing
+>       | npi < 82                         = Nothing
+>       | npi < 109                        =
+>         case npi of
+>           82                             → Just            ["shaker"]
+>           83                             → Just            ["bell", "sleigh", "jingle"]
+>           84                             → Just            ["tree", "bell"]
+>           85                             → Just            ["casta"]
+>           86                             → Just            ["surdo", "mute", "stroke", "dead"]
+>           87                             → Just            ["surdo", "open"]
+>           _                              → Just            ["custom", "effect"]
+>       | otherwise                        = Nothing
+>
+>     pkeys                                = case forcePitchToPerc npi of
 >       AcousticBassDrum          → Just            ["drum", "acous", "bass", "concert"]
 >       BassDrum1                 → Just            ["kick", "drum", "bass"]
 >       SideStick                 → Just            ["side", "stick"]

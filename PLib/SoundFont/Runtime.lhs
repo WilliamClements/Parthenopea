@@ -179,13 +179,11 @@ define signal functions and instrument maps to support rendering ===============
 >     assignPercussion   :: ∀ p . Clock p ⇒ Instr (Stereo p)
 >     assignPercussion pDur pch vol ps     = assignInstrument pergm pDur pch vol ps
 >       where
->         pergm                            = stdPerGMKey wF (fromIntegral wI)
->         (wF, wI)                         =
->           case lookup kind pmap of
->             Nothing    → error $ unwords ["Percussion does not have", show kind, "in the supplied pmap."]
->             Just x     → x
->         kind           :: NPInstrumentName
 >         kind                             = forcePitchToNPI pch
+>         (wF, wI)                         = fromMaybe
+>                                              (error $ unwords ["Percussion does not have", show kind, "in the supplied pmap."])
+>                                              (lookup kind pmap)
+>         pergm                            = stdPerGMKey wF (fromIntegral wI)
 >
 > instrumentSF           :: ∀ p . Clock p ⇒
 >                           SFRuntime

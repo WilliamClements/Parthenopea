@@ -598,11 +598,11 @@ instrument range checking ======================================================
 >   where
 >     oChanger (p, nas)                    =
 >       let
->         digest                           = slurpNas nas
+>         nad                              = slurpNas nas
 >       in
->         (p, if isJust (digest ^. nadName)
+>         (p, if isJust (nad ^. nadName)
 >               then nas
->               else nas ++ ([Volume (stdVelocity bp.bpHomeVelocity) | isNothing (digest ^. nadVolume)]))
+>               else nas ++ ([Volume (stdVelocity bp.bpHomeVelocity) | isNothing (nad ^. nadVolume)]))
 >
 > bendNote               :: BandPart → PitchClass → Octave → Dur → AbsPitch → Music1
 > bendNote bp pc o durB _                  =
@@ -663,6 +663,13 @@ examine song for instrument and percussion usage ===============================
 >                                              then shredMusic music
 >                                              else shredMidi nms
 >   return $ Song name music ding nms
+>   where
+>     shredMusic m                         =
+>       let
+>         mevs                             = fst $ musicToMEvents defaultContext (toMusic1 m)
+>       in
+>         foldl' updShredding Map.empty mevs
+>     shredMidi nms                        = foldl' updShredding Map.empty (concat nms)
 >
 > songTimeAndNoteCount   :: Song → String
 > songTimeAndNoteCount (Song _ music shreds nms)                =
@@ -677,14 +684,6 @@ examine song for instrument and percussion usage ===============================
 > updShredding          :: ∀ e . Glue e ⇒ Map GMKind Shred → e → Map GMKind Shred
 > updShredding ding glue                   =
 >    Map.insertWith combineShreds (ainst glue) (initShred glue) ding
->
-> shredMusic             :: ToMusic1 a ⇒ Music a → Map GMKind Shred
-> shredMusic m                             = foldl' updShredding Map.empty mevs
->   where
->     mevs                                 = fst $ musicToMEvents defaultContext (toMusic1 m)
->
-> shredMidi              :: [[NoteMsg]] → Map GMKind Shred
-> shredMidi nms                            = foldl' updShredding Map.empty (concat nms)
 >
 > critiqueShred          :: (GMKind, Shred) → [(InstrumentName, [String])]
 > critiqueShred (kind, shred)              = critiqueNote (shred ^. shLowNote) ++ critiqueNote (shred ^. shHighNote)
@@ -791,11 +790,10 @@ music-related utilities ========================================================
 > percPitchRange                           = (fromEnum AcousticBassDrum + 35
 >                                           , fromEnum OpenTriangle + 35)
 >
-> percPitchRangeW        :: (Word, Word)
-> percPitchRangeW                          = ((fromIntegral . fromEnum) AcousticBassDrum + 35
->                                           , (fromIntegral . fromEnum) OpenTriangle + 35)
+> npiPitchRangeW         :: (Word, Word)
+> npiPitchRangeW                           = BF.bimap fromIntegral fromIntegral npiPitchRange
 >
-> newPercRange                             = False
+> newPercRange                             = True
 > npiPitchRange          :: (Int, Int)
 > npiPitchRange                            = if newPercRange
 >                                              then (21, 108)

@@ -26,8 +26,8 @@ November 9, 2023
 >         , writeFileBySections ) where
 >
 > import Data.List ( singleton )
-> import Data.Time
-> import PLib.SoundFont.Utility
+> import Data.Time ( ZonedTime )
+> import PLib.SoundFont.Utility ( formatDiffTime )
 
 Emission capability ===================================================================================================
 
