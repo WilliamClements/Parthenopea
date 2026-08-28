@@ -211,7 +211,7 @@ accessed in end time order.
 >         else roll durP ((perc $ forcePitchToPerc npi) beats)
 >
 > makeInstFill           :: Int → (AbsPitch, AbsPitch) → Double → Double → StdLoudness → Music1
-> makeInstFill beats (lo, hi) dXp _ loud   = note (qn * toRational beats) (p, [Volume (stdVelocity loud) {- WOX , Params [bend] -} ])
+> makeInstFill beats (lo, hi) dXp _ loud   = note (qn * toRational beats) (p, [Volume (stdVelocity loud)])
 >   where
 >     p                  :: Pitch          = pitch $ lo + round (dXp * fromIntegral (hi - lo))
 >

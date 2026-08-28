@@ -609,7 +609,7 @@ instrument range checking ======================================================
 >
 > bendNote               :: BandPart → PitchClass → Octave → Dur → AbsPitch → Music1
 > bendNote bp pc o durB _                  =
->   note durB ((pc, o), [Volume (stdVelocity bp.bpHomeVelocity) {- WOX }, Params [fromIntegral bend] -} ])
+>   note durB ((pc, o), [Volume (stdVelocity bp.bpHomeVelocity)])
 >
 > slurpNas               :: [NoteAttribute] → NoteAttributeDigest
 > slurpNas                                 = foldl' slurpOne defNoteAttributeDigest
