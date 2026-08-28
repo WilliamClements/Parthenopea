@@ -1,6 +1,6 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE NumericUnderscores #-}
-> {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Utility
@@ -20,6 +20,8 @@ October 8, 2025
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.Maybe
 > import Data.Ratio ( approxRational )
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import Data.Time
 > import Data.Time.Clock.POSIX
 > import qualified Data.Vector.Strict      as VB
@@ -288,17 +290,17 @@ Constants
 
 Convenience
 
-> removeExtension        :: FilePath → String
+> removeExtension        :: FilePath → Text
 > removeExtension fp                   =
 >   let
->     fpRev                            = reverse fp
->     fpRev'                           = dropWhile (/= '.') fpRev
->     fpRev''                          = if null fpRev'
+>     fpRev                            = T.reverse (T.pack fp)
+>     fpRev'                           = T.dropWhile (/= '.') fpRev
+>     fpRev''                          = if T.null fpRev'
 >                                          then fpRev
->                                          else drop 1 fpRev'
+>                                          else T.drop 1 fpRev'
 >   in
 >     if null fp
 >       then error "missing path"
->       else reverse fpRev''
+>       else T.reverse fpRev''
 
 The End

@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Command

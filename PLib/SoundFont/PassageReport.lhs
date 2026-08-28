@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 PassageReport
@@ -11,6 +12,7 @@ October 5, 2025
 >
 > import Control.Lens hiding ( element, strict )
 > import qualified Control.Monad           as CM
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Music.Passage
@@ -54,7 +56,7 @@ summarize incoming passage =====================================================
 >           then []
 >           else 
 >             [ EndOfLine
->             , ToFieldL (song ^. songName) 60
+>             , ToFieldL (T.unpack $ song ^. songName) 60
 >             , EndOfLine, EndOfLine] ++ esLegend ++ [EndOfLine] ++ esSong
 >
 >     reportPassageNotes :: VB.Vector PassageNote → [Emission]
@@ -73,7 +75,7 @@ summarize incoming passage =====================================================
 >         esFields                         =
 >           emitFields 
 >             [  (5, Nothing)
->              , (30, nad ^. nadName)
+>              , (30, fmap T.unpack ( nad ^. nadName))
 >              , (25, fmap show (pc ^. pcInst))
 >              , (14, Just (show d))
 >              , (10, Just (show pConcert))

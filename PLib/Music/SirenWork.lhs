@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -10,6 +11,7 @@ August 3, 2026
 >
 > import Control.Lens hiding ( element )
 > import Data.Map.Strict (Map)
+> import Data.Text (Text)
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.MEvent
@@ -23,15 +25,15 @@ Utilities ======================================================================
 > type KeyNumber                           = AbsPitch
 > type Velocity                            = Volume
 >
-> npiNames               :: VB.Vector T.Text
+> npiNames               :: VB.Vector Text
 > npiNames                                = VB.generate 128 labor
 >   where
 >     labor n
->       | n < 21                           = T.pack "illegal NPI pitch"
->       | n < 35                           = T.pack $ rangeNPI n
+>       | n < 21                           = "illegal NPI pitch"
+>       | n < 35                           = rangeNPI n
 >       | n < 82                           = T.show (toEnum (n - 35)::PercussionSound)
->       | n < 108                          = T.pack $ rangeNPI n
->       | otherwise                        = T.pack "illegal NPI pitch"
+>       | n < 108                          = rangeNPI n
+>       | otherwise                        = "illegal NPI pitch"
 >     rangeNPI n                           =
 >       case n of
 >         21                               → "Brush Tap 1"
@@ -56,23 +58,23 @@ Utilities ======================================================================
 >         87                               → "Open Surdo"
 >         _                                → "Custom Effect"
 >
-> showNPI                :: NPInstrumentName → String
+> showNPI                :: NPInstrumentName → Text
 > showNPI npi                              =
 >   let
 >     fName                                = "showNPI"
->     addendum           :: T.Text         = T.pack $ "(" ++ show npi ++ ")"
+>     addendum           :: Text           = "(" `T.append` T.show npi `T.append` ")"
 >   in
 >     profess
 >       (0 <= npi && npi < 128)
 >       (unwords [fName, show npi, "is a wild pitch - not a percussion type selector"])
->       (T.unpack $ (npiNames VB.! npi) `T.append` addendum)
+>       ((npiNames VB.! npi) `T.append` addendum)
 >
 > data NEvent = On | Off
 >   deriving (Eq, Ord, Show)
 >
 > data NoteAttributeDigest                 =
 >   NoteAttributeDigest {
->     _nadName           :: Maybe String
+>     _nadName           :: Maybe Text
 >   , _nadParams         :: Maybe (VB.Vector Double)
 >   , _nadVolume         :: Maybe Volume}
 >   deriving (Eq, Show)
@@ -119,7 +121,7 @@ Utilities ======================================================================
 
 > data Song                                =
 >   Song {
->     _songName          :: String
+>     _songName          :: Text
 >   , _songMusic         :: Music1
 >   , _shreds            :: Map GMKind Shred
 >   , _songNoteMsgs      :: [[NoteMsg]]}

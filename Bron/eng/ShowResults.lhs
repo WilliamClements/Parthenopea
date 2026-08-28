@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 ShowResults
@@ -19,6 +20,7 @@ May 28, 2026
 > import Data.Ord
 > import qualified Data.Text               as T
 > import Data.Text ( Text )
+> import qualified Data.Text.IO as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Eng.GenSpec
   
@@ -56,7 +58,7 @@ Start with the overall rollup and recurse down =================================
 >                        :: IO ()
 >     outputHeader                         = do
 >       putStrLn ""
->       putStrLn $ unwords [show (gensum ^. gsLevel), gensum ^. gsTag]
+>       TIO.putStrLn $ T.unwords [T.show (gensum ^. gsLevel), gensum ^. gsTag]
 >     outputLeaders                        = do
 >       putStrLn $ unwords ["\nGenerators by popularity:", show (gensum ^. gsZoneCount), "zones"]
 >       let genDatas                       = VB.toList $ VB.filter (not . isEmpty) (gensum ^. gsGenSlate)
@@ -72,9 +74,9 @@ Start with the overall rollup and recurse down =================================
 >             sout       :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show gix)
 >                                                          , T.justifyLeft 32 ' ' (T.show gen)
 >                                                          , sPercent]
->             sPercent   :: Text           = T.pack $ percent (gd ^. gOccur) (gensum ^. gsZoneCount)
+>             sPercent   :: Text           = percent (gd ^. gOccur) (gensum ^. gsZoneCount)
 >           in
->             putStrLn $ T.unpack sout
+>             TIO.putStrLn sout
 >     outputStats                          = do
 >       putStrLn $ unwords ["\nGenerator statistics:"]
 >       CM.mapM_ statsOneGen allGens
@@ -111,13 +113,13 @@ Collate (modulation or volume) envelope configurations by occurrence ===========
 >         arrivals                         = sortBy (comparing Down) (Map.foldrWithKey shuffle [] envMap)
 >                                               where shuffle ec count acc = (count, ec) : acc
 >         showEConfig    :: Int → EConfig → IO ()
->         showEConfig count ec             = putStrLn $ unwords [percent count zcount, show ec]
+>         showEConfig count ec             = TIO.putStrLn $ T.unwords [percent count zcount, T.show ec]
 
 Compute and show numerical statistics for each value-bearing generator type ===========================================
 
 >     statsOneGen genOne                   = statsOneGenData ((gensum ^. gsGenSlate) VB.! fromEnum genOne)
 >     statsOneGenData genData              = do
->       CM.unless noData (putStrLn $ T.unpack $ T.unlines stats)
+>       CM.unless noData (TIO.putStrLn $ T.unlines stats)
 >       where
 >         gen            :: GenEnum        = genData ^. gGen
 >         gix                              = fromEnum gen
@@ -133,7 +135,7 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         safeDefault    :: Int            = fromMaybe 0 (spec ^. gDefault)
 >         safeClip       :: (Int, Int)     = fromMaybe (0, 0) (spec ^. gClip)
 >
->         strUnit        :: String
+>         strUnit        :: Text
 >         mcv            :: Maybe (Double → Double)
 >         (strUnit, mcv)                   = unitAction (spec ^. gUnit)
 >
@@ -154,13 +156,13 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >             tHead      :: Text           = T.unwords [  T.justifyLeft 3 ' ' (T.show gix)
 >                                                          , T.justifyLeft 32 ' ' (T.show gen)
 >                                                          , T.show spec]
->             tOccur     :: Text           = T.justifyRight 68 ' ' (T.pack (unwords ["Occurence:", sPercent]))
+>             tOccur     :: Text           = T.justifyRight 68 ' ' (T.unwords ["Occurence:", sPercent])
 >             sPercent                     = percent (genData ^. gOccur) (gensum ^. gsZoneCount)
 >             genResult                    = InUnits
 >                                              strUnit
 >                                              (BF.bimap (converti mcv) (converti mcv) safeClip)
 >                                              (converti mcv safeDefault)
->             tResult    :: [Text]         = [T.pack (replicate 37 ' ')
+>             tResult    :: [Text]         = [T.replicate 37 (T.singleton ' ')
 >                                             `T.append`
 >                                              T.show genResult | not (noDefault || noClip)]
 >             t1, t2, u1, u2, tt, uu
@@ -185,17 +187,17 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >     else showDis
 >   where
 >     tLabel                               = T.justifyLeft 16 ' ' makeLabel
->     showNa                               = T.unwords [tLabel, T.justifyRight 32 ' ' (T.pack "n/a")]
->     showDis                              = T.unwords [tLabel, showMean, T.pack "+-", showStdDev]
+>     showNa                               = T.unwords [tLabel, T.justifyRight 32 ' ' "n/a"]
+>     showDis                              = T.unwords [tLabel, showMean, "+-", showStdDev]
 >       where
 >         showMean                         = T.justifyRight 24 ' ' (T.show mean)
 >         showStdDev                       = T.justifyLeft  24 ' ' (T.show stdDev)
 >
->     makeLabel                            = T.pack (replicate 5 ' ')
+>     makeLabel                            = T.replicate 5 (T.singleton ' ')
 >                                              `T.append`
->                                              (if isPop then T.pack "pop." else T.pack "sample.")
+>                                              (if isPop then "pop." else "sample.")
 >                                              `T.append`
->                                              (if isUnit then T.pack "unit" else T.pack "raw")
+>                                              (if isUnit then "unit" else "raw")
 >
 > dispersion             :: IntMap Int → Maybe (Double → Double) → (Double, Double)
 > dispersion m mcv
@@ -235,14 +237,14 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >         GSZoneLevel    → (x,         y,     z + 1)
 >         _              → (x,         y,     z)
 >
-> percent                :: Int → Int → String
+> percent                :: Int → Int → Text
 > percent n denom                          =
 >   let
 >     frac               :: Double         = fromIntegral n / fromIntegral denom
 >     nPercent           :: Int            = round (frac * 100)
->     tPercent           :: Text           = T.justifyRight 8 ' ' (T.pack $ show nPercent ++ "%")
->     tOccur             :: Text           = T.justifyRight 12 ' ' (T.pack $ "(" ++ show n ++ ")")
+>     tPercent           :: Text           = T.justifyRight 8 ' ' (T.show nPercent `T.append` "%")
+>     tOccur             :: Text           = T.justifyRight 12 ' ' ("(" `T.append` T.show n `T.append` ")")
 >   in
->     T.unpack $ tPercent `T.append` tOccur
+>     tPercent `T.append` tOccur
 
 The End

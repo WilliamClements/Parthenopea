@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -21,6 +22,7 @@ July 12, 2026
 > import qualified Data.Set                as Set
 > import Data.Maybe
 > import qualified Data.Vector.Strict      as VB
+> import Data.Text ( Text )
   
 The Generator types are numbered 0 to 60. =============================================================================
 
@@ -114,7 +116,7 @@ The per-file diagnostic data (GenSum) includes:
 > data GenSum                              =
 >   GenSum {
 >     _gsLevel           :: GenSumLevel
->   , _gsTag             :: String
+>   , _gsTag             :: Text
 >   , _gsGenSlate        :: GenSlate
 >   , _gsSubSums         :: VB.Vector GenSum
 >   , _gsZoneCount       :: Int
@@ -122,7 +124,7 @@ The per-file diagnostic data (GenSum) includes:
 >   , _gsVolEnvMap       :: Map EConfig Int}
 >   deriving (Eq, Show)
 > makeLenses ''GenSum
-> makeGenSum             :: GenSumLevel → String → VB.Vector GenData → VB.Vector GenSum
+> makeGenSum             :: GenSumLevel → Text → VB.Vector GenData → VB.Vector GenSum
 >                           → Int → Map EConfig Int → Map EConfig Int → GenSum
 > makeGenSum                               = GenSum
 > addGenSums             :: GenSum → GenSum → GenSum
@@ -277,7 +279,7 @@ Generator Shredding ============================================================
 > makeLenses ''Spec
 >
 > data InUnits where
->   InUnits    ::  {rUnit    :: String
+>   InUnits    ::  {rUnit    :: Text
 >                 , rClip    :: (Double, Double)
 >                 , rDefault :: Double
 >                } → InUnits
@@ -381,7 +383,7 @@ Generator Shredding ============================================================
 >         , makeUpdate CentsPerKey          centsPerKeyUsers
 >         , makeUpdate TimecentsPerKey      timecentsPerKeyUsers]
 >
-> unitAction              :: Unit → (String, Maybe (Double → Double))
+> unitAction              :: Unit → (Text, Maybe (Double → Double))
 > unitAction Centibels                     = ("volume ratio (from centibels)",     Just fromCentibels)
 > unitAction Cents                         = ("Hz ratio (from cents)",             Just fromCents)
 > unitAction AbsoluteCents                 = ("Hz (from absolute cents)",          Just fromAbsoluteCents)

@@ -1,5 +1,6 @@
 > {-# LANGUAGE NumericUnderscores  #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -19,6 +20,8 @@ December 12, 2022
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Ord ( comparing )
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI ( fromMidi )
 > import Euterpea.IO.MIDI.MEvent
@@ -611,7 +614,7 @@ instrument range checking ======================================================
 > slurpNas               :: [NoteAttribute] → NoteAttributeDigest
 > slurpNas                                 = foldl' slurpOne defNoteAttributeDigest
 >   where
->     slurpOne nad (Dynamics s)            = nad & (nadName   ?~ s)
+>     slurpOne nad (Dynamics s)            = nad & (nadName   ?~ T.pack s)
 >     slurpOne nad (Params ps)             = nad & (nadParams ?~ VB.fromList ps)
 >     slurpOne nad (Volume v)              = nad & (nadVolume ?~ v)
 >     slurpOne nad (Fingering _)           = nad
@@ -671,7 +674,7 @@ examine song for instrument and percussion usage ===============================
 >         foldl' updShredding Map.empty mevs
 >     shredMidi nms                        = foldl' updShredding Map.empty (concat nms)
 >
-> songTimeAndNoteCount   :: Song → String
+> songTimeAndNoteCount   :: Song → Text
 > songTimeAndNoteCount (Song _ music shreds nms)                =
 >   let
 >     sec                :: Double         = if null nms
@@ -679,19 +682,19 @@ examine song for instrument and percussion usage ===============================
 >                                              else fromRational $ maximum (concat nms) ^. smTime
 >     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
 >   in
->     unwords [show $ round sec, "sec,", show notes, "notes"]
+>     T.unwords [T.show $ round sec, "sec,", T.show notes, "notes"]
 >
 > updShredding          :: ∀ e . Glue e ⇒ Map GMKind Shred → e → Map GMKind Shred
 > updShredding ding glue                   =
 >    Map.insertWith combineShreds (ainst glue) (initShred glue) ding
 >
-> critiqueShred          :: (GMKind, Shred) → [(InstrumentName, [String])]
+> critiqueShred          :: (GMKind, Shred) → [(InstrumentName, [Text])]
 > critiqueShred (kind, shred)              = critiqueNote (shred ^. shLowNote) ++ critiqueNote (shred ^. shHighNote)
 >   where
 >     critiqueNote (p, _)                  =
 >       if inRange rng p
 >           then []
->           else singleton (instr, singleton $ unwords ["...", show p, "out of range", show rng])
+>           else singleton (instr, singleton $ T.unwords ["...", T.show p, "out of range", T.show rng])
 >
 >     (instr, rng)                         =
 >       case kind of
@@ -793,7 +796,7 @@ music-related utilities ========================================================
 > npiPitchRangeW         :: (Word, Word)
 > npiPitchRangeW                           = BF.bimap fromIntegral fromIntegral npiPitchRange
 >
-> newPercRange                             = True
+> newPercRange                             = False
 > npiPitchRange          :: (Int, Int)
 > npiPitchRange                            = if newPercRange
 >                                              then (21, 108)

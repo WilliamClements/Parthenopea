@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -16,6 +17,8 @@ August 15, 2025
 >        , passage) where
 >
 > import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.Music
@@ -114,7 +117,7 @@ _Overall_                =
 >     Tail x                               → x
 >     _                                    → error $ unwords ["expected Marking with loudness, not", show mek.mMarking]
 >
-> npassage               :: Directives → String → BandPart → [Marking] → Music Pitch → Music1
+> npassage               :: Directives → Text → BandPart → [Marking] → Music Pitch → Music1
 > npassage dives pname bp markings ma       
 >   | not dives.synthSwitches.usePassages  = toMusic1 ma
 >   | null markings                        = error $ unwords ["empty markings"]
@@ -125,7 +128,7 @@ _Overall_                =
 > passage                :: Directives → BandPart → [Marking] → Music Pitch → Music1
 > passage dives                            = npassage dives "<passage>"
 >
-> enrichedToMusic        :: String → VB.Vector MekNote → Music1
+> enrichedToMusic        :: Text → VB.Vector MekNote → Music1
 > enrichedToMusic pname enriched           = phrase [Dyn (StdLoudness startLoudness)] music
 >   where
 >     fName                                = "enrichedToMusic"
@@ -140,7 +143,7 @@ Insert note attributes to code later input to runtime synthesizer ==============
 >                                              Note durI pitchI       → mangleNote durI pitchI
 >                                              Rest _                 → error $ unwords [fName, "no rests in MekNotes"]
 >       where
->         mangleNote dM pM                 = note dM (pM, Dynamics pname : makeNAs params)
+>         mangleNote dM pM                 = note dM (pM, Dynamics (T.unpack pname) : makeNAs params)
 >                                              where params = deJust fName mek.mParams
 >
 >         makeNAs (Left homeVolume)        = [Volume homeVolume]

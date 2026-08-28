@@ -107,7 +107,8 @@ executable PCommand
         containers                 >= 0.5.5.1 && < 0.8,
         Euterpea                   >= 2.0.8,
         Parthenopea,
-        
+        text                       >= 2.1.4,
+
         ghc-prim
 
 executable Bron

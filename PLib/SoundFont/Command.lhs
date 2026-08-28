@@ -18,6 +18,7 @@ June 16, 2025
 > import Data.List
 > import qualified Data.Map.Strict         as Map
 > import Data.Ord ( Down(Down) )
+> import qualified Data.Text               as T
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
@@ -123,7 +124,7 @@ Implement PCommand =============================================================
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
 >                                          = do
 >   tsStart                                ← getZonedTime
->   putStr $ reapEmissions [Unblocked $ unwords ["renderSong", name], EndOfLine]
+>   putStr $ reapEmissions [Unblocked $ unwords ["renderSong", T.unpack name], EndOfLine]
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
@@ -144,13 +145,13 @@ Implement PCommand =============================================================
 >       let (durS, sf)                     = renderSF2 music imap
 >       putStrLn $ unwords ["reMusic durS", show durS]
 >       if dives.synthSwitches.normalizingOutput
->         then outFileNorm (name ++ ".wav") durS sf
->         else outFile (name ++ ".wav") durS sf
+>         then outFileNorm (T.unpack name ++ ".wav") durS sf
+>         else outFile (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
 >       (durS, vecDD)                      ← renderMidi nms imap
 >       putStrLn $ unwords ["reMidi durS", show durS]
->       outputVecToWav dives.synthSwitches.normalizingOutput name vecDD
+>       outputVecToWav dives.synthSwitches.normalizingOutput (T.unpack name) vecDD
 >       return durS
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot

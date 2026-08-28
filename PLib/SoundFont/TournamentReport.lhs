@@ -108,9 +108,9 @@ emit standard output text detailing what choices we made for rendering GM items 
 >
 > printRost              :: String → ([InstrumentName], [NPInstrumentName]) → [Emission]
 > printRost fName rost                     =
->     [   EndOfLine
->       , Unblocked fName, EndOfLine
->       , Blanks 2, Unblocked $ show $ fst rost, EndOfLine
->       , Blanks 2, Unblocked $ show $ map (T.unpack . showGM) (snd rost), EndOfLine, EndOfLine]
+>   [   EndOfLine
+>     , Unblocked fName, EndOfLine
+>     , Blanks 2, Unblocked $ show $ fst rost, EndOfLine
+>     , Blanks 2, Unblocked $ (T.unpack . T.show) (map showGM (snd rost)), EndOfLine, EndOfLine]
 
 The End

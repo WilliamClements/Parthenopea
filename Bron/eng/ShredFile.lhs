@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 ShredFile
@@ -19,6 +20,7 @@ May 28, 2026
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Eng.GenSpec
@@ -33,7 +35,7 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 The type GenSlate is Vector with the 61 GenDatas, one for each Generator. 
 
 > shredFile              :: SF2 → GenSum
-> shredFile sffile                         = rollupGenSums GSFileLevel ("f " ++ sffile.zFilename) vInstGenSum
+> shredFile sffile                         = rollupGenSums GSFileLevel ("f " `T.append` T.pack sffile.zFilename) vInstGenSum
 >   where
 >     vInstGenSum                          = VB.fromList ((IntMap.elems . IntMap.mapMaybeWithKey shredInst) owners)
 >
@@ -47,13 +49,13 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >           then Nothing
 >           else Just zones 
 >       where
->         itag           :: String         = "i " ++ T.unpack (T.pack $ fixName $ F.instName (loadInst kinst))
+>         itag           :: Text           = "i " `T.append` T.pack (fixName $ F.instName (loadInst kinst))
 > 
 >         shredSlate     :: GenSlate → GenSum
 >         shredSlate slate                 =
 >           let
 >             ksamp      :: Int            = getAccum (slate VB.! fromEnum SampleIndex)
->             ztag       :: String         = "z " ++ T.unpack (T.pack $ fixName $ F.sampleName (loadShdr ksamp))
+>             ztag       :: Text           = "z " `T.append` T.pack (fixName (F.sampleName (loadShdr ksamp)))
 >
 >             modMap, volMap
 >                        :: Map EConfig Int
@@ -292,7 +294,7 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >     shredGen is (F.ReservedGen _ _)
 >                                          = upd is ReservedGen Nothing
 >
-> rollupGenSums          :: GenSumLevel → String → VB.Vector GenSum → GenSum
+> rollupGenSums          :: GenSumLevel → Text → VB.Vector GenSum → GenSum
 > rollupGenSums toLevel tagRollup vGenSum  = genSum & (gsLevel .~ toLevel)
 >                                                   . (gsTag .~ tagRollup)
 >                                                   . (gsSubSums .~ vGenSum)

@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Opus131
@@ -6,6 +7,7 @@ July 10, 2025
 
 > module Tunes.Opus131 (opus131) where
 >
+> import qualified Data.Text               as T
 > import Euterpea.Music
 > import PLib.Music.Passage
 > import PLib.Music.Siren
@@ -65,10 +67,10 @@ Opus131 - the initial fugue section of Beethoven's String Quartet (op.131) in C 
 >                  , qvcp1025_028, qvcp1029_032, qvcp1033_036, qvcp1037_040, qvcp1041_044, qvcp1045_048
 >                  , qvcp1049_052, qvcp1053_056, qvcp1057_060, qvcp1061_064])]
 >
->   o1 tag                                 = npassage dives ("p1." ++ tag) qv1
->   o2 tag                                 = npassage dives ("p2." ++ tag) qv2
->   oa tag                                 = npassage dives ("pa." ++ tag) qva
->   oc tag                                 = npassage dives ("pc." ++ tag) qvc
+>   o1 tag                                 = npassage dives ("p1." `T.append` tag) qv1
+>   o2 tag                                 = npassage dives ("p2." `T.append` tag) qv2
+>   oa tag                                 = npassage dives ("pa." `T.append` tag) qva
+>   oc tag                                 = npassage dives ("pc." `T.append` tag) qvc
 
     Violin 1 Pt 1 Measure 0 → 16 --------------------------------------------------------------------------------------
    

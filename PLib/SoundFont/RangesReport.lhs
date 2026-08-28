@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 RangesReport
@@ -82,8 +83,8 @@ check all the incoming music for instrument range violations ===================
 >     doSong             :: Song → [Emission]
 >     doSong song                          =
 >       [EndOfLine
->      , ToFieldL (song ^. songName) 60
->      , ToFieldL (songTimeAndNoteCount song) 60
+>      , ToFieldL (T.unpack (song ^. songName)) 60
+>      , ToFieldL (T.unpack $ songTimeAndNoteCount song) 60
 >      , EndOfLine, EndOfLine] ++ doMusic (song ^. shreds)
 >     doMusic            :: Map GMKind Shred → [Emission]
 >     doMusic ding'                        = concatMap (uncurry doGMKind) (Map.assocs ding')

@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 >
 > module Main where
@@ -10,6 +11,10 @@ Jingle-list will be rendered also if named in the plus argument.
 > import App.Rosters
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
+> import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import PLib.Music.SirenWork
 > import PLib.SoundFont.Command
 > import PLib.SoundFont.Directives
@@ -17,7 +22,8 @@ Jingle-list will be rendered also if named in the plus argument.
 >
 > main                   :: IO ()
 > main                                     = do
->   args                                   ← getArgs
+>   args_                :: [String]       ← getArgs
+>   let args             :: [Text]         = map T.pack args_
 >   either doNormal doError (massage args)
 >   where
 >     sw                                   = defDirectives.synthSwitches
@@ -28,17 +34,17 @@ Jingle-list will be rendered also if named in the plus argument.
 >           , useMonsterMidi               = True
 >           , synthSwitches                = sw} -- e.g. {useReverb = False}}
 >
->     jingleDB           :: Map String [Song]
+>     jingleDB           :: Map Text [Song]
 >     jingleDB                             = makeJingleDB dives
 >
 >     doNormal                             = batchProcessor dives
->     doError                              = putStrLn
+>     doError                              = TIO.putStrLn
 >
->     massage            :: [String] → Either [Song] String
+>     massage            :: [Text] → Either [Song] Text
 >     massage args                         =
 >       case length args of
 >         0              → Left []
->         1              → if head (head args) == '+'
+>         1              → if char0 == '+'
 >                            then
 >                              let
 >                                mSongs    = head args `Map.lookup` jingleDB
@@ -48,8 +54,12 @@ Jingle-list will be rendered also if named in the plus argument.
 >                                  Just songs              → Left songs
 >                            else Right badArgs
 >         _              → Right badArgs
+>       where
+>         arg0           :: Text           = head args
+>         muncons                          = T.uncons arg0
+>         (char0, _)                       = fromJust muncons
 >
 >     badArgs                              =
 >       "if any command line arguments are given, there must be exactly one and it must begin with plus (+) character"
 >     badJingleList arg                    =
->       unwords [arg, "not found in", show (Map.keys jingleDB)]
+>       T.unwords [arg, "not found in", T.show (Map.keys jingleDB)]

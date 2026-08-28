@@ -1,22 +1,24 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 >
 > module App.Rosters (makeJingleDB) where
 >
-> import Tunes.Cecil
-> import Tunes.Covers
 > import Data.Map ( Map )
 > import qualified Data.Map                as Map
-> import Tunes.Fanfare
-> import Tunes.Opus131 ( opus131 )
+> import Data.Text ( Text )
 > import PLib.Music.Baking
 > import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
+> import Tunes.Cecil
+> import Tunes.Covers
+> import Tunes.Fanfare
+> import Tunes.Opus131 ( opus131 )
 > import Tunes.SunPyg
 >
-> makeJingleDB           :: Directives → Map String [Song]
+> makeJingleDB           :: Directives → Map Text [Song]
 > makeJingleDB dives                       = Map.fromList jingleListList
 >   where
->     jingleListList     :: [(String, [Song])]
+>     jingleListList     :: [(Text, [Song])]
 >     jingleListList                       =
 >       [("+ajingles",       ajingles)
 >      , ("+bjingles",       bjingles)
@@ -65,7 +67,7 @@
 >        , Song    "opus131"         (opus131 dives)             Map.empty []
 >        , Song    "bake"            (bakedJingle dives 93)      Map.empty []]
 >     xjingles                             =
->        [ Song    "whelpNarp"       whelpNarp                   Map.empty []]
+>        [ Song    "kit"             kit                         Map.empty []]
 >     zjingles                             =
 >        [ Song    "deathlessHorsie" (deathlessHorsie dives)     Map.empty []
 >        , Song    "basicLick"       (basicLick dives)           Map.empty []

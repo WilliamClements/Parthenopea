@@ -46,6 +46,7 @@ September 12, 2024
 > import qualified Data.Map.Lazy           as Lazy
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
+> import Data.Text (Text)
 > import qualified Data.Text               as T
 > import Data.Maybe
 > import qualified Data.Vector.Strict      as VB
@@ -105,7 +106,7 @@ use "matching as" cache ========================================================
 >
 > class GMPlayable a where
 >   toGMKind             :: a → GMKind
->   showGM               :: a → T.Text
+>   showGM               :: a → Text
 >   select               :: ([InstrumentName], [NPInstrumentName]) → Bool → [a]
 >   specialCase          :: a → Bool
 >   getFuzzMap           :: FFMatches → Map a Fuzz
@@ -122,7 +123,7 @@ use "matching as" cache ========================================================
 >
 > instance GMPlayable NPInstrumentName where
 >   toGMKind                               = Right
->   showGM                                 = T.pack . showNPI  
+>   showGM                                 = showNPI  
 >   select rost narrowInstrumentScope      =
 >     if narrowInstrumentScope
 >       then snd rost
