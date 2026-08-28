@@ -803,10 +803,10 @@ music-related utilities ========================================================
 >                                              else percPitchRange
 >
 > forcePitchToPerc       :: AbsPitch → PercussionSound
-> forcePitchToPerc ap                      = deJust (unwords ["no PercussionSound at", show ap]) (pitchToPerc ap)
+> forcePitchToPerc ap                      = deJust (T.unwords ["no PercussionSound at", T.show ap]) (pitchToPerc ap)
 >
 > forcePitchToNPI        :: AbsPitch → NPInstrumentName
-> forcePitchToNPI ap                       = deJust (unwords ["no NPInstrumentName at", show ap]) (pitchToNPI ap)
+> forcePitchToNPI ap                       = deJust (T.unwords ["no NPInstrumentName at", T.show ap]) (pitchToNPI ap)
 >
 > pitchToPerc            :: AbsPitch → Maybe PercussionSound
 > pitchToPerc ap                           =
@@ -814,7 +814,7 @@ music-related utilities ========================================================
 >     then Just $ toEnum (ap - 35)
 >     else Nothing
 >
-> pitchToNPI             :: AbsPitch → Maybe NPInstrumentName -- WOX
+> pitchToNPI             :: AbsPitch → Maybe NPInstrumentName
 > pitchToNPI ap                            = if ap == clip npiPitchRange ap
 >                                              then Just ap
 >                                              else Nothing

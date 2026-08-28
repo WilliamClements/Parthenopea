@@ -141,7 +141,7 @@ Insert note attributes to code later input to runtime synthesizer ==============
 >     enFix              :: Music1 → MekNote → Music1 
 >     enFix music mek                      = music :+: case mek.mPrimitive of
 >                                              Note durI pitchI       → mangleNote durI pitchI
->                                              Rest _                 → error $ unwords [fName, "no rests in MekNotes"]
+>                                              Rest _                 → error $ T.unpack $ T.unwords [fName, "no rests in MekNotes"]
 >       where
 >         mangleNote dM pM                 = note dM (pM, Dynamics (T.unpack pname) : makeNAs params)
 >                                              where params = deJust fName mek.mParams
@@ -150,7 +150,7 @@ Insert note attributes to code later input to runtime synthesizer ==============
 >         makeNAs (Right sweeps)           =
 >           profess
 >             (not $ VB.null sweeps)
->             (unwords [fName, "illegally null sweeps"])
+>             (T.unpack $ T.unwords [fName, "illegally null sweeps"])
 >             [(Volume . average) sweeps, (Params . VB.toList) sweeps]
 >         
 >         average sweeps                   = round $ VB.sum sweeps / (fromIntegral . VB.length) sweeps
@@ -282,10 +282,10 @@ sewSeeds =======================================================================
 >                     onset                = fromRational ev.eTime
 >                     delta                = fromRational ev.eDur
 >
->                 over                     = deJust (unwords [fName, show si0]) (meksIn VB.! si0).mOverall
+>                 over                     = deJust (T.unwords [fName, T.show si0]) (meksIn VB.! si0).mOverall
 >                 overPrev                 =
 >                   fromMaybe 
->                     (error $ unwords [fName, "missing Overall"])
+>                     (error $ T.unpack $ T.unwords [fName, "missing Overall"])
 >                     (VB.find isPrev nodeMates >>= getOverall)
 >                   where
 >                     isPrev nodePair      = snd nodePair == si0

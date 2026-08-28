@@ -1,5 +1,6 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -20,6 +21,8 @@ February 10, 2025
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.Ix
 > import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
 > import PLib.Debug
 > import PLib.SoundFont.Utility
@@ -40,7 +43,7 @@ test!) spaces with more than three dimensions).
 
 > data Smashing i                          =
 >   Smashing {
->     smashTag           :: !String
+>     smashTag           :: !Text
 >     , smashDims        :: ![i]
 >     , smashSpaces      :: IntMap [(i, i)]
 >     , smashStats       :: SmashStats
@@ -75,7 +78,7 @@ Zone 3: 0..1          , 0..1
 You see there is some overlap between Zone 1 and Zone 2.
 
 > smashSubspaces         :: ∀ i . (Integral i, Ix i, Show i, VU.Unbox i) ⇒
->                           String → [i] → IntMap [Maybe (i, i)] → Smashing i
+>                           Text → [i] → IntMap [Maybe (i, i)] → Smashing i
 > smashSubspaces tag dims spaces_
 >   | traceIf trace_SSS False              = undefined
 >   | otherwise                            =
@@ -86,8 +89,8 @@ You see there is some overlap between Zone 1 and Zone 2.
 >     (developSmashStats svector)
 >     svector
 >   where
->     fName                                = "smashSubspaces"
->     trace_SSS                            = unwords [fName, tag, show spaces_]
+>     fName                :: Text         = "smashSubspaces"
+>     trace_SSS            :: Text         = T.unwords [fName, tag, T.show spaces_]
 >
 >     spaces              :: IntMap [(i, i)]
 >                                          = IntMap.map (zipWith expand dims) spaces_
@@ -100,8 +103,8 @@ You see there is some overlap between Zone 1 and Zone 2.
 >       | traceNot trace_EA False          = undefined
 >       | otherwise                        = VU.accum smashCell vec eAssocs
 >       where
->         fName                            = "blendIn"
->         trace_EA                         = unwords [fName, show (spaceId, rngs)]
+>         fName          :: Text           = "blendIn"
+>         trace_EA       :: Text           = T.unwords [fName, T.show (spaceId, rngs)]
 >
 >         spaceId        :: i              = fromIntegral spaceId_
 >         coords         :: [[i]]          = traverse walkRange rngs
@@ -110,7 +113,7 @@ You see there is some overlap between Zone 1 and Zone 2.
 >                                          =
 >           profess
 >             (0 <= mag && mag <= 32_768 && all (uncurry validRange) (zip dims rngs))
->             (unwords [fName, "range violation", tag, show mag, show dims, show spaces])
+>             (T.unpack $ T.unwords [fName, "range violation", tag, T.show mag, T.show dims, T.show spaces])
 >             (map ((, (spaceId, 1)) . computeCellIndex dims) coords)
 
 Smashing smashings ====================================================================================================
@@ -130,14 +133,14 @@ as a zipper to carry out the you-know-what (smashing, stupid!)
 >     svector
 >   where
 >     fName                                = "smashSmashings"
->     trace_SS                             = unwords [fName, show s1, show s2]
+>     trace_SS                             = T.unwords [fName, T.show s1, T.show s2]
 >
 >     svector                              = VU.zipWith smashCell s1.smashVec s2.smashVec
 >
 >     dims                                 =
 >       profess
 >         (s1.smashDims == s2.smashDims)
->         (unwords [fName, "dims mismatch?!?"])
+>         (T.unpack $ T.unwords [fName, "dims mismatch?!?"])
 >         s1.smashDims
 >
 > {-# INLINE smashCell #-}

@@ -20,7 +20,7 @@ May 28, 2026
 > import Data.Ord
 > import qualified Data.Text               as T
 > import Data.Text ( Text )
-> import qualified Data.Text.IO as TIO
+> import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Eng.GenSpec
   

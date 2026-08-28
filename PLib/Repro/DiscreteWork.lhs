@@ -10,6 +10,7 @@ June 17, 2024
 > module PLib.Repro.DiscreteWork where
 >
 > import Data.Complex
+> import Data.Text ( Text )
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude hiding ( fc )
 > import PLib.Repro.Modulation
@@ -25,7 +26,7 @@ June 17, 2024
 >   FrequencyResponseStats (upsilon, -upsilon) (upsilon, -upsilon)
 > data DiscreteSig a                       =
 >   DiscreteSig {
->     dsigTag            :: String
+>     dsigTag            :: Text
 >     , dsigStats        :: DiscreteStats a
 >     , dsigVec          :: VU.Vector a}
 > instance ∀ a. (Show a, Coeff a, VU.Unbox a) ⇒ Show (DiscreteSig a) where

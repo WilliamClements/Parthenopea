@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Chart
@@ -14,6 +15,8 @@ November 9, 2023
 >
 > import Control.Lens.Setter
 > import Data.Default.Class
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude
 > import Euterpea.IO.Audio.Types
@@ -95,12 +98,12 @@ Chart ==========================================================================
 >
 > graphSF                :: ∀ p . Clock p ⇒ Double → Double → Double → Signal p () Double → [(Double, Double)]
 > graphSF secs clock startT sf
->   | abs (clock - sr) > epsilon           = error $ unwords [fName, "(clock,sr)=", show (clock, sr)]
->   | nPoints >= 2 ^ (22::Int)             = error $ unwords [fName, show nPoints, "is too large!"]
->   | nActual /= nPoints                   = error $ unwords [fName, "(nPoints, nActual)=", show (nPoints, nActual)]
+>   | abs (clock - sr) > epsilon           = error $ T.unpack $ T.unwords [fName, "(clock,sr)=", T.show (clock, sr)]
+>   | nPoints >= 2 ^ (22::Int)             = error $ T.unpack $ T.unwords [fName, T.show nPoints, "is too large!"]
+>   | nActual /= nPoints                   = error $ T.unpack $ T.unwords [fName, "(nPoints, nActual)=", T.show (nPoints, nActual)]
 >   | otherwise                            = zip onsets (VU.toList vec)
 >   where
->     fName                                = "graphSF"
+>     fName              :: Text           = "graphSF"
 >     sr                                   = rate (undefined::p)
 >
 >     nPoints            :: Int            = round (secs * clock)

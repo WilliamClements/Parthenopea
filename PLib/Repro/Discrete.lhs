@@ -1,6 +1,7 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -19,6 +20,8 @@ June 17, 2024
 > import Data.Complex
 > import Data.Int ( Int32 )
 > import Data.MemoTrie ( memo )
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude hiding ( fc )
 > import Euterpea.IO.Audio.Basics ( outA )
@@ -104,7 +107,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >       | otherwise                        = (slowConvolveIR dsigInL lowpL, slowConvolveIR dsigInR lowpR)
 >
 > fromSignal             :: ∀ p a. (Clock p, Coeff a, VU.Unbox a, AudioSample a) ⇒
->                           String → Double → Signal p () a → Maybe (DiscreteSig a)
+>                           Text → Double → Signal p () a → Maybe (DiscreteSig a)
 > fromSignal tag dur sf             =
 >     if not (VU.null dlist)
 >       then Just $ fromRawVector tag dlist
@@ -131,7 +134,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     outA                                 ⤙ (  dsL.dsigVec VU.! (ii' `mod` (dsL.dsigStats ^. dsigLength))
 >                                              , dsR.dsigVec VU.! (ii' `mod` (dsR.dsigStats ^. dsigLength)))
 >
-> fromRawVector          :: (Coeff a, VU.Unbox a) ⇒ String → VU.Vector a → DiscreteSig a
+> fromRawVector          :: (Coeff a, VU.Unbox a) ⇒ Text → VU.Vector a → DiscreteSig a
 > fromRawVector tag vec                    = DiscreteSig tag (measureDiscreteSig vec) vec
 >
 > measureDiscreteSig     :: ∀ a. (Coeff a, VU.Unbox a) ⇒ VU.Vector a → DiscreteStats a
@@ -168,14 +171,14 @@ Convolution details ============================================================
 > slowConvolveIR dsigIn lp                 =
 >   profess
 >     (ok x1 && ok x2 && ok x3 && sane dsigOut)
->     (unwords [fName, "- problem with 1,2, or 3"])
+>     (T.unpack (T.unwords [fName, "- problem with 1,2, or 3"]))
 >     dsigOut
 >   where
 >     fName                                = "slowConvolveIR"
 >
 >     cdsigIn            :: DiscreteSig (Complex Double)
 >     cdsigIn                              =
->       fromRawVector ("widen " ++ dsigTag dsigIn) $ VU.map (:+ 0) (dsigVec dsigIn)
+>       fromRawVector ("widen " `T.append` dsigTag dsigIn) $ VU.map (:+ 0) (dsigVec dsigIn)
 >
 >     cdsigIR            :: DiscreteSig (Complex Double)
 >     cdsigIR                              =
@@ -206,7 +209,7 @@ Convolution details ============================================================
 >
 >     dsigOut                              =
 >       fromRawVector
->         (unwords["toTime.product(", fst tags, "&", snd tags, ")"])
+>         (T.unwords["toTime.product(", fst tags, "&", snd tags, ")"])
 >         (if reverseSignal
 >           then VU.reverse (VU.fromList (map realPart result))
 >           else VU.fromList (map realPart result))
@@ -216,7 +219,7 @@ Convolution details ============================================================
 >
 >     cdsigIn            :: DiscreteSig (Complex Double)
 >     cdsigIn                              =
->       fromRawVector ("toFreak " ++ dsigTag dsigIn) (VU.fromList cdubsIn)
+>       fromRawVector ("toFreak " `T.append` dsigTag dsigIn) (VU.fromList cdubsIn)
 >
 >     cdsigFR            :: DiscreteSig (Complex Double)
 >     cdsigFR                              = memoizedComputeFR lp.lowpassKs{ksLen = length cdubsIn, ksSr = 44_100}

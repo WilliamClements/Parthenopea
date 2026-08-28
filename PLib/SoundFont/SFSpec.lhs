@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -17,6 +18,8 @@ April 16, 2023
 > import qualified Data.IntSet             as IntSet
 > import Data.List
 > import Data.Ratio ( (%) )
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import Data.Time
 > import Euterpea.IO.MIDI.GeneralMidi ( )
 > import PLib.Repro.Emission
@@ -93,7 +96,7 @@ implementing SoundFont spec ====================================================
 >   ChangeName {
 >     cnSource           :: a
 >   , cnChanges          :: [ChangeNameItem]
->   , cnName             :: String}
+>   , cnName             :: Text}
 >
 > data PreSampleKey                        =
 >   PreSampleKey {
@@ -120,7 +123,7 @@ implementing SoundFont spec ====================================================
 >   , ssShdrs            :: Array Word F.Shdr}
 >
 > effPSShdr              :: PreSample → F.Shdr
-> effPSShdr ps                             = ps.cnSource{F.sampleName = ps.cnName}
+> effPSShdr ps                             = ps.cnSource{F.sampleName = T.unpack ps.cnName}
 > isLeftPS               :: PreSample → Bool
 > isLeftPS ps                              = Just SampleTypeLeft == toMaybeSampleType (effPSShdr ps).sampleType
 > isRightPS              :: PreSample → Bool

@@ -1,5 +1,6 @@
 > {-# LANGUAGE NumericUnderscores  #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TupleSections #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -92,17 +93,17 @@ use "matching as" cache ========================================================
 >   , pKind              :: GMKind
 >   , pAgainstKindResult :: AgainstKindResult
 >   , pPerGMKey          :: PerGMKey
->   , szI                :: String
->   , mszP               :: Maybe String} deriving (Show)
+>   , szI                :: Text
+>   , mszP               :: Maybe Text} deriving (Show)
 > goodScore              :: PerGMScored → Bool
 > goodScore score                          =
 >   score.pAgainstKindResult > 0 && fromIntegral score.pArtifactGrade.pScore > stands
 > showPerGM              :: PerGMScored → [Emission]
 > showPerGM scored                         =
->   [emitShowL scored.pPerGMKey.pgkwFile 5] ++ [ToFieldL scored.szI 22] ++ showmZ
+>   [emitShowL scored.pPerGMKey.pgkwFile 5] ++ [ToFieldL (T.unpack scored.szI) 22] ++ showmZ
 >   where
 >     showmZ                               = maybe [] showZ scored.mszP
->     showZ name                           = [Unblocked name]
+>     showZ name                           = [Unblocked $ T.unpack name]
 >
 > class GMPlayable a where
 >   toGMKind             :: a → GMKind
@@ -145,7 +146,7 @@ use "matching as" cache ========================================================
 >
 > data FFMatches =
 >   FFMatches {
->     ffInput            :: !String
+>     ffInput            :: !Text
 >   , ffInst             :: Map InstrumentName Fuzz
 >   , ffPerc             :: Map NPInstrumentName Fuzz} deriving Show
 >
@@ -160,7 +161,7 @@ use "matching as" cache ========================================================
 >   m1{  mSMatches                         = Lazy.union m1.mSMatches    m2.mSMatches
 >      , mIMatches                         = Lazy.union m1.mIMatches    m2.mIMatches}
 >
-> computeFFMatches       :: Rational → String → Bool → FFMatches
+> computeFFMatches       :: Rational → Text → Bool → FFMatches
 > computeFFMatches conRatio inp narrow     = FFMatches 
 >                                              inp
 >                                              (combineFF ias ibs)
@@ -184,8 +185,8 @@ use "matching as" cache ========================================================
 >                                           , 1.17 / lFactor
 >                                           , 1.14 / lFactor]
 >
->     evalAgainstOne     :: String → Double → Double
->     evalAgainstOne key weight            = maybe 0 ((* weight) . fromIntegral . FF.score) (FF.bestMatch key inp)
+>     evalAgainstOne     :: Text → Double → Double
+>     evalAgainstOne key weight            = maybe 0 ((* weight) . fromIntegral . FF.score) (FF.bestMatch (T.unpack key) (T.unpack inp))
 >
 >     ias = createFuzzMap instrumentProFFKeys
 >     ibs = createFuzzMap instrumentConFFKeys
@@ -261,7 +262,7 @@ use "matching as" cache ========================================================
 
 Scoring stuff =========================================================================================================
 
-> noClue                 :: String
+> noClue                 :: Text
 > noClue                                   = ""
 >
 > deadset, rescueset     :: [Disposition]    -- a given list is filtered down to the three Dispositions
@@ -289,14 +290,14 @@ Scoring stuff ==================================================================
 > wasRescued             :: Impact → [Scan] → Bool
 > wasRescued impact                        = any (\s → s.sDisposition `elem` rescueset && s.sImpact == impact)
 >
-> badButMaybeFix         :: ∀ a. (Show a) ⇒ Bool → Impact → String → a → a → [Scan]
+> badButMaybeFix         :: ∀ a. (Show a) ⇒ Bool → Impact → Text → a → a → [Scan]
 > badButMaybeFix doFix imp fName bad good  =
 >   if doFix
 >     then [viol, resc]
 >     else [viol]
 >   where
->     viol                                 = Scan Violated imp fName (show bad)
->     resc                                 = Scan Rescued imp fName (show good)
+>     viol                                 = Scan Violated imp fName (T.show bad)
+>     resc                                 = Scan Rescued imp fName (T.show good)
 >
 > instance Show ResultDispositions where
 >   show rd                                =
@@ -357,7 +358,7 @@ Scoring stuff ==================================================================
 >     crown              :: ∀ k . (SFScorable k, Show k) ⇒ ResultDispositions → k → GMChoices → ResultDispositions
 >     crown rdFold kind ch                 =
 >       let
->         ssCrown                          = [Scan Modified Winner fName (show kind)] 
+>         ssCrown                          = [Scan Modified Winner fName (T.show kind)] 
 >         doOne pergm                      = dispose pergm{pgkwBag = Nothing} ssCrown rdFold
 >       in maybe rdFold doOne ch.gmPerGMKey
 >         
@@ -366,7 +367,7 @@ Scoring stuff ==================================================================
 >           GMChoices
 >             True
 >             pergm
->             (trueChoice k (deJust (unwords [fName, "kindChoices"]) mscored))
+>             (trueChoice k (deJust "kindChoices" mscored))
 >       | specialCase k                    =
 >           GMChoices
 >             True
@@ -433,7 +434,7 @@ tournament starts here =========================================================
 >                   mz >>= (zdSampleIndex . pzDigest)
 >                      >>= Just . PreSampleKey pergmI.pgkwFile
 >                      >>= (`Lazy.lookup` matches.mSMatches)
->                 ffm                      = deJust (unwords [fName, "mffm"]) mffm
+>                 ffm                      = deJust "mffm" mffm
 >
 >     getAP  :: PreZone → Maybe AbsPitch
 >     getAP pz                             = pz.pzDigest.zdKeyRange >>= pickAbsPitch 
@@ -483,9 +484,9 @@ tournament starts here =========================================================
 >           in
 >             maybe zones (oneZone . fromIntegral) pergm.pgkwBag
 >
->         mnameZ         :: Maybe String   = pergm.pgkwBag
+>         mnameZ         :: Maybe Text     = pergm.pgkwBag
 >                                            >>= Just . (pzdb LazyI.!) . fromIntegral
->                                            >>= \q → Just (F.sampleName (effPZShdr q))
+>                                            >>= \q → Just (T.pack $ F.sampleName (effPZShdr q))
 >
 >         computeGrade   :: LazyI PreZone → ArtifactGrade
 >         computeGrade pzs                 = gradeEmpiricals (Grader ssWeights 500) empiricals
@@ -569,8 +570,8 @@ tournament starts here =========================================================
 >   Scan {
 >     sDisposition       :: !Disposition
 >   , sImpact            :: !Impact
->   , sFunction          :: !String
->   , sClue              :: !String}
+>   , sFunction          :: !Text
+>   , sClue              :: !Text}
 >   deriving (Eq, Show)
 >
 > data ResultDispositions                  =
@@ -658,14 +659,14 @@ Utilities ======================================================================
 >                                              where enfloor t = floor ((t - lo) * fact)
 >
 >      trace_SO =
->        unwords [ "scoreOnsets lo, hi, fact="
->                , show (safemin ts)
->                , ":", show (safemax ts)
->                , ":", show fact
+>        T.unwords [ "scoreOnsets lo, hi, fact="
+>                , T.show (safemin ts)
+>                , ":", T.show (safemax ts)
+>                , ":", T.show fact
 >                , "ts="
->                , show (length ts)
+>                , T.show (length ts)
 >                , "is="
->                , show (length is)]
+>                , T.show (length is)]
 >
 > hist                   :: (Ix a, Integral b) ⇒ (a,a) → [a] → Array a b
 > hist bnds is                             = accumArray (+) 0 bnds [(i, 1) | i ← is, inRange bnds i]
@@ -693,7 +694,7 @@ Utilities ======================================================================
 >         (unwords [fName, "fatal scoring out of bounds numbers like", show x])
 >         (round x)
 >
-> instrumentConFFKeys    :: InstrumentName → Maybe (InstrumentName, [String])
+> instrumentConFFKeys    :: InstrumentName → Maybe (InstrumentName, [Text])
 > instrumentConFFKeys inst                 = embed inst keys
 >   where
 >    keys = case inst of
@@ -729,7 +730,7 @@ Utilities ======================================================================
 >       Violin                    → Just            ["tremolo", "strike", "pluck", "stacc"]
 >       _                         → Nothing
 >
-> instrumentProFFKeys    :: InstrumentName → Maybe (InstrumentName, [String])
+> instrumentProFFKeys    :: InstrumentName → Maybe (InstrumentName, [Text])
 > instrumentProFFKeys inst                 = embed inst keys
 >   where
 >     keys = case inst of
@@ -863,7 +864,7 @@ Utilities ======================================================================
 >       Gunshot                   → Just $ singleton "gunshot"
 >       _                         → Nothing
 >
-> npiConFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [String])
+> npiConFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [Text])
 > npiConFFKeys npi                         = embed npi keys
 >   where
 >     keys
@@ -878,7 +879,7 @@ Utilities ======================================================================
 >       ClosedHiHat               → Just            ["door"]
 >       _                         → Nothing
 >
-> npiProFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [String])
+> npiProFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [Text])
 > npiProFFKeys npi                         = embed npi keys
 >   where
 >     keys

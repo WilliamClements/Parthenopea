@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -47,6 +48,8 @@ February 15, 2026
 > import Data.IntSet ( IntSet )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.Siren
@@ -158,10 +161,10 @@ February 15, 2026
 >      digest defZone (ChangeEar shdr [])
 >      Nothing
 >     
-> accessPreZone          :: String → LazyI PreZone → Int → PreZone
-> accessPreZones         :: String → LazyI PreZone → IntSet → LazyI PreZone
+> accessPreZone          :: Text → LazyI PreZone → Int → PreZone
+> accessPreZones         :: Text → LazyI PreZone → IntSet → LazyI PreZone
 > accessPreZone tag pzdb bix                =
->   fromJust $ (bix `LazyI.lookup` pzdb) <|> error (unwords ["accessPreZone", tag, "Nothing at bix", show bix])
+>   fromJust $ (bix `LazyI.lookup` pzdb) <|> error (T.unpack $ T.unwords ["accessPreZone", tag, "Nothing at bix", T.show bix])
 > accessPreZones tag pzdb                  = LazyI.fromSet (accessPreZone tag pzdb)
 >
 > wordS, wordI, wordB    :: PreZone → Int
@@ -172,10 +175,10 @@ February 15, 2026
 > makeMono pz@PreZone{pzChanges}           = pz{pzChanges = pzChanges{ceChanges = MakeMono : pzChanges.ceChanges}}
 > wasSwitchedToMono      :: PreZone → Bool
 > wasSwitchedToMono PreZone{pzChanges}     = MakeMono `elem` pzChanges.ceChanges
-> showPreZones           :: [PreZone] → String
-> showPreZones pzs                         = show $ map pzWordB pzs
-> showBad                :: PreZone → String
-> showBad pz                               = show (pz.pzWordB, (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange))
+> showPreZones           :: [PreZone] → Text
+> showPreZones pzs                         = T.show $ map pzWordB pzs
+> showBad                :: PreZone → Text
+> showBad pz                               = T.show (pz.pzWordB, (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange))
 >
 > isStereoPZ, isLeftPZ, isRightPZ
 >                        :: PreZone → Bool
@@ -321,7 +324,7 @@ reconcile zone and sample header ===============================================
 >   | otherwise                            = reconL
 >   where
 >     fName                                = "resolvePreZone"
->     trace_RPZ                            = unwords [fName, show zd, show (rApplied reconL)]
+>     trace_RPZ                            = T.unwords [fName, T.show zd, T.show (rApplied reconL)]
 >
 >     sw                                   = dives.synthSwitches
 >     zd                                   = pz.pzDigest

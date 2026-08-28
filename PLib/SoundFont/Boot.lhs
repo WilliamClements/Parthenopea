@@ -1,5 +1,6 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -27,6 +28,8 @@ January 21, 2025
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music ( InstrumentName )
 > import Numeric ( showHex )
@@ -207,7 +210,7 @@ pre-sample task ================================================================
 >         good                             = fixName raw
 >
 >         mtype                            = toMaybeSampleType shdr.sampleType
->         stereo         :: String         =
+>         stereo         :: Text         =
 >           case mtype of
 >             Just SampleTypeLeft          → "stereo"
 >             Just SampleTypeRight         → "stereo"
@@ -218,18 +221,18 @@ pre-sample task ================================================================
 >
 >         ssSample_
 >           | not (goodSampleRate shdr.sampleRate)
->                                          = violated BadSampleRate (show shdr.sampleRate)
->           | isNothing mtype              = violated BadSampleType (show shdr.sampleType)
+>                                          = violated BadSampleRate (T.show shdr.sampleRate)
+>           | isNothing mtype              = violated BadSampleType (T.show shdr.sampleType)
 >           | not (sampleSizeOk shdr.start shdr.end)
->                                          = violated BadSampleLimits (show (shdr.start, shdr.end))
+>                                          = violated BadSampleLimits (T.show (shdr.start, shdr.end))
 >           | not (goodName raw)           = badButMaybeFix dives.fixBadNames BadName fName raw good
 >           | otherwise                    = accepted ToProgram stereo
 >
 >         (ssSample, changes, name)        = if wasRescued BadName ssSample_
->                                              then (ssSample_, singleton FixBadName, good)
->                                              else (ssSample_, [],                   raw)
+>                                              then (ssSample_, singleton FixBadName, T.pack good)
+>                                              else (ssSample_, [],                   T.pack raw)
 >
->     violated, accepted :: Impact → String → [Scan]
+>     violated, accepted :: Impact → Text → [Scan]
 >     violated imp clue                    =
 >       [Scan Violated imp fName clue]
 >     accepted imp clue                    =
@@ -284,7 +287,7 @@ instrument task ================================================================
 >       | iinst.instBagNdx <= jinst.instBagNdx
 >                                          = (zrecsIn', rdIn')
 >       | otherwise                        =
->         error $ unwords [fName, "corrupt instBagNdx", show (iinst.instBagNdx, jinst.instBagNdx)]
+>         error $ T.unpack $ T.unwords [fName, "corrupt instBagNdx", T.show (iinst.instBagNdx, jinst.instBagNdx)]
 >       where
 >         pergm                            = PerGMKey sffile.zWordFBoot wInst Nothing
 >         loadInst ii                      = sffile.zFileArrays.ssInsts ! ii
@@ -304,15 +307,15 @@ instrument task ================================================================
 >               ChangeName
 >                 iinst
 >                 changes
->                 finalName
+>                 (T.pack finalName)
 >             newZRec                      = makeZRec pergm cn
 >         rdIn'                            = dispose pergm ssSurvey rdIn
 >
 >         ssSurvey
 >           | iinst.instBagNdx == jinst.instBagNdx
->                                          = violated NoZones (show iinst.instName)
+>                                          = violated NoZones (T.show iinst.instName)
 >           | not (goodName raw)           = badButMaybeFix dives.fixBadNames BadName fName raw good
->           | otherwise                    = accepted ToProgram (show pergm.pgkwInst)
+>           | otherwise                    = accepted ToProgram (T.show pergm.pgkwInst)
 >
 >     violated imp clue                    =
 >       [Scan Violated imp fName clue]
@@ -416,10 +419,11 @@ produce judgements and process them ============================================
 >         probeLimits                      =
 >           if ok
 >             then Nothing
->             else Just $ unwords [showHex stA [], showHex enA [], showHex stL [], showHex enL []
->                                , show digest.zdSampleMode]
+>             else Just $ T.unwords [sh stA, sh enA, sh stL, sh enL, T.show digest.zdSampleMode]
 >           where
 >             shdr                         = effPZShdr pz
+>             sh         :: Word → Text
+>             sh w                         = T.pack $ showHex w []
 >
 >             stA                          = shdr.start     + fromIntegral digest.zdStart
 >             enA                          = shdr.end       + fromIntegral digest.zdEnd
@@ -440,17 +444,17 @@ consume zone ===================================================================
 >       where
 >         fName                            = "buildZone"
 >         trace_BZ                         =
->           unwords [fName, show (sffile.zWordFBoot, bix), zName, show (fromZone == defZone)]
+>           T.unwords [fName, T.show (sffile.zWordFBoot, bix), zName, T.show (fromZone == defZone)]
 >
 >         zName                            =
 >           case mpz of
 >             Nothing                      → "<global>"
->             Just pz                      → show (effPZShdr pz).sampleName
+>             Just pz                      → T.show (effPZShdr pz).sampleName
 >
 >         gens           :: [F.Generator]  =
 >           profess
 >             (xgeni <= ygeni)
->             (unwords[fName, "SoundFont file", show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
+>             (T.unpack $ T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
 >             (map (igens !) (deriveRange xgeni ygeni))
 >           where
 >             xgeni                        = F.genNdx $ ibags ! bix
@@ -459,7 +463,7 @@ consume zone ===================================================================
 >         mods                             =
 >           profess
 >             (xmodi <= ymodi)
->             (unwords[fName, "SoundFont file", show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
+>             (T.unpack $ T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
 >             (zip [baseId..] (map (imods !) (deriveRange xmodi ymodi)))
 >           where
 >             xmodi                        = F.modNdx $ ibags ! bix
@@ -547,8 +551,8 @@ consume zone ===================================================================
 >
 >     stype pz                             = F.sampleType (effPZShdr pz)
 >     hasRom pz                            = stype pz >= 0x8000
->     romClue pz                           = showHex (stype pz) []
->     rangeClue pz                         = show (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange)
+>     romClue pz                           = T.pack $ showHex (stype pz) []
+>     rangeClue pz                         = T.show (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange)
 
 escrow task ===========================================================================================================
           after capturing PreZones and all that, build the owners map
@@ -630,7 +634,7 @@ pairing main loop  =============================================================
 >               where
 >                 pzkFrom                  = extractZoneKey $ pzdb LazyI.! ifrom
 >                 pzkTo                    = extractZoneKey $ pzdb LazyI.! ito
->                 cluey n                  = unwords [phaseTag, show n]
+>                 cluey n                  = T.unwords [phaseTag, T.show n]
 >                 ssFrom                   = [Scan Modified Paired fName (cluey ito)] 
 >                 ssTo                     = [Scan Modified Paired fName (cluey ifrom)] 
 >           in
@@ -831,7 +835,7 @@ smash task =====================================================================
 >   where
 >     smasher zrec                         =
 >       let
->         tag                              = show zrec.zswInst
+>         tag                              = T.show zrec.zswInst
 >
 >         bixenOwned                       =
 >           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners))
@@ -844,17 +848,17 @@ smash task =====================================================================
 >       in
 >         zrec{zsSmashup = smashVar}
 >
-> computeInstSmashup     :: String → LazyI PreZone → IntSet → Smashing Word
+> computeInstSmashup     :: Text → LazyI PreZone → IntSet → Smashing Word
 > computeInstSmashup tag pzdb bixen
 >   | traceIf trace_CIS False              = undefined
 >   | otherwise                            =
 >   profess
 >     (not (LazyI.null pzdb) && not (IntSet.null bixen))
->     (unwords [fName, tag, "no zones"])
+>     (T.unpack $ T.unwords [fName, tag, "no zones"])
 >     (smashSubspaces tag [qMidiWord128, qMidiWord128, 2] (LazyI.map extractSpace pzs))
 >   where
 >     fName                                = "computeInstSmashup"
->     trace_CIS                            = unwords [fName, tag, show (LazyI.keys pzs)]
+>     trace_CIS                            = T.unwords [fName, tag, T.show (LazyI.keys pzs)]
 >
 >     pzs                :: LazyI PreZone  = accessPreZones fName pzdb bixen
 
@@ -910,7 +914,7 @@ To build the map
 >
 >         ssTempl8 dispo imp clue          = [Scan dispo imp fName clue]
 >         scansIng                         = ssTempl8 Modified   Absorbing    noClue
->         scansEd                          = ssTempl8 Dropped    Absorbed     (show party)
+>         scansEd                          = ssTempl8 Dropped    Absorbed     (T.show party)
 >         scansBlocked                     = ssTempl8 NoChange   NoAbsorption noClue
 >
 >     unvetted, ready, nogood
@@ -921,7 +925,7 @@ To build the map
 >         groups                           = filter noSingletons (groupBy closeEnough instNames)
 >                                              where noSingletons x = 1 < length x
 >         instNames                        = LazyI.foldl' extract [] (fWork ^. fwZRecs)
->                                              where extract ns zrec = (zrec.zswChanges.cnName, zrec.zswInst) : ns
+>                                              where extract ns zrec = (T.unpack zrec.zswChanges.cnName, zrec.zswInst) : ns
 >         rewire ns                        =
 >           IntMap.insert ((snd . head) ns) (IntSet.fromList (map snd ns)) IntMap.empty
 >
@@ -939,7 +943,7 @@ To build the map
 >             zrecSmash inst               = fromJust ((fWork ^. fwZRecs) LazyI.! inst).zsSmashup
 >             smashups                     = map zrecSmash (IntSet.toList memberIs)
 >             osmashup                     = (foldl' smashSmashings (head smashups) (tail smashups))
->                                              {smashTag = unwords [show (leadI, memberIs)]}
+>                                              {smashTag = T.unwords [T.show (leadI, memberIs)]}
 >         -- VR = Velocity Range(s)
 >         membersHaveVR iset               = all zonesHaveVR (IntSet.toList iset)
 >         zonesHaveVR inst                 = any zoneHasVR (IntSet.toList bixen)
@@ -1046,7 +1050,7 @@ perI task ======================================================================
 > perITaskIf _ _ fWork                     = fWork & (fwPerInstruments .~ perIs)
 >                                                  . (fwRd .~ rdOut)
 >   where
->     fName                                = "perITaskIf"
+>     fName              :: Text           = "perITaskIf"
 >
 >     (perIs, rdOut)                       =
 >       LazyI.foldl' (uncurry makePerI) (Map.empty, fWork ^. fwRd) (fWork ^. fwZRecs)   
@@ -1068,9 +1072,9 @@ perI task ======================================================================
 >
 >         ssInstrument                     =
 >           [Scan Accepted ToCache fName 
->              (show (IntSet.size owned, IntSet.size crossing))]
+>              (T.show (IntSet.size owned, IntSet.size crossing))]
 >         ssPreZone                        =
->           [Scan Accepted ToCache fName (show zrec.zswInst)]
+>           [Scan Accepted ToCache fName (T.show zrec.zswInst)]
 >
 >         rdFold'                          =
 >           let

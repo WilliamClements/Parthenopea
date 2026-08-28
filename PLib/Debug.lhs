@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -20,25 +21,28 @@ February 2, 2025
 >         )
 >         where
 >
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import Debug.Trace
   
 Tracing ===============================================================================================================
 
 > traceIf, traceNow, traceAlways, traceNever, traceNot
->                        :: String → a → a
-> traceIf str expr                         = if diagnosticsEnabled then trace str expr else expr
-> traceNow                                 = trace
+>                        :: Text → a → a
+> traceIf str expr                         = if diagnosticsEnabled then trace txt expr else expr
+>                                              where txt = T.unpack str
+> traceNow txt                             = trace $ T.unpack txt
 > traceAlways                              = if diagnosticsLevel > 0 then traceNow else traceNot
 > traceNever _ expr                        = expr
 > traceNot _ expr                          = expr
 >
-> tracer                 :: ∀ a . Show a ⇒ String → a → a
+> tracer                 :: ∀ a . Show a ⇒ Text → a → a
 > tracer str x                             =
 >   if diagnosticsLevel > 0
->     then traceNow (unwords [str, "=", show x]) x
+>     then traceNow (T.unwords [str, "=", T.show x]) x
 >     else x
 >
-> notracer               :: ∀ a . Show a ⇒ String → a → a
+> notracer               :: ∀ a . Show a ⇒ Text → a → a
 > notracer _ x                             = x
 
 Test runner ===========================================================================================================

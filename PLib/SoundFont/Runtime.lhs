@@ -1,5 +1,6 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Runtime
@@ -22,6 +23,8 @@ February 1, 2025
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import qualified Data.Set                as Set
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Basics ( outA )
@@ -52,7 +55,7 @@ February 1, 2025
 > data SFFileBoot                          =
 >   SFFileBoot {
 >     zWordFBoot         :: !Int
->   , zFilename          :: FilePath
+>   , zFilename          :: Text
 >   , zFileArrays        :: FileArrays
 >   , zPreZonesBoot      :: LazyI PreZone
 >   , zSquirrelSample    :: SampleArrays}
@@ -206,7 +209,7 @@ define signal functions and instrument maps to support rendering ===============
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
->       unwords [fName_, show (pergm.pgkwFile, pergm.pgkwInst), show (pchIn, volIn)]
+>       T.unwords [fName_, T.show (pergm.pgkwFile, pergm.pgkwInst), T.show (pchIn, volIn)]
 >
 >     dives                                = runt.zDirectives
 >     sw                                   = dives.synthSwitches
@@ -232,21 +235,21 @@ zone selection for rendering ===================================================
 >     eyeOnTheFly        :: Either PreZone (PreZone, PreZone)
 >     eyeOnTheFly
 >       | traceIf trace_EOTF False         = undefined
->       | null sm.smashSpaces              = error $ unwords [fName, show sm, "has no subspaces"]
+>       | null sm.smashSpaces              = error $ T.unpack $ T.unwords [fName, T.show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
->                                          = error $ unwords [fName, show noon, "cell contains nonsense"
->                                                                  , show ((spL, cntL), (spR, cntR))
->                                                                  , show sm.smashStats]
+>                                          = error $ T.unpack $ T.unwords [fName, T.show noon, "cell contains nonsense"
+>                                                                  , T.show ((spL, cntL), (spR, cntR))
+>                                                                  , T.show sm.smashStats]
 >       | isNothing foundL || isNothing foundR
->                                          = error $ unwords [fName, "spL, spR"
->                                                                  , show (spL, spR)
+>                                          = error $ T.unpack $ T.unwords [fName, "spL, spR"
+>                                                                  , T.show (spL, spR)
 >                                                                  , "not both present in"
->                                                                  , show (allBixen perI)] 
+>                                                                  , T.show (allBixen perI)] 
 >       | pzL.pzRecon == pzR.pzRecon       = Left pzL
 >       | otherwise                        = Right (pzL, pzR)
 >       where
->         fName                            = unwords [fName_, "eyeOnTheFly"]
->         trace_EOTF                       = unwords [fName, show (spL, spR), sm.smashTag]
+>         fName                            = T.unwords [fName_, "eyeOnTheFly"]
+>         trace_EOTF                       = T.unwords [fName, T.show (spL, spR), sm.smashTag]
 >
 >         sm                               = perI.pSmashing
 >         (index1, index2)                 = noonAsCoords noon
@@ -263,7 +266,7 @@ zone selection for rendering ===================================================
 >               in
 >                 profess
 >                   (lvu == 2)
->                   (unwords [fName, "Leaf dimension", show lvu, "not two!?!"])
+>                   (T.unpack $ T.unwords [fName, "Leaf dimension", T.show lvu, "not two!?!"])
 >                   (vu VU.! 0, vu VU.! 1)
 >         foundL                           = fromIntegral spL `LazyI.lookup` sffile.zPreZonesRuntime
 >         foundR                           = fromIntegral spR `LazyI.lookup` sffile.zPreZonesRuntime

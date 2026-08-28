@@ -1,5 +1,6 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -17,6 +18,8 @@ May 14, 2023
 > import Data.Int ( Int16, Int32 )
 > import Data.List
 > import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Basics ( outA, apToHz )
@@ -55,12 +58,12 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     then eutSplit <<< pumpMono
 >     else pumpStereo
 >   where
->     fName                                = "eutSynthesize"
->     trace_ES                             =
->       unwords [fName, "numPoints", show numPoints
->                    , "freqRatio",  show freqRatio
->                    , "sr",         show sr
->                    , "deltaCalc",  show deltaCalc] 
+>     fName              :: Text           = "eutSynthesize"
+>     trace_ES           :: Text           =
+>       T.unwords [fName, "numPoints", T.show numPoints
+>                    , "freqRatio",  T.show freqRatio
+>                    , "sr",         T.show sr
+>                    , "deltaCalc",  T.show deltaCalc] 
 >
 >     reconR                               = fromJust mreconR
 >     (m8nL, m8nR)                         = (reconL.rM8n, reconR.rM8n)
@@ -295,11 +298,11 @@ audio. For example, there should always be zeros at the beginning and end of eve
 >
 > vetAsDiscreteSig       :: Double → FEnvelope → Segments → Maybe (DiscreteSig Double)
 > vetAsDiscreteSig clockRate env segs
->   | noisy prolog                         = error $ unwords [fName, "non-zero prolog", show prolog]
->   | noisy epilog                         = error $ unwords [fName, "non-zero epilog", show epilog]
+>   | noisy prolog                         = error $ T.unpack $ T.unwords [fName, "non-zero prolog", T.show prolog]
+>   | noisy epilog                         = error $ T.unpack $ T.unwords [fName, "non-zero epilog", T.show epilog]
 >   | isNothing (env ^. fModTriple) && dipix < (kSig' `div` 5)
 >                                          =
->     error $ unwords [fName, "under", show dipThresh, "at", show dipix, "of", show (kSig, kVec)]
+>     error $ T.unpack $ T.unwords [fName, "under", T.show dipThresh, "at", T.show dipix, "of", T.show (kSig, kVec)]
 >   | otherwise                            = Just dsig
 >   where
 >     fName                                = "vetAsDiscreteSig"
@@ -334,15 +337,15 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 > discretizeEnvelope clockRate targetT segs    =
 >   if howMany < 5 && howNegative > -0.2
 >     then dsig
->     else error $ unwords [fName, "too many negative values", show (howMany, howNegative)]
+>     else error $ T.unpack $ T.unwords [fName, "too many negative values", T.show (howMany, howNegative)]
 >   where
->     fName                                = "discretizeEnvelope"
+>     fName              :: Text           = "discretizeEnvelope"
 >
 >     dsig
 >       | slwR                             = deJust fName $ fromSignal fName (targetT + minUseful) ssignal
 >       | ctrR                             = deJust fName $ fromSignal fName (targetT + minUseful) csignal
 >       | audR                             = deJust fName $ fromSignal fName (targetT + minUseful) asignal
->       | otherwise                        = error $ unwords [fName, show clockRate, "clockRate not supported"]
+>       | otherwise                        = error $ T.unpack $ T.unwords [fName, T.show clockRate, "clockRate not supported"]
 >
 >     nindices                             = VU.findIndices (< 0) dsig.dsigVec
 >     nvalues                              = VU.map (dsig.dsigVec VU.!) nindices
@@ -374,9 +377,9 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >       
 > vetEnvelope            :: SynthSwitches → FEnvelope → Segments → Bool
 > vetEnvelope sw env segs
->   | badAmp || badDeltaT                  = error $ unwords [fName, "negative amp or deltaT", show segs]
+>   | badAmp || badDeltaT                  = error $ T.unpack $ T.unwords [fName, "negative amp or deltaT", T.show segs]
 >   | abs (a - b) > 0.01 || abs (b - c) > 0.01
->                                          = error $ unwords [fName, "doesn't add up", show (a, b, c)]
+>                                          = error $ T.unpack $ T.unwords [fName, "doesn't add up", T.show (a, b, c)]
 >   | not sw.vetEnvelopes                  = True
 >   | otherwise                            = maybeVetAsDiscreteSig env segs
 >   where

@@ -47,8 +47,11 @@ error wrappers =================================================================
 >                                              then error (unwords ["Failed assertion --", msg])
 >                                              else something
 >
-> deJust                 :: ∀ a. String → Maybe a → a
-> deJust tag item                          = profess (isJust item) (unwords["expected Just for", tag]) (fromJust item)
+> deJust                 :: ∀ a. Text → Maybe a → a
+> deJust tag item                          = profess
+>                                              (isJust item)
+>                                              (T.unpack $ T.unwords["expected Just for", tag])
+>                                              (fromJust item)
 
 ranges/numerics =======================================================================================================
 

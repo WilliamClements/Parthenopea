@@ -2,6 +2,7 @@
 > {-# LANGUAGE LambdaCase #-}
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TypeFamilies #-} 
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -25,6 +26,8 @@ November 6, 2023
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.MemoTrie
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import Data.Word ( Word64 )
 > import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.BasicSigFuns
@@ -328,8 +331,8 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >       | traceNot trace_EM False          = undefined
 >       | otherwise                        = getValue m8r.mrModSrc * m8r.mrModAmount * getValue m8r.mrAmountSrc
 >       where
->         fName                            = "evaluateMod"
->         trace_EM                         = unwords [fName, show m8r.mrModId, show md, show noon]
+>         fName          :: Text           = "evaluateMod"
+>         trace_EM       :: Text           = T.unwords [fName, T.show m8r.mrModId, T.show md, T.show noon]
 >
 >         getValue modSrc                  =
 >           case modSrc.msSource of
@@ -740,10 +743,10 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 >                  initAllpassDelay
 >   where
 >     fName                                = "makeFreeVerb"
->     trace_MFV                            = unwords [fName 
->                                              , "roomSize",        show roomSize
->                                              , "damp",            show damp
->                                              , "width",           show width]
+>     trace_MFV                            = T.unwords [fName 
+>                                              , "roomSize",        T.show roomSize
+>                                              , "damp",            T.show damp
+>                                              , "width",           T.show width]
 >   
 > eatFreeVerb            :: ∀ p . Clock p ⇒ FreeVerb → Signal p Double Double
 > eatFreeVerb fv                           =

@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -17,6 +18,7 @@ December 16, 2022
 >
 > import Data.Array.Unboxed
 > import Data.List ( sortOn )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Debug.Trace
 > import Euterpea.Music
@@ -220,7 +222,7 @@ accessed in end time order.
 >   | traceNot trace_CMO False             = undefined
 >   | otherwise                            = True
 >   where
->     trace_CMO                            = unwords ["\ncheckMeasureOk", show bm.sHistogram]
+>     trace_CMO                            = T.unwords ["\ncheckMeasureOk", T.show bm.sHistogram]
 >
 > checkJobOk             :: BakingMetrics → Bool
 > checkJobOk bm
@@ -228,9 +230,9 @@ accessed in end time order.
 >   | otherwise                            = True
 >   where
 >     trace_CBO                            =
->       unwords
->         [ "checkJobOk",                  show $ safeAverage bm.sAccumSkipped bm.sSkipped
->         , "avg baked start",             show $ safeAverage bm.sAccumBaked bm.sBaked]
+>       T.unwords
+>         [ "checkJobOk",                  T.show $ safeAverage bm.sAccumSkipped bm.sSkipped
+>         , "avg baked start",             T.show $ safeAverage bm.sAccumBaked bm.sBaked]
 >
 >     safeAverage        :: Double → Int → Double
 >     safeAverage dd n
@@ -242,14 +244,14 @@ accessed in end time order.
 >   | traceNot trace_CUO False             = undefined
 >   | otherwise                            = True
 >   where
->     trace_CUO                            = unwords ["checkUrnOk", show urn]
+>     trace_CUO                            = T.unwords ["checkUrnOk", T.show urn]
 >
 > checkZListOk           :: [(Int,  Int)] → Bool
 > checkZListOk zlist
 >   | traceNot trace_CZLO False            = undefined
 >   | otherwise                            = True
 >   where
->     trace_CZLO                           = unwords ["checkZListOK", show zlist]
+>     trace_CZLO                           = T.unwords ["checkZListOK", T.show zlist]
 >
 > acceptMetrics          :: BakingMetrics → SectionSpec → Double → BakingMetrics
 > acceptMetrics bm ss os                   = bm { sBaked      = baked'

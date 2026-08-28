@@ -172,7 +172,7 @@ Implement PCommand =============================================================
 >       let samplea                        = SampleArrays (F.smpl  sdata) (F.sm24  sdata)
 >       return $ SFFileBoot 
 >                  wFile 
->                  filename 
+>                  (T.pack filename)
 >                  boota 
 >                  IntMap.empty 
 >                  samplea

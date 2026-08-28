@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 PassageTest
@@ -7,6 +8,9 @@ August 15, 2025
 > module PLib.Music.PassageTest ( passageTests ) where
 >
 > import Data.Ratio ( (%) )
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Music.Passage
@@ -51,14 +55,14 @@ Implement Passage Test =========================================================
 > testDirectives         :: Directives
 > testDirectives                           = defDirectives{synthSwitches = defSynthSwitches{useInflections = True}}
 >
-> doPassageTest          :: String → VB.Vector Marking → Music Pitch → IO Bool
+> doPassageTest          :: Text → VB.Vector Marking → Music Pitch → IO Bool
 > doPassageTest tName ms music             = do
->   putStrLn tName
+>   TIO.putStrLn tName
 >
 >   let meks                               = enrichPassage testDirectives defBandPart ms music
 >
 >   let summs                              = reapEmissions (summarizeOnePassage meks)
->   chartPoints "PassageTest" tName (chartPassage meks)
+>   chartPoints "PassageTest" (T.unpack tName) (chartPassage meks)
 >   putStrLn summs
 >   return True
 > 

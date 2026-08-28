@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -16,6 +17,7 @@ October 5, 2025
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Debug.Trace
@@ -92,24 +94,26 @@ emit standard output text detailing what choices we made for rendering GM items 
 >     showAkr            :: Double         = roundBy 10 scored.pAgainstKindResult
 >     (showEmp, n)                         = showEmpiricals scored.pArtifactGrade.pEmpiricals
 > 
->     ex = emitLine [ Blanks 4, emitShowL      scored.pPerGMKey.pgkwFile       8
->                             , ToFieldR       scored.szI                      22
->                   , Blanks 4, ToFieldR      (fromMaybe "" scored.mszP)       22
->                   , Blanks 4, emitShowL      scored.pArtifactGrade.pScore    15
->                             , ToFieldL       showEmp                         n
->                             , emitShowR      showAkr                         8]
+>     ex = emitLine [ Blanks 4, emitShowL      scored.pPerGMKey.pgkwFile                   8
+>                             , ToFieldR       (T.unpack scored.szI)                       22
+>                   , Blanks 4, ToFieldR       (T.unpack $ fromMaybe "" scored.mszP)       22
+>                   , Blanks 4, emitShowL      scored.pArtifactGrade.pScore                15
+>                             , ToFieldL       (T.unpack showEmp)                          n
+>                             , emitShowR      showAkr                                     8]
 >
-> showEmpiricals         :: [Double] → (String, Int)
-> showEmpiricals dubs                      = (concatMap fun dubs, (spacing + 1) * length dubs)
+> showEmpiricals         :: [Double] → (Text, Int)
+> showEmpiricals dubs                      = (bug', (spacing + 1) * length dubs)
 >   where
->     fun                :: Double → String
->     fun x                                = fillFieldL spacing (show $ roundBy 10 x)
+>     fun                :: Double → Text
+>     fun x                                = T.pack $ fillFieldL spacing (show $ roundBy 10 x)
+>     bug                                  = map fun dubs
+>     bug'                                 = T.concat bug
 >     spacing                              = 7
 >
-> printRost              :: String → ([InstrumentName], [NPInstrumentName]) → [Emission]
+> printRost              :: Text → ([InstrumentName], [NPInstrumentName]) → [Emission]
 > printRost fName rost                     =
 >   [   EndOfLine
->     , Unblocked fName, EndOfLine
+>     , Unblocked (T.unpack fName), EndOfLine
 >     , Blanks 2, Unblocked $ show $ fst rost, EndOfLine
 >     , Blanks 2, Unblocked $ (T.unpack . T.show) (map showGM (snd rost)), EndOfLine, EndOfLine]
 

@@ -1,5 +1,6 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -19,6 +20,7 @@ July 20, 2026
 > import qualified Data.IntSet             as IntSet
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
+> import Data.Text ( Text )
 > import PLib.Repro.Smashing
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Directives
@@ -68,7 +70,7 @@ Garden an instrument collection ================================================
 >     _psUnpaired        :: IntSet                       {- [BagIndex]                             -}
 >   , _psPaired          :: IntMap Int                   {- [BagIndex → BagIndex]                  -}
 >   , _psDispos          :: ResultDispositions
->   , psTasks            :: [(String, PairsSurvey → IntMap Int)]}
+>   , psTasks            :: [(Text, PairsSurvey → IntMap Int)]}
 
 > data FileWork                            =
 >   FileWork {
