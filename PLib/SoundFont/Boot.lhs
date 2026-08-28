@@ -287,7 +287,7 @@ instrument task ================================================================
 >       | iinst.instBagNdx <= jinst.instBagNdx
 >                                          = (zrecsIn', rdIn')
 >       | otherwise                        =
->         error $ T.unpack $ T.unwords [fName, "corrupt instBagNdx", T.show (iinst.instBagNdx, jinst.instBagNdx)]
+>         error "corrupt instBagNdx"
 >       where
 >         pergm                            = PerGMKey sffile.zWordFBoot wInst Nothing
 >         loadInst ii                      = sffile.zFileArrays.ssInsts ! ii

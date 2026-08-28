@@ -298,8 +298,8 @@ audio. For example, there should always be zeros at the beginning and end of eve
 >
 > vetAsDiscreteSig       :: Double → FEnvelope → Segments → Maybe (DiscreteSig Double)
 > vetAsDiscreteSig clockRate env segs
->   | noisy prolog                         = error $ T.unpack $ T.unwords [fName, "non-zero prolog", T.show prolog]
->   | noisy epilog                         = error $ T.unpack $ T.unwords [fName, "non-zero epilog", T.show epilog]
+>   | noisy prolog                         = error "non-zero prolog"
+>   | noisy epilog                         = error "non-zero epilog"
 >   | isNothing (env ^. fModTriple) && dipix < (kSig' `div` 5)
 >                                          =
 >     error $ T.unpack $ T.unwords [fName, "under", T.show dipThresh, "at", T.show dipix, "of", T.show (kSig, kVec)]
@@ -337,7 +337,7 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 > discretizeEnvelope clockRate targetT segs    =
 >   if howMany < 5 && howNegative > -0.2
 >     then dsig
->     else error $ T.unpack $ T.unwords [fName, "too many negative values", T.show (howMany, howNegative)]
+>     else error "too many negative values"
 >   where
 >     fName              :: Text           = "discretizeEnvelope"
 >

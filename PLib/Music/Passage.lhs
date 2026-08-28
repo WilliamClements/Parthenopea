@@ -141,7 +141,7 @@ Insert note attributes to code later input to runtime synthesizer ==============
 >     enFix              :: Music1 → MekNote → Music1 
 >     enFix music mek                      = music :+: case mek.mPrimitive of
 >                                              Note durI pitchI       → mangleNote durI pitchI
->                                              Rest _                 → error $ T.unpack $ T.unwords [fName, "no rests in MekNotes"]
+>                                              Rest _                 → error "no rests in MekNotes"
 >       where
 >         mangleNote dM pM                 = note dM (pM, Dynamics (T.unpack pname) : makeNAs params)
 >                                              where params = deJust fName mek.mParams
@@ -285,7 +285,7 @@ sewSeeds =======================================================================
 >                 over                     = deJust (T.unwords [fName, T.show si0]) (meksIn VB.! si0).mOverall
 >                 overPrev                 =
 >                   fromMaybe 
->                     (error $ T.unpack $ T.unwords [fName, "missing Overall"])
+>                     (error "missing Overall")
 >                     (VB.find isPrev nodeMates >>= getOverall)
 >                   where
 >                     isPrev nodePair      = snd nodePair == si0
