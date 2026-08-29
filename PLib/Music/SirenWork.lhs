@@ -32,7 +32,7 @@ Utilities ======================================================================
 >       | n < 21                           = "illegal NPI pitch"
 >       | n < 35                           = rangeNPI n
 >       | n < 82                           = T.show (toEnum (n - 35)::PercussionSound)
->       | n < 108                          = rangeNPI n
+>       | n <= 108                         = rangeNPI n
 >       | otherwise                        = "illegal NPI pitch"
 >     rangeNPI n                           =
 >       case n of

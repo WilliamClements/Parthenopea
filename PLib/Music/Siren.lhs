@@ -796,9 +796,9 @@ music-related utilities ========================================================
 > npiPitchRangeW         :: (Word, Word)
 > npiPitchRangeW                           = BF.bimap fromIntegral fromIntegral npiPitchRange
 >
-> newPercRange                             = False
+> newMagicRange                            = False
 > npiPitchRange          :: (Int, Int)
-> npiPitchRange                            = if newPercRange
+> npiPitchRange                            = if newMagicRange
 >                                              then (21, 108)
 >                                              else percPitchRange
 >

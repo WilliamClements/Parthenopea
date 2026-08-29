@@ -114,6 +114,7 @@ Implement PCommand =============================================================
 >   CM.when (verbo.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
 >   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
 >   CM.when (verbo.dForScan > 0)           (writeScanReport dives verbo.dForScan vFilesBoot rd')
+>
 >   prepareRuntime dives rost vFilesBoot insts (wonI, wonP)
 >   where
 >     fName                                = "buildRuntime"
