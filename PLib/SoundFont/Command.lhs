@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -39,7 +40,7 @@ June 16, 2025
 > import PLib.SoundFont.TournamentReport ( printChoices, writeTournamentReport )
 > import qualified System.FilePattern.Directory
 >                                          as FP
-  
+
 Implement PCommand ====================================================================================================
 
 > pCommand               :: IO ()          = batchProcessor defDirectives []
@@ -70,37 +71,40 @@ Implement PCommand =============================================================
 >
 > proceed                :: Directives → [Song] → [FilePath] → [FilePath] → IO ()
 > proceed dives isongs mids sf2s           = do
->   msongs                                 ← mapM (convertFromMidi dives.useMonsterMidi) mids
+>   msongs                                 ← mapM convertFromMidi mids
 >   songs                                  ← mapM captureSong (isongs ++ msongs)
 >   let nSongs                             = length songs
 >
 >   CM.when (20 < nSongs && not (null sf2s)) runUnitTests
 >
->   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   CM.when (verbo.dForPassage > 0 && 0 < nSongs) (writePassageReport dives songs)
->   CM.when (verbo.dForRanges > 0 && 0 < nSongs) (writeRangesReport dives songs ding)
->
->   rost                                   ← identifyRoster ding songs
+>   CM.when (verbo.dForRanges > 0 && 0 < nSongs) (writeRangesReport dives songs)
 >
 >   CM.unless (null sf2s)
 >             (putStr $ reapEmissions [Unblocked $ unwords ["surveySoundFonts"], EndOfLine])
+>
+>   renderAll dives songs sf2s
+>   where
+>     verbo                                = dives.dReportVerbosity
+>
+> renderAll              :: Directives → [Song] → [FilePath] → IO ()
+> renderAll dives songs sf2s               = do
+>   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
+>   let rost                               = identifyRoster ding songs
 >   extraction                             ← CM.zipWithM openSoundFontFile [0..] sf2s
 >   CM.unless (null extraction)
 >     (do
->       putStrLn "extracted!"
 >       let vFilesBoot                     = VB.fromList extraction
 >       runt                               ← buildRuntime dives rost vFilesBoot
 >       -- here's the heart of the coconut
 >       mapM_ (renderSong runt) songs)
 >   where
->     identifyRoster ding songs            = return $ if not dives.narrowRosterForBoot || null songs
->                                                       then allKinds
->                                                       else partitionEithers (Map.keys ding)
->     verbo                                = dives.dReportVerbosity
+>     identifyRoster ding songs            = if not defDirectives.narrowRosterForBoot || null songs
+>                                              then allKinds
+>                                              else partitionEithers (Map.keys ding)
 >
 > buildRuntime           :: Directives → ([InstrumentName], [NPInstrumentName]) → VB.Vector SFFileBoot → IO SFRuntime
 > buildRuntime dives rost vFilesBoot_      = do
->   putStrLn fName
 >   (vFilesBoot, FileSurvey _ insts matches rd)
 >                                          ← surveyInstruments dives rost vFilesBoot_
 >
@@ -111,15 +115,11 @@ Implement PCommand =============================================================
 >                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
 >                                              (candI, candP)
 >
->   CM.when (verbo.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
+>   CM.when (dives.dReportVerbosity.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
 >   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
->   CM.when (verbo.dForScan > 0)           (writeScanReport dives verbo.dForScan vFilesBoot rd')
+>   CM.when (dives.dReportVerbosity.dForScan > 0)           (writeScanReport dives vFilesBoot rd')
 >
 >   prepareRuntime dives rost vFilesBoot insts (wonI, wonP)
->   where
->     fName                                = "buildRuntime"
->
->     verbo                                = dives.dReportVerbosity
 >
 > renderSong             :: SFRuntime → Song → IO ()
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
@@ -177,5 +177,13 @@ Implement PCommand =============================================================
 >                  boota 
 >                  IntMap.empty 
 >                  samplea
+
+Use this in PLib repl =================================================================================================
+
+> testSonglet            :: IO ()
+> testSonglet                              = do
+>   song                                   ← captureSong $ Song "songlet" songlet Map.empty []
+>   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
+>   renderAll defDirectives{dReportVerbosity = allOff} (singleton song) sf2s
 
 The End

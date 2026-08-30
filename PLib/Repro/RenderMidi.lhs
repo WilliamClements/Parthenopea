@@ -30,13 +30,11 @@ July 7, 2026
 > import PLib.Repro.Render2
 > import PLib.SoundFont.Utility
 
------------------------------------------------------------------------------------------------------------------------
+Play Midi file directly to WAV ========================================================================================
 
 > type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
 > data NoteEvt a                           = NoteOn NoteId Dur a | NoteOff NoteId
 
-Play Midi file directly to WAV ========================================================================================
- 
 > simpleAssign           :: SimpleMsg → Maybe NoteMsg
 > simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg (t*2) p v i n
 > simpleAssign (T (_, _))                  = Nothing
@@ -91,7 +89,7 @@ Play Midi file directly to WAV =================================================
 >               else [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
 >
 > midiToEvents           :: M.Midi → [[SimpleMsg]]
-> midiToEvents m                           = distributeTempos $ map (map (applyTD $ M.timeDiv m)) ts
+> midiToEvents m                           = distributeTempos $ map (map (applyTimeDiv $ M.timeDiv m)) ts
 >   where
 >     ts                                   = map (simplifyTrack 0 . addTrackTicks 0) (M.tracks m)
 >
@@ -111,8 +109,8 @@ Play Midi file directly to WAV =================================================
 >           (M.ProgramChange c p)          → simplifyTrack (if c==9 then ( -1 ) else p) ts 
 >           (M.TempoChange x)              → T (fromIntegral t, fromIntegral x) : simplifyTrack icur ts
 >           _                              → simplifyTrack icur ts
->     applyTD            :: M.TimeDiv → SimpleMsg → SimpleMsg
->     applyTD tdw x                        =
+>     applyTimeDiv       :: M.TimeDiv → SimpleMsg → SimpleMsg
+>     applyTimeDiv tdw x                    =
 >       case x of
 >         T(t,i)                           → T(fixT tdw t, i) 
 >         SE(t,p,v,i,e)                    → SE(fixT tdw t, p, v, i, e)
@@ -157,7 +155,7 @@ Play Midi file directly to WAV =================================================
 >   CM.when (null nevts)                   (error "empty song dataset")
 >
 >   let
->     sr                 :: Double         = 44_100
+>     sr                 :: Double         = 44_100 -- WOX
 >     durAll             :: Double         = fst (last nevts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
@@ -166,7 +164,7 @@ Play Midi file directly to WAV =================================================
 >       where
 >        fencePost       :: Double         = fromIntegral curT / sr
 >        (go, evts')                       = span ((<= fencePost) . fst) evts
->        m'                                = modMap curT m go
+>        m'                                = tickMap curT m go
 >        seed'                             = RenderSeed (curT + 1) evts' m'
 > 
 >     addPoint           :: Int → (Double, Double) → RenderBlock → (Double, Double)
@@ -175,11 +173,10 @@ Play Midi file directly to WAV =================================================
 >       where
 >         dt             :: Int            = tick - myTick
 >         doStereo iv                      = if dt >= numPoints then sIn else mix sIn (iv VU.! dt)
->
 >         doMono iv                        = mix sIn (iv VU.! dt, iv VU.! dt)
 >
->     modMap             :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
->     modMap myTick                        = foldl' mod
+>     tickMap            :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
+>     tickMap myTick                       = foldl' mod
 >       where
 >         mod m (_, NoteOn nid dur sf)     =
 >           let

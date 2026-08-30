@@ -23,7 +23,6 @@ December 12, 2022
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
-> import Euterpea.IO.MIDI ( fromMidi )
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.IO.MIDI.MidiIO ( unsafeOutputID )
 > import Euterpea.IO.MIDI.Play
@@ -792,15 +791,10 @@ music-related utilities ========================================================
 > percPitchRange         :: (Int, Int)
 > percPitchRange                           = (fromEnum AcousticBassDrum + 35
 >                                           , fromEnum OpenTriangle + 35)
->
+> npiPitchRange          :: (Int, Int)
+> npiPitchRange                            = (21, 108)
 > npiPitchRangeW         :: (Word, Word)
 > npiPitchRangeW                           = BF.bimap fromIntegral fromIntegral npiPitchRange
->
-> newMagicRange                            = False
-> npiPitchRange          :: (Int, Int)
-> npiPitchRange                            = if newMagicRange
->                                              then (21, 108)
->                                              else percPitchRange
 >
 > forcePitchToPerc       :: AbsPitch → PercussionSound
 > forcePitchToPerc ap                      = deJust (T.unwords ["no PercussionSound at", T.show ap]) (pitchToPerc ap)
@@ -821,22 +815,57 @@ music-related utilities ========================================================
 
 Conversion functions between midi file path and Song ==================================================================
  
-> convertFromMidi        :: Bool → FilePath → IO Song
-> convertFromMidi monster path             = do
+> convertFromMidi        :: FilePath → IO Song
+> convertFromMidi path                     = do
 >   midi_                                  ← M.importFile path
 >   let midi                               = case midi_ of
 >                                              Left err → error err
 >                                              Right m  → m
->   let music                              = if monster
->                                              then rest 0
->                                              else fromMidi midi
->   nms                                    ← if monster
->                                              then extractNoteMsgs midi
->                                              else return []
+>   let music                              = rest 0
+>   nms                                    ← extractNoteMsgs midi
 >   return $ Song (removeExtension path) music Map.empty nms
 > 
 > convertToMidi        :: FilePath → Song → IO ()
 > convertToMidi path song                  = do
 >   writeMidi2 path (song ^. songMusic)
+
+We Hate Him ===========================================================================================================
+
+> songletTempo           :: Dur
+> songletTempo                             = 1
+> songletTranspose       :: AbsPitch
+> songletTranspose                         = 0
+>
+> songletLead            :: BandPart
+> songletLead                              = makePitched HammondOrgan     songletTranspose        0        NF
+>
+> songlet                :: Music (Pitch, [NoteAttribute])
+> songlet                                  =
+>    removeZeros
+>    $ tempo songletTempo
+>    $ keysig G Dorian
+>    $ bandPart songletLead mel
+>
+>    where
+>
+>    mel                 :: Music Pitch
+>    --                      We
+>    mel = line  [rest dqn, g 4 en
+>    --             Hate     Him     We      Hate      Him     We  
+>                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
+>    --             real-     ly      real-    ly      Hate     Him     We
+>                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn, g 4 en
+>    --             Hate     Him     We      Hate      Him     We  
+>                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
+>    --             real-     ly      real-    ly      Hate     Him     He
+>                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn, g 4 en
+>    --              gave     us       a       te-      st      It
+>                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
+>    --              real-     ly    was       a        me-     -ss     We
+>                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn, g 4 en
+>    --             chea-     ted    We      chea-      ted    We
+>                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
+>    --              did-    n't     do      our       best
+>                  ,   d 4 en, d 4 en, e 4 en, fs 4 en,  g 4 wn]
 
 The End

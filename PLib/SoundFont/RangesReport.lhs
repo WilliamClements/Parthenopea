@@ -58,9 +58,10 @@ unit tests =====================================================================
 
 check all the incoming music for instrument range violations ==========================================================
 
-> writeRangesReport      :: Directives → [Song] → Map GMKind Shred → IO ()
-> writeRangesReport dives songs ding       = do
+> writeRangesReport      :: Directives → [Song] → IO ()
+> writeRangesReport dives songs            = do
 >   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, "--", show $ length songs, "songs"])
+>   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
 >   let esAll                              = concatMap doSong songs

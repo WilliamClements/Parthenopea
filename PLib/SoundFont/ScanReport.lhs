@@ -26,8 +26,8 @@ October 5, 2025
   
 executive =============================================================================================================
 
-> writeScanReport        :: Directives → Rational → VB.Vector SFFileBoot → ResultDispositions → IO ()
-> writeScanReport dives verbosity bootFiles rd
+> writeScanReport        :: Directives → VB.Vector SFFileBoot → ResultDispositions → IO ()
+> writeScanReport dives bootFiles rd
 >                                          = do
 >   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, show rd])
 >
@@ -44,7 +44,7 @@ executive ======================================================================
 >     dives
 >     reportScanName
 >     ([esSampleSummary, esInstSummary, esPreZoneSummary]
->      ++ if verbosity < (1/3) then [] else [esSampleScan, esInstScan, esPreZoneScan]
+>      ++ if dives.dReportVerbosity.dForScan < (1/3) then [] else [esSampleScan, esInstScan, esPreZoneScan]
 >      ++ [esTail])
 >   where
 >     fName                                = "writeScanReport"
@@ -77,7 +77,7 @@ executive ======================================================================
 >                                              then []
 >                                              else prolog ++ [EndOfLine] ++ concatMap procScan ssIn ++ [EndOfLine]
 >       where
->         skipList                         = if verbosity < (1/2)
+>         skipList                         = if dives.dReportVerbosity.dForScan < (1/2)
 >                                              then [Accepted, Modified, NoChange]
 >                                              else []
 >         ssOut                            = filter keep ssIn
