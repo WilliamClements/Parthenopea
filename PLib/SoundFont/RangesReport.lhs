@@ -18,6 +18,7 @@ October 5, 2025
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time
@@ -126,12 +127,22 @@ check all the incoming music for instrument range violations ===================
 >                                              then "*in"
 >                                              else "*out!!"
 >
+> songTimeAndNoteCount   :: Song → Text
+> songTimeAndNoteCount (Song _ music shreds nms)                =
+>   let
+>     sec                :: Double         = if null nms
+>                                              then (fromRational . dur) music
+>                                              else fromRational $ maximum (concat nms) ^. smTime
+>     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
+>   in
+>     T.unwords [T.show $ round (2*sec), "sec,", T.show notes, "notes"]
+>
 > emitSongTime           :: Double → ZonedTime → ZonedTime → [Emission]
 > emitSongTime durS tsStart tsFinish       =
 >   [ ToFieldL "song time:"                      15
->   , ToFieldL (formatSeconds $ approx durS)     15
+>   , ToFieldL (T.unpack $ formatSeconds $ approx durS)     15
 >   , ToFieldL "render time:"                    15
->   , ToFieldL (formatDiffTime tsFinish tsStart) 20
+>   , ToFieldL (T.unpack $ formatDiffTime tsFinish tsStart) 20
 >   , ToFieldL "ratio:"                          15
 >   , ToFieldL (show ratio)                      25
 >   , EndOfLine, EndOfLine]

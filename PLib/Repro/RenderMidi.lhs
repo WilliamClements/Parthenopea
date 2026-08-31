@@ -23,7 +23,6 @@ July 7, 2026
 > import qualified Data.IntSet             as IntSet
 > import Data.Maybe
 > import Data.List
-> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB

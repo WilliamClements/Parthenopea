@@ -15,7 +15,6 @@ Apr 26, 2025
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe ( isJust, isNothing, fromJust )
-> import Data.Text (Text)
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.BasicSigFuns ( envLineSeg )

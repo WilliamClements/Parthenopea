@@ -343,7 +343,7 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >
 >     evaluateNoteOn ping n                = controlDenormal ping (0, 1) (fromIntegral n / qMidiDouble128)
 >
-> evaluateModSignals     :: String → Modulation → ModDestType → NoteOn → ModSignals → Double
+> evaluateModSignals     :: Text → Modulation → ModDestType → NoteOn → ModSignals → Double
 > evaluateModSignals tag m8n md noon (ModSignals xenv xlfo xvib)
 >                                          = converter md (xmodEnv + xmodLfo + xvibLfo + xmods)
 >  where
@@ -359,8 +359,8 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >        ToPitch                           → m8n.toPitchCo
 >        ToFilterFc                        → m8n.toFilterFcCo
 >        ToVolume                          → m8n.toVolumeCo
->        _                                 → error $
->          unwords [fName, "only ToPitch, ToFilterFc, and ToVolume supported", tag, show md]
+>        _                                 → invokeError $
+>          T.unwords [fName, "only ToPitch, ToFilterFc, and ToVolume supported", tag, T.show md]
 >
 >    xmodEnv                               = xenv * mco.xModEnvCo
 >    xmodLfo                               = xlfo * mco.xModLfoCo

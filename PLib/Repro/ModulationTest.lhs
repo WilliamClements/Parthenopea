@@ -14,7 +14,6 @@ November 24, 2023
 > import Data.Either ( isLeft )
 > import Data.List
 > import qualified Data.Map.Strict         as Map
-> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time.Clock ( diffUTCTime, getCurrentTime )

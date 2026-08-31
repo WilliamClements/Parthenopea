@@ -111,13 +111,13 @@ time ===========================================================================
 >   in
 >     realToFrac $ nominalDiffTimeToSeconds $ diffUTCTime tEnd tStart
 >
-> formatDiffTime         :: ZonedTime → ZonedTime → String
+> formatDiffTime         :: ZonedTime → ZonedTime → Text
 > formatDiffTime tsNow tsThen              =
 >   let
 >     (tStart, tEnd)                       = (zonedTimeToUTC tsThen, zonedTimeToUTC tsNow)
 >     utcDiff                              = diffUTCTime tEnd tStart
 >   in
->     formatTime defaultTimeLocale "%H:%M:%S%Q" (posixSecondsToUTCTime utcDiff)
+>     T.pack $ formatTime defaultTimeLocale "%H:%M:%S%Q" (posixSecondsToUTCTime utcDiff)
 >
 > data SlwRate
 > instance Clock SlwRate where
@@ -132,12 +132,12 @@ time ===========================================================================
 
 -- Function to format elapsed time from raw seconds
 
-> formatSeconds         :: Rational → String
+> formatSeconds         :: Rational → Text
 > formatSeconds tsDiff                     =
 >   let
 >     utcDiff                              = secondsToNominalDiffTime $ fromRational tsDiff
 >   in
->     formatTime defaultTimeLocale "%H:%M:%S" (posixSecondsToUTCTime utcDiff)
+>     T.pack $ formatTime defaultTimeLocale "%H:%M:%S" (posixSecondsToUTCTime utcDiff)
 >
 > data ModTriple                           = ModTriple !Double !Double !Double
 >   deriving (Eq, Show)

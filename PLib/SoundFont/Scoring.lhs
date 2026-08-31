@@ -80,8 +80,10 @@ In order of when they occur in the overall process:
 3. zone scoring     - Nowadays  we just crunch all the pitch and velocity ranges so that incoming notes are
                       immediately mapped to suitable Zones.
 
-> adhocFuzz              :: String → [String] → [Maybe FF.Alignment]
-> adhocFuzz inp                            = map (`FF.bestMatch` inp)
+This can be useful to do straight experimentation in REPL
+
+adhocFuzz              :: String → [String] → [Maybe FF.Alignment]
+adhocFuzz inp                            = map (`FF.bestMatch` inp)
 
 use "matching as" cache ===============================================================================================
 

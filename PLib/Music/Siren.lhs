@@ -675,16 +675,6 @@ examine song for instrument and percussion usage ===============================
 >         foldl' updShredding Map.empty mevs
 >     shredMidi nms                        = foldl' updShredding Map.empty (concat nms)
 >
-> songTimeAndNoteCount   :: Song → Text
-> songTimeAndNoteCount (Song _ music shreds nms)                =
->   let
->     sec                :: Double         = if null nms
->                                              then (fromRational . dur) music
->                                              else fromRational $ maximum (concat nms) ^. smTime
->     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
->   in
->     T.unwords [T.show $ round sec, "sec,", T.show notes, "notes"]
->
 > updShredding          :: ∀ e . Glue e ⇒ Map GMKind Shred → e → Map GMKind Shred
 > updShredding ding glue                   =
 >    Map.insertWith combineShreds (ainst glue) (initShred glue) ding

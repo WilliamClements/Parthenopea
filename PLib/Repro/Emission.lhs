@@ -26,6 +26,7 @@ November 9, 2023
 >         , writeFileBySections ) where
 >
 > import Data.List ( singleton )
+> import qualified Data.Text               as T
 > import Data.Time ( ZonedTime )
 > import PLib.SoundFont.Utility ( formatDiffTime )
 
@@ -124,7 +125,7 @@ Quick & dirty way to format strings into tabular form
 > closingRemarks         :: ZonedTime → ZonedTime → [Emission]
 > closingRemarks tLater tEarlier           =
 >   let
->     str                                  = formatDiffTime tLater tEarlier
+>     str                                  = T.unpack $ formatDiffTime tLater tEarlier
 >   in
 >     [EndOfLine, Unblocked "Elapsed: ", Unblocked str] ++ theEnd
 
