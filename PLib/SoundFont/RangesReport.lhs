@@ -19,8 +19,8 @@ October 5, 2025
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import Data.Time
-> import Debug.Trace ( traceIO )
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.PassageTest ( passageTests )
@@ -52,7 +52,7 @@ unit tests =====================================================================
 >         profess
 >           (and [resultSmashing, resultBoot, resultModulation, resultSynthesizer
 >               , resultsPassage, resultEnvelopes, resultDiscrete])
->           (unwords ["one or more unit tests failed"])
+>           (T.unwords ["one or more unit tests failed"])
 >           True
 >   CM.when result (putStr $ reapEmissions [Unblocked "Unit tests completed successfully", EndOfLine])
 
@@ -60,7 +60,7 @@ check all the incoming music for instrument range violations ===================
 
 > writeRangesReport      :: Directives → [Song] → IO ()
 > writeRangesReport dives songs            = do
->   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, "--", show $ length songs, "songs"])
+>   CM.when diagnosticsEnabled             (TIO.putStrLn $ T.unwords [fName, "--", T.show $ length songs, "songs"])
 >   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
@@ -95,7 +95,7 @@ check all the incoming music for instrument range violations ===================
 >         lo                               = fst (shred ^. shLowNote)
 >         hi                               = fst (shred ^. shHighNote)
 >
->         this                             = fromLeft (error "writeRangesReport") gmkind
+>         this                             = fromLeft (invokeError fName) gmkind
 >         alt                              = findBetterInstrument this (lo, hi)
 >         strAlt                           = if isLeft gmkind && (alt /= this) 
 >                                              then show alt

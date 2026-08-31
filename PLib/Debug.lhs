@@ -23,6 +23,7 @@ February 2, 2025
 >
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import Debug.Trace
   
 Tracing ===============================================================================================================
@@ -56,8 +57,8 @@ Test runner ====================================================================
 > runTests tests                           = do
 >   results                                ← sequence tests
 >   let nSuccesses::Int                    = foldl' (\n t → n + if t then 1 else 0) 0 results
->   putStrLn $ unwords ["results =", show results]
->   putStrLn $ unwords ["  ", show nSuccesses, "/", show $ length results]
+>   TIO.putStrLn $ T.unwords ["results =", T.show results]
+>   TIO.putStrLn $ T.unwords ["  ", T.show nSuccesses, "/", T.show $ length results]
 >
 > runTestsQuietly        :: [IO Bool] → IO Bool
 > runTestsQuietly tests                    = do

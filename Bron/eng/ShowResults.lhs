@@ -36,9 +36,9 @@ Start with the overall rollup and recurse down =================================
 
 > showResults            :: GenSum → IO ()
 > showResults rootGenSum                   = do
->   putStrLn $ unwords ["num Files", show nFiles]
->   putStrLn $ unwords ["num Insts", show nInsts]
->   putStrLn $ unwords ["num Zones", show nZones]
+>   TIO.putStrLn $ T.unwords ["num Files", T.show nFiles]
+>   TIO.putStrLn $ T.unwords ["num Insts", T.show nInsts]
+>   TIO.putStrLn $ T.unwords ["num Zones", T.show nZones]
 >   showGenSum rootGenSum
 >   where
 >     nFiles, nInsts, nZones
@@ -57,10 +57,10 @@ Start with the overall rollup and recurse down =================================
 >     outputHeader, outputStats, outputEnv, outputSlate, recurseOutput, outputLeaders
 >                        :: IO ()
 >     outputHeader                         = do
->       putStrLn ""
+>       TIO.putStrLn ""
 >       TIO.putStrLn $ T.unwords [T.show (gensum ^. gsLevel), gensum ^. gsTag]
 >     outputLeaders                        = do
->       putStrLn $ unwords ["\nGenerators by popularity:", show (gensum ^. gsZoneCount), "zones"]
+>       TIO.putStrLn $ T.unwords ["\nGenerators by popularity:", T.show (gensum ^. gsZoneCount), "zones"]
 >       let genDatas                       = VB.toList $ VB.filter (not . isEmpty) (gensum ^. gsGenSlate)
 >       let leaders      :: [GenData]      = sortOn (Down . evalEach) genDatas
 >                                              where evalEach gd = gd ^. gOccur
@@ -78,15 +78,15 @@ Start with the overall rollup and recurse down =================================
 >           in
 >             TIO.putStrLn sout
 >     outputStats                          = do
->       putStrLn $ unwords ["\nGenerator statistics:"]
+>       TIO.putStrLn $ T.unwords ["\nGenerator statistics:"]
 >       CM.mapM_ statsOneGen allGens
->       putStrLn $ unwords ["\n\n"]
+>       TIO.putStrLn $ T.unwords ["\n\n"]
 >     outputEnv                            = do
->       putStrLn $ unwords ["\nModulation Envelope configs (total=", show (total (gensum ^. gsModEnvMap)), "):\n"]
+>       TIO.putStrLn $ T.unwords ["\nModulation Envelope configs (total=", T.show (total (gensum ^. gsModEnvMap)), "):\n"]
 >       showEnvMap (gensum ^. gsModEnvMap) (gensum ^. gsZoneCount)
->       putStrLn $ unwords ["\nVolume Envelope configs (total=", show (total (gensum ^. gsVolEnvMap)), "):\n"]
+>       TIO.putStrLn $ T.unwords ["\nVolume Envelope configs (total=", T.show (total (gensum ^. gsVolEnvMap)), "):\n"]
 >       showEnvMap (gensum ^. gsVolEnvMap) (gensum ^. gsZoneCount)
->       putStrLn "\n"
+>       TIO.putStrLn "\n"
 >       where
 >         total          :: Map EConfig Int → Int
 >         total                            = sum . Map.elems

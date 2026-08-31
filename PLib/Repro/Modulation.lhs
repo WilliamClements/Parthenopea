@@ -465,7 +465,7 @@ Controller Curves ==============================================================
 >   where
 >     scale                                = profess (lo < hi) msg (hi - lo)
 >     dNorm                                = (dIn - lo) / scale
->     msg                                  = unwords ["invalid range in controlDenormal", show (lo, hi)]
+>     msg                                  = T.unwords ["invalid range in controlDenormal", T.show (lo, hi)]
 >
 > controlUniPolar        :: Mapping → Double → Double
 > controlUniPolar ping dIn                 = if ping.msMax2Min
@@ -815,11 +815,11 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 > freakRange             :: (Double, Double)
 > freakRange                               = (20, 20_000)
 >
-> checkForNan            :: Double → String → Double
+> checkForNan            :: Double → Text → Double
 > checkForNan y msg                        =
 >   profess
 >     (not $ isNaN y || isInfinite y || isDenormalized y || abs y > 200_000)
->     (msg ++ " bad Double = " ++ show y)
+>     (msg `T.append` " bad Double = " `T.append` T.show y)
 >     y
 
 sampleUp returns power of 2 greater than OR EQUAL TO the input value (result at least 2**14)

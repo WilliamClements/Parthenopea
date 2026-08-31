@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -22,6 +23,9 @@ July 7, 2026
 > import qualified Data.IntSet             as IntSet
 > import Data.Maybe
 > import Data.List
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
@@ -123,9 +127,9 @@ Play Midi file directly to WAV =================================================
 > extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
 > extractNoteMsgs midi                     = do
 >   let ses              :: [[SimpleMsg]]  = midiToEvents midi
->   -- putStrLn $ unwords ["\n", "ses", show ses]
+>   -- TIO.putStrLn $ unwords ["\n", "ses", show ses]
 >   let nms              :: [[NoteMsg]]    = map (mapMaybe simpleAssign) ses
->   -- putStrLn $ unwords ["\n", "nms", show nms]
+>   -- TIO.putStrLn $ unwords ["\n", "nms", show nms]
 >
 >   return nms
 >
@@ -188,7 +192,7 @@ Play Midi file directly to WAV =================================================
 >             evec                         = Right $ toVector (fromRational dur) sf
 >         mod m (_, NoteOff nid)           = IntMap.delete nid m
 >
->   putStrLn $ unwords ["numTicks", show numTicksAll]
+>   TIO.putStrLn $ T.unwords ["numTicks", T.show numTicksAll]
 >
 >   let
 >     seed                                 = RenderSeed 0 nevts IntMap.empty

@@ -267,9 +267,10 @@ accessed in end time order.
 >     fillDur'                             = bm.sFillDur      + fillDur
 >     accum'                               = bm.sAccumBaked   + os
 >     zlist                                = quantize bm.sHistogram os fillDur
->     hst'                                 = if not (checkZListOk zlist)
->                                              then error "Bad ZList"
->                                              else bm.sHistogram // zlist
+>     hst'                                 = profess
+>                                              (checkZListOk zlist)
+>                                              "Bad ZList"
+>                                              (bm.sHistogram // zlist)
 >
 >     quantize           :: Array Int Int → Double → Double → [(Int,  Int)]
 >     quantize hst o du                    = [(x, (hst!x) + 1) | x ← [fk..gk]]
@@ -296,8 +297,11 @@ accessed in end time order.
 >                                            , bVol      = round $ denorm   (rs!!4)       (60, 100)
 >                                            , bTempo    = denorm           (rs!!5)       (2, 5)
 >                                            , bSweep    = denorm           (rs!!6)       (-6, 6)}
->   | otherwise                            = error $ unwords ["rs2Bake:", "insufficiently sized randoms list", show $ length rs]
+>   | otherwise                            =
+>     invokeError $ T.unwords [fName, "insufficiently sized randoms list", T.show $ length rs]
 >     where
+>       fName                              = "rs2Bake"
+>
 >       vChoiceI         :: Array Int (InstrumentName, (AbsPitch, AbsPitch))
 >       vChoiceI                           = selectRanged choices
 >       vChoiceP         :: Array Int NPInstrumentName

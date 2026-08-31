@@ -41,16 +41,20 @@ October 8, 2025
 > qMidiDouble128                           = 128
 
 error wrappers ========================================================================================================
+  "crash file + line number" will not be shown by default, so consider documenting more in the Text
 
-> profess                :: Bool → String → a → a
+> profess                :: Bool → Text → a → a
 > profess assertion msg something          = if not assertion
->                                              then error (unwords ["Failed assertion --", msg])
+>                                              then invokeError (T.unwords ["Failed assertion --", msg])
 >                                              else something
+>
+> invokeError            :: Text → a
+> invokeError text                         = error $ T.unpack text
 >
 > deJust                 :: ∀ a. Text → Maybe a → a
 > deJust tag item                          = profess
 >                                              (isJust item)
->                                              (T.unpack $ T.unwords["expected Just for", tag])
+>                                              (T.unwords["expected Just for", tag])
 >                                              (fromJust item)
 
 ranges/numerics =======================================================================================================
@@ -236,7 +240,7 @@ An adaptor to make CtlSF into AudSF, communicating an IntMap
 >   let
 >     r                                    =
 >       if outRate < inRate 
->         then error "Cannot upsample a signal of higher rate to lower rate" 
+>         then invokeError "Cannot upsample a signal of higher rate to lower rate" 
 >         else outRate / inRate
 >     inRate                               = rate (undefined :: p1)
 >     outRate                              = rate (undefined :: p2)
@@ -303,7 +307,7 @@ Convenience
 >                                          else T.drop 1 fpRev'
 >   in
 >     if null fp
->       then error "missing path"
+>       then invokeError "cannot remove extension from missing path"
 >       else T.reverse fpRev''
 
 The End

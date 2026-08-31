@@ -41,7 +41,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 > computeFR ks                             =
 >   profess
 >     ((ks.ksLen > 0) && not (null ys'))
->     (unwords [fName, "bad input", show ks.ksLen, show ys'])
+>     (T.unwords [fName, "bad input", T.show ks.ksLen, T.show ys'])
 >     (fromRawVector tag' vec')
 >   where
 >     fName                                = "computeFR"
@@ -143,7 +143,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     len                :: Double              =
 >       profess
 >         (not $ VU.null vec)
->         (unwords ["measureDiscreteSig: discrete signal cannot be empty"])
+>         (T.unwords ["measureDiscreteSig: discrete signal cannot be empty"])
 >         (fromIntegral $ VU.length vec )
 >
 >     accounted, finished
@@ -171,7 +171,7 @@ Convolution details ============================================================
 > slowConvolveIR dsigIn lp                 =
 >   profess
 >     (ok x1 && ok x2 && ok x3 && sane dsigOut)
->     (T.unpack (T.unwords [fName, "- problem with 1,2, or 3"]))
+>     (T.unwords [fName, "- problem with 1,2, or 3"])
 >     dsigOut
 >   where
 >     fName                                = "slowConvolveIR"
@@ -202,7 +202,7 @@ Convolution details ============================================================
 > fastConvolveFR dsigIn lp                 =
 >   profess
 >     (sane dsigOut)
->     (unwords [fName, "insane result"])
+>     (T.unwords [fName, "insane result"])
 >     dsigOut
 >   where
 >     fName                                = "fastConvolveFR"
@@ -232,7 +232,7 @@ Convolution details ============================================================
 >     vprod                                =
 >       profess
 >         (uncurry (==) counts)
->         (unwords ["multiplicand lengths incompatible", show counts])
+>         (T.unwords ["multiplicand lengths incompatible", T.show counts])
 >         uncurry (VU.zipWith (*)) vecs
 >
 >     result             :: [Complex Double]
@@ -272,7 +272,7 @@ second, we want to "gain" -120 centibels/octave from the "cutoff"
 > getFreaky kd shapes xIn                         =
 >   profess
 >     (xIn >= 0)
->     (unwords ["failure to contain negative frequencies"])
+>     (T.unwords ["failure to contain negative frequencies"])
 >     (freakyResponse kd shapes xIn)
 >
 > makeShapes             :: ResponseStrategy → [ResponseShape]
@@ -297,7 +297,7 @@ Each driver specifies an xform composed of functions from Double to Double
 >     mag                                  =
 >       profess
 >         (xIn <= kd.kdNyq)
->         (unwords ["xIn", show xIn, "out of range (mag)", show fritems])
+>         (T.unwords ["xIn", T.show xIn, "out of range (mag)", T.show fritems])
 >         ((* ynorm) . \x → friCompute x xIn) fritem
 >     (ph, xIn)                            = if xIn_ <= kd.kdNyq
 >                                              then (3*pi/2, xIn_)
@@ -417,7 +417,7 @@ Type declarations ==============================================================
 > sane dsig                                =
 >   profess
 >     ((stats ^. stMaxAmp) < upsilon)
->     (unwords ["insanely large amplitude", show (stats ^. stMaxAmp)])
+>     (T.unwords ["insanely large amplitude", T.show (stats ^. stMaxAmp)])
 >     True
 >   where
 >     stats                                = dsig.dsigStats

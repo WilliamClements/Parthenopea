@@ -113,7 +113,7 @@ You see there is some overlap between Zone 1 and Zone 2.
 >                                          =
 >           profess
 >             (0 <= mag && mag <= 32_768 && all (uncurry validRange) (zip dims rngs))
->             (T.unpack $ T.unwords [fName, "range violation", tag, T.show mag, T.show dims, T.show spaces])
+>             (T.unwords [fName, "range violation", tag, T.show mag, T.show dims, T.show spaces])
 >             (map ((, (spaceId, 1)) . computeCellIndex dims) coords)
 
 Smashing smashings ====================================================================================================
@@ -140,7 +140,7 @@ as a zipper to carry out the you-know-what (smashing, stupid!)
 >     dims                                 =
 >       profess
 >         (s1.smashDims == s2.smashDims)
->         (T.unpack $ T.unwords [fName, "dims mismatch?!?"])
+>         (T.unwords [fName, "dims mismatch?!?"])
 >         s1.smashDims
 >
 > {-# INLINE smashCell #-}

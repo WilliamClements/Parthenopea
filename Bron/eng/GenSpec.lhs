@@ -21,8 +21,10 @@ July 12, 2026
 > import Data.Set (Set)
 > import qualified Data.Set                as Set
 > import Data.Maybe
-> import qualified Data.Vector.Strict      as VB
 > import Data.Text ( Text )
+> import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
+> import qualified Data.Vector.Strict      as VB
   
 The Generator types are numbered 0 to 60. =============================================================================
 
@@ -141,7 +143,7 @@ The per-file diagnostic data (GenSum) includes:
 >
 > openSoundFontFile      :: Int → FilePath → IO SF2
 > openSoundFontFile wFile filename         = do
->   putStrLn filename
+>   TIO.putStrLn $ T.pack filename
 >   result                                 ← F.importFile filename
 >   case result of
 >     Left s                               →

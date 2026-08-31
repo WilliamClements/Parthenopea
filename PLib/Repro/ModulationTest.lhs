@@ -1,5 +1,6 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 ModulationTest
@@ -13,6 +14,9 @@ November 24, 2023
 > import Data.Either ( isLeft )
 > import Data.List
 > import qualified Data.Map.Strict         as Map
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import Data.Time.Clock ( diffUTCTime, getCurrentTime )
 > import Diagrams.Prelude
 > import Euterpea.IO.Audio.Basics ( outA )
@@ -245,12 +249,12 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >       where
 >         doFc           :: Double → IO ()
 >         doFc currentFc                   = do
->           putStrLn $ unwords ["doFc", show currentFc]
+>           TIO.putStrLn $ T.unwords ["doFc", T.show currentFc]
 >           doQs branges.ranges_qs
 >           where
 >             doQs       :: [Double] → IO ()
 >             doQs qs                      = do
->               putStrLn $ unwords ["doQs", show qs]
+>               TIO.putStrLn $ T.unwords ["doQs", T.show qs]
 >               let sects                  = zipWith Section chartColors (map calc qs)
 >               chartPoints "doFilters" (concat [show currentRt, "_fc", show currentFc]) sects
 >               return ()
@@ -275,21 +279,21 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >
 >         doQ           :: Double → IO ()
 >         doQ currentQ                     = do
->           putStrLn $ unwords ["doQ", show currentQ]
+>           TIO.putStrLn $ T.unwords ["doQ", T.show currentQ]
 >           ts1                            ← getCurrentTime
 >           doFcs branges.ranges_fcs
 >           ts2                            ← getCurrentTime 
->           putStrLn $ unwords ["doQ elapsed=: ", show (diffUTCTime ts2 ts1)]
+>           TIO.putStrLn $ T.unwords ["doQ elapsed=: ", T.show (diffUTCTime ts2 ts1)]
 >           where
 >             doFcs     :: [Double] → IO ()
 >             doFcs fcs                    = do
->               putStrLn $ unwords ["doFcs", show fcs]
+>               TIO.putStrLn $ T.unwords ["doFcs", T.show fcs]
 >               ts1                        ← getCurrentTime
 >               let sects                  = zipWith Section chartColors (map calc fcs)
 >               print sects
 >               chartPoints "doQ" (concat [show currentRt, "_q", show currentQ]) sects
 >               ts2                        ← getCurrentTime 
->               putStrLn $ unwords ["doFcs elapsed=: ", show (diffUTCTime ts2 ts1)]
+>               TIO.putStrLn $ T.unwords ["doFcs elapsed=: ", T.show (diffUTCTime ts2 ts1)]
 >               where
 >                 calc   :: Double → [(Double, Double)]
 >                 calc currentFc           = fun bs m8n

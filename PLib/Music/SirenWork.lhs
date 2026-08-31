@@ -66,7 +66,7 @@ Utilities ======================================================================
 >   in
 >     profess
 >       (0 <= npi && npi < 128)
->       (unwords [fName, show npi, "is a wild pitch - not a percussion type selector"])
+>       (T.unwords [fName, T.show npi, "is a wild pitch - not a percussion type selector"])
 >       ((npiNames VB.! npi) `T.append` addendum)
 >
 > data NEvent = On | Off

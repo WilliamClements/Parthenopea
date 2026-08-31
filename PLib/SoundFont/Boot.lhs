@@ -405,7 +405,7 @@ produce judgements and process them ============================================
 >           in
 >             profess
 >               (0 <= xgeni && xgeni <= ygeni)
->               (unwords [fName, "SoundFont file corrupt (gens)"])
+>               (T.unwords [fName, "SoundFont file corrupt (gens)"])
 >               (map (igens !) (deriveRange xgeni ygeni))
 >             
 >         digest                           = formDigest gens                                 
@@ -454,7 +454,7 @@ consume zone ===================================================================
 >         gens           :: [F.Generator]  =
 >           profess
 >             (xgeni <= ygeni)
->             (T.unpack $ T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
+>             (T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
 >             (map (igens !) (deriveRange xgeni ygeni))
 >           where
 >             xgeni                        = F.genNdx $ ibags ! bix
@@ -463,7 +463,7 @@ consume zone ===================================================================
 >         mods                             =
 >           profess
 >             (xmodi <= ymodi)
->             (T.unpack $ T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
+>             (T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
 >             (zip [baseId..] (map (imods !) (deriveRange xmodi ymodi)))
 >           where
 >             xmodi                        = F.modNdx $ ibags ! bix
@@ -854,7 +854,7 @@ smash task =====================================================================
 >   | otherwise                            =
 >   profess
 >     (not (LazyI.null pzdb) && not (IntSet.null bixen))
->     (T.unpack $ T.unwords [fName, tag, "no zones"])
+>     (T.unwords [fName, tag, "no zones"])
 >     (smashSubspaces tag [qMidiWord128, qMidiWord128, 2] (LazyI.map extractSpace pzs))
 >   where
 >     fName                                = "computeInstSmashup"

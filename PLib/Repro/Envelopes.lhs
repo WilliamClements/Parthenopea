@@ -1,5 +1,6 @@
 > {-# LANGUAGE LambdaCase #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -14,6 +15,8 @@ Apr 26, 2025
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe ( isJust, isNothing, fromJust )
+> import Data.Text (Text)
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.BasicSigFuns ( envLineSeg )
 > import Euterpea.IO.Audio.Types ( Clock(..), Signal )
@@ -164,7 +167,7 @@ interpret them somehow.
 > feCheckFinal iterIn                      =
 >   profess
 >     (abs (theSum - targetT) < epsilon)
->     (unwords ["feCheckFinal failure: sum, target", show (theSum, targetT)])
+>     (T.unwords ["feCheckFinal failure: sum, target", T.show (theSum, targetT)])
 >     iterIn
 >   where
 >     theSum                               = feSum (iterIn ^. fiEnvWork)

@@ -515,7 +515,7 @@ tournament starts here =========================================================
 >         computeResolution
 >                        :: [PreZone] → Double
 >         computeResolution pzs
->           | null pzs                     = error $ unwords [fName, "null pzs"]
+>           | null pzs                     = invokeError $ T.unwords [fName, "null pzs"]
 >           | otherwise                    = m1 * evalSplits kind + m2 * evalSampleSize
 >           where
 >             theSplit                     = splitScore kind pzs
@@ -612,7 +612,7 @@ tournament starts here =========================================================
 >     rd{preInstDispos = Lazy.insertWith (flip (++)) pergm ss rd.preInstDispos}
 >
 > instance SFKeyType PreZoneKey where
->   sfkey _ _                              = error "sfkey not supported for PreZoneKey"
+>   sfkey _ _                              = invokeError "sfkey not supported for PreZoneKey"
 >   wfile k                                = k.pzkwFile
 >   wblob k                                = k.pzkwInst
 >   kname k farr                           =    kname (stdPerGMKey k.pzkwFile (fromIntegral k.pzkwInst)) farr
@@ -685,13 +685,13 @@ Utilities ======================================================================
 >     lincombo           :: Double         =
 >       profess
 >         (wSize == eSize)
->         (unwords [fName, "wSize =", show wSize, "eSize =", show eSize])
+>         (T.unwords [fName, "wSize =", T.show wSize, "eSize =", T.show eSize])
 >         (sum $ zipWith (*) emps grader.gorWeights)
 >     consume            :: Double → Int
 >     consume x                            =
 >       profess
 >         (x == clip (-1_000_000, 1_000_000) x)
->         (unwords [fName, "fatal scoring out of bounds numbers like", show x])
+>         (T.unwords [fName, "fatal scoring out of bounds numbers like", T.show x])
 >         (round x)
 >
 > instrumentConFFKeys    :: InstrumentName → Maybe (InstrumentName, [Text])

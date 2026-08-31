@@ -499,8 +499,8 @@ Effects ========================================================================
 >     safeDelayLine1 maxDel del            =
 >       profess
 >         (maxDel >= del + cdepth)
->         (unwords [  "safeDelayLine1: maxDel"                   , show maxDel
->                   , "provided to delayLine1 lacks capacity for", show (del + cdepth)])
+>         (T.unwords [  "safeDelayLine1: maxDel"                   , T.show maxDel
+>                     , "provided to delayLine1 lacks capacity for", T.show (del + cdepth)])
 >         (proc sIn → do
 >            cphase ← osc (tableSinesN 4096 [1]) 0
 >                                          ⤙ crate

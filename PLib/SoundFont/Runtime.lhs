@@ -14,7 +14,7 @@ February 1, 2025
 >        , SFRuntime(..) ) where
 >
 > import qualified Data.Bifunctor          as BF
-> import qualified Data.IntMap.Lazy as LazyI
+> import qualified Data.IntMap.Lazy        as LazyI
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet (IntSet )
@@ -184,9 +184,11 @@ define signal functions and instrument maps to support rendering ===============
 >       where
 >         kind                             = forcePitchToNPI pch
 >         (wF, wI)                         = fromMaybe
->                                              (error $ unwords ["Percussion does not have", show kind, "in the supplied pmap."])
+>                                              (invokeError errorMsg)
 >                                              (lookup kind pmap)
 >         pergm                            = stdPerGMKey wF (fromIntegral wI)
+>         errorMsg                         =
+>           T.unwords ["Percussion does not have", T.show kind, "in the supplied pmap."]
 >
 > instrumentSF           :: ∀ p . Clock p ⇒
 >                           SFRuntime
@@ -235,13 +237,13 @@ zone selection for rendering ===================================================
 >     eyeOnTheFly        :: Either PreZone (PreZone, PreZone)
 >     eyeOnTheFly
 >       | traceIf trace_EOTF False         = undefined
->       | null sm.smashSpaces              = error $ T.unpack $ T.unwords [fName, T.show sm, "has no subspaces"]
+>       | null sm.smashSpaces              = invokeError $ T.unwords [fName, T.show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
->                                          = error $ T.unpack $ T.unwords [fName, T.show noon, "cell contains nonsense"
+>                                          = invokeError $ T.unwords [fName, T.show noon, "cell contains nonsense"
 >                                                                  , T.show ((spL, cntL), (spR, cntR))
 >                                                                  , T.show sm.smashStats]
 >       | isNothing foundL || isNothing foundR
->                                          = error $ T.unpack $ T.unwords [fName, "spL, spR"
+>                                          = invokeError $ T.unwords [fName, "spL, spR"
 >                                                                  , T.show (spL, spR)
 >                                                                  , "not both present in"
 >                                                                  , T.show (allBixen perI)] 
@@ -266,7 +268,7 @@ zone selection for rendering ===================================================
 >               in
 >                 profess
 >                   (lvu == 2)
->                   (T.unpack $ T.unwords [fName, "Leaf dimension", T.show lvu, "not two!?!"])
+>                   (T.unwords [fName, "Leaf dimension", T.show lvu, "not two!?!"])
 >                   (vu VU.! 0, vu VU.! 1)
 >         foundL                           = fromIntegral spL `LazyI.lookup` sffile.zPreZonesRuntime
 >         foundR                           = fromIntegral spR `LazyI.lookup` sffile.zPreZonesRuntime

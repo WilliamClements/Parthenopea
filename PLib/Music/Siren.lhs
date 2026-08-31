@@ -57,7 +57,7 @@ Siren is concerned with Songs and Music ========================================
 >       | durG > (2*wn)                    = 1/(8*durG)
 >       | otherwise                        = 1/8
 > grace _ _                                = 
->   error "Can only add a grace note to a note."
+>   invokeError "Can only add a grace note to a note."
 >     
 > t32                    :: [Music a] → Music a
 > t32 notes                                = tempo (3/2) (foldr (:+:) (rest 0) notes)
@@ -85,7 +85,7 @@ note-on abstraction ============================================================
 >       in
 >         profess
 >           (hack || x == x')
->           (unwords [fName, "wild", show (volIn, pchIn), show (x, x')])
+>           (T.unwords [fName, "wild", T.show (volIn, pchIn), T.show (x, x')])
 >           x'
 >
 > noonAsCoords           :: NoteOn → ([Word], [Word])
@@ -150,7 +150,7 @@ Extracting passage information from Music1 =====================================
 >             as2                          = feed m2 []
 >           in
 >             as ++ as1 ++ as2
->         feed _ _                         = error "unexpected flow"
+>         feed _ _                         = invokeError "unexpected flow"
 
 TODO: adjust loudness output based on "home velocity", which would be passed in from BandPart
 
@@ -269,14 +269,14 @@ more than 16 instruments to be used in the source music.
 >       | CustomMode "Dim"     == mode     = dimn
 >       | CustomMode "Aug"     == mode     = aug
 >       | CustomMode "Chrome"  == mode     = chrome
->       | otherwise                        = error "Requested Mode not supported"
+>       | otherwise                        = invokeError "Requested Mode not supported"
 >
 >     offsets2intervals  :: [AbsPitch] → [AbsPitch]
 >     offsets2intervals os
 >       | apD == aI                        = (bI - aI) : [cI - aI]
 >       | apD == bI                        = (cI - bI) : [dI - bI]
 >       | apD == cI                        = (dI - cI) : [eI - cI]
->       | otherwise                        = error "Malformed Triad"
+>       | otherwise                        = invokeError "Malformed Triad"
 >       where
 >         aI                               = head os
 >         bI                               = os!!1
@@ -307,7 +307,7 @@ more than 16 instruments to be used in the source music.
 >       | chromatic                == mode = [0,1,2,3,4,5,6,7,8,9,10,11]
 >       | diminished               == mode = [0,2,3,5,6,8,9,11]
 >       | augmented                == mode = [0,2,4,6,8,10]
->       | otherwise                        = error $ unwords [fName, show mode, "not supported yet"]
+>       | otherwise                        = invokeError $ T.unwords [fName, T.show mode, "not supported yet"]
 >
 > shiftMode              :: Integral a ⇒ Int → [a] → [a]
 > shiftMode k t                            =
@@ -335,8 +335,8 @@ more than 16 instruments to be used in the source music.
 > squeezeAPSequence      :: Directives → [AbsPitch] → Dur → Music Pitch
 > squeezeAPSequence dives gliss durS
 >   | dives.skipGlissandi                   = rest durS
->   | length gliss < 6                      = error $ unwords [fName, "not enough notes"]
->   | durS < 1 / 8                          = error $ unwords [fName, "not enough duration"]
+>   | length gliss < 6                      = invokeError $ T.unwords [fName, "not enough notes"]
+>   | durS < 1 / 8                          = invokeError $ T.unwords [fName, "not enough duration"]
 >   | otherwise                             = chord [rest durS, dim 1 $ slur 2 $ line notes]
 >   where
 >     fName                                = "squeezeAPSequence"
@@ -525,9 +525,11 @@ also
 > selectRanged           :: [InstrumentName] → Array Int (InstrumentName, (AbsPitch, AbsPitch))
 > selectRanged is                          = listArray (1, nqual) qual
 >   where
+>     fName                                = "selectRanged"
+>
 >     qual                                 = mapMaybe (\i → instrumentAbsPitchRange i >>= Just . (i,)) is
 >     nqual                                = if null qual
->                                              then error "selectRanged empty"
+>                                              then invokeError $ T.unwords [fName, "empty"]
 >                                              else length qual
 >
 >   -- calibrate (0,1) to a desired range e.g. (24,92)
@@ -537,7 +539,7 @@ also
 > denormVector           :: Double → Array Int b → b
 > denormVector norm vect                   = profess
 >                                              (norm >= 0 && norm <= 1)
->                                              (unwords ["denormVector:", "bad input norm"])
+>                                              (T.unwords ["denormVector:", "bad input norm"])
 >                                              (vect ! (lo + floor (denorm norm frange)))
 >   where
 >     (lo, hi)                             = bounds vect
@@ -554,7 +556,7 @@ also
 instrument range checking =============================================================================================
 
 > unionRanges            :: (Ord a, Ord b) ⇒ [(a, b)] → (a, b)
-> unionRanges []                           = error "empty union range list"
+> unionRanges []                           = invokeError "empty union range list"
 > unionRanges rs                           = ( minimum (map fst rs)
 >                                            , maximum (map snd rs) )
 > intersectRanges        :: (Ord b, Show b) ⇒ [(b, b)] → Maybe (b, b)
@@ -566,7 +568,7 @@ instrument range checking ======================================================
 >   where
 >     inverted                             = ( maximum (map fst (r:rs))
 >                                            , minimum (map snd (r:rs)) )
-> intersectRanges _                        = error "empty intersect range list"
+> intersectRanges _                        = invokeError "empty intersect range list"
 >
 > data BandPart =
 >   BandPart {
@@ -771,7 +773,7 @@ music-related utilities ========================================================
 > trill i dDur (Modify (Tempo r) m)        = tempo r (trill i (dDur*r) m)
 > trill i dDur (Modify cont m)             = Modify cont (trill i dDur m)
 > trill _ _ _                              = 
->       error "trill: input must be a single note."
+>       invokeError "trill: input must be a single note."
 >
 > trill'                 :: Int → Dur → Music Pitch → Music Pitch
 > trill' i sDur m                          = trill (negate i) sDur (transpose i m)
@@ -819,7 +821,7 @@ Conversion functions between midi file path and Song ===========================
 > convertFromMidi path                     = do
 >   midi_                                  ← M.importFile path
 >   let midi                               = case midi_ of
->                                              Left err → error err
+>                                              Left err → invokeError $ T.pack err
 >                                              Right m  → m
 >   let music                              = rest 0
 >   nms                                    ← extractNoteMsgs midi

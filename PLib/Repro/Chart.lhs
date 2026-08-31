@@ -17,6 +17,7 @@ November 9, 2023
 > import Data.Default.Class
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude
 > import Euterpea.IO.Audio.Types
@@ -47,9 +48,9 @@ Chart ==========================================================================
 >     let layout' = layout_title .~ title $ layout_plots .~ toPlot cars : plotVector $ def
 >     let chart' = toRenderable layout'
 >     let path = concat ["chaP", tag, ".svg"]
->     putStrLn $ unwords ["rendering", path]
+>     TIO.putStrLn $ T.unwords ["rendering", T.pack path]
 >     _ ← renderableToFile def path chart'
->     putStrLn $ unwords ["rendered", path]
+>     TIO.putStrLn $ T.unwords ["rendered", T.pack path]
 >     return True
 >   where
 >     vals'                                = map padThem (concatMap section_points sects)

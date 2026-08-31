@@ -20,6 +20,7 @@ June 16, 2025
 > import qualified Data.Map.Strict         as Map
 > import Data.Ord ( Down(Down) )
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
@@ -38,6 +39,7 @@ June 16, 2025
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.TournamentReport ( printChoices, writeTournamentReport )
+> import PLib.SoundFont.Utility
 > import qualified System.FilePattern.Directory
 >                                          as FP
 
@@ -144,14 +146,14 @@ Implement PCommand =============================================================
 >   where
 >     reMusic                              = do
 >       let (durS, sf)                     = renderSF2 music imap
->       putStrLn $ unwords ["reMusic durS", show durS]
+>       TIO.putStrLn $ T.unwords ["reMusic durS", T.show durS]
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (T.unpack name ++ ".wav") durS sf
 >         else outFile (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
 >       (durS, vecDD)                      ← renderMidi nms imap
->       putStrLn $ unwords ["reMidi durS", show durS]
+>       TIO.putStrLn $ T.unwords ["reMidi durS", T.show durS]
 >       outputVecToWav dives.synthSwitches.normalizingOutput (T.unpack name) vecDD
 >       return durS
 >
@@ -161,7 +163,7 @@ Implement PCommand =============================================================
 >   result                                 ← F.importFile filename
 >   case result of
 >     Left s                               →
->       error $ unwords ["openSoundFontFile", "decoding error", s, show filename]
+>       invokeError $ T.unwords ["openSoundFontFile", "decoding error", T.pack s, T.show filename]
 >     Right soundFont                      → do
 >       let pdata                          = F.pdta soundFont
 >       let sdata                          = F.sdta soundFont

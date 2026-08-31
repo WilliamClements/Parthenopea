@@ -71,7 +71,7 @@ _Overall_                =
 > ovelocity overall tIn                    =
 >   profess
 >     (tIn > (overall.oStartT - epsilon))
->     (unwords ["velocity: input tIn out of range", show (tIn, overall)])
+>     (T.unwords ["velocity: input tIn out of range", T.show (tIn, overall)])
 >     (clip (0, 128) (overall.oStartV + (tIn - overall.oStartT) * overall.oChangeRate))
 > twoVelos               :: Double → Double → Overall → Either Velocity (VB.Vector Double)
 > twoVelos onset delta overall             = branchVelos $ VB.fromList
@@ -112,15 +112,15 @@ _Overall_                =
 > getMarkingLoudness     :: MekNote → StdLoudness
 > getMarkingLoudness mek                   =
 >   case mek.mMarking of
->     Mark x                               → x
->     Inflect x                            → x
->     Tail x                               → x
->     _                                    → error $ unwords ["expected Marking with loudness, not", show mek.mMarking]
+>     Mark x             → x
+>     Inflect x          → x
+>     Tail x             → x
+>     _                  → invokeError $ T.unwords ["expected Marking with loudness, not", T.show mek.mMarking]
 >
 > npassage               :: Directives → Text → BandPart → [Marking] → Music Pitch → Music1
 > npassage dives pname bp markings ma       
 >   | not dives.synthSwitches.usePassages  = toMusic1 ma
->   | null markings                        = error $ unwords ["empty markings"]
+>   | null markings                        = invokeError "empty markings"
 >   | otherwise                            = (removeZeros . enrichedToMusic pname) enriched
 >   where
 >     enriched                             = enrichPassage dives bp (expandMarkings markings) (removeZeros ma)
@@ -141,7 +141,7 @@ Insert note attributes to code later input to runtime synthesizer ==============
 >     enFix              :: Music1 → MekNote → Music1 
 >     enFix music mek                      = music :+: case mek.mPrimitive of
 >                                              Note durI pitchI       → mangleNote durI pitchI
->                                              Rest _                 → error "no rests in MekNotes"
+>                                              Rest _                 → invokeError $ T.unwords [fName, "rests in MEK"]
 >       where
 >         mangleNote dM pM                 = note dM (pM, Dynamics (T.unpack pname) : makeNAs params)
 >                                              where params = deJust fName mek.mParams
@@ -150,7 +150,7 @@ Insert note attributes to code later input to runtime synthesizer ==============
 >         makeNAs (Right sweeps)           =
 >           profess
 >             (not $ VB.null sweeps)
->             (T.unpack $ T.unwords [fName, "illegally null sweeps"])
+>             (T.unwords [fName, "illegally null sweeps"])
 >             [(Volume . average) sweeps, (Params . VB.toList) sweeps]
 >         
 >         average sweeps                   = round $ VB.sum sweeps / (fromIntegral . VB.length) sweeps
@@ -195,10 +195,10 @@ Initialize the MekNote vector ==================================================
 >     makeMeks                             =
 >       profess
 >         (nPrims > 0 && (nPrims == nMarks) && not (null evs))
->         (unwords [fName, "bad length(s) in; prims, markings, evs"
->                 , "\nprims=", show $ length prims, show prims
->                 , "\nmarks=", show $ VB.length markings, show markings
->                 , "\nevs=", show $ length evs, show evs])
+>         (T.unwords [fName, "bad length(s) in; prims, markings, evs"
+>                 , "\nprims=", T.show $ length prims, T.show prims
+>                 , "\nmarks=", T.show $ VB.length markings, T.show markings
+>                 , "\nevs=", T.show $ length evs, T.show evs])
 >         (VB.zipWith4 makeMekNote (VB.generate nPrims id) prims markings evs)
 >       where
 >         nPrims                           = VB.length prims
@@ -210,11 +210,11 @@ Initialize the MekNote vector ==================================================
 >             pFun (Rest _)                = VB.empty
 >
 >             noChords _ _                 =
->               error $ unwords [fName, "no chords allowed in passage phrase", show musicIn]
+>               invokeError $ T.unwords [fName, "no chords allowed in passage phrase", T.show musicIn]
 >
 >             control (Tempo _) v          = v                                        
 >             control _ _                  =
->               error $ unwords [fName, "no controls allowed in passage phrase, other than Tempo", show musicIn]
+>               invokeError $ T.unwords [fName, "no controls allowed in passage phrase, other than Tempo", T.show musicIn]
 >           in
 >             mFold pFun (VB.++) noChords control musicIn
 >
@@ -255,9 +255,11 @@ sewSeeds =======================================================================
 
 >     sewSeeds meksIn                      = VB.concat (map seedGroup nodeGroups)
 >       where
+>         fName                            = "sewSeeds"
+>
 >         seedGroup         :: VB.Vector SelfIndex → VB.Vector MekNote
 >         seedGroup nodeGroup
->           | gLen == 0                    = error $ unwords [fName, "no nodes in node group"]
+>           | gLen == 0                    = invokeError $ T.unwords [fName, "no nodes in node group"]
 >           | gLen == 1                    = VB.empty
 >           | otherwise                    =
 >             VB.concatMap (uncurry seedSlice) (VB.zip nodeGroup (VB.tail nodeGroup))
@@ -267,8 +269,6 @@ sewSeeds =======================================================================
 >             seedSlice  :: SelfIndex → SelfIndex → VB.Vector MekNote
 >             seedSlice si0 si1            = VB.map infuse sliceMeks
 >               where
->                 fName                    = "seedSlice"
->
 >                 sliceMeks                = VB.slice si0 (si1 - si0 + 1) meksIn
 >
 >                 infuse mek               =
@@ -285,7 +285,7 @@ sewSeeds =======================================================================
 >                 over                     = deJust (T.unwords [fName, T.show si0]) (meksIn VB.! si0).mOverall
 >                 overPrev                 =
 >                   fromMaybe 
->                     (error "missing Overall")
+>                     (invokeError "missing Overall")
 >                     (VB.find isPrev nodeMates >>= getOverall)
 >                   where
 >                     isPrev nodePair      = snd nodePair == si0
