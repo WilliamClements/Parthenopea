@@ -817,9 +817,18 @@ Conversion functions between midi file path and Song ===========================
 >   nms                                    ← extractNoteMsgs midi
 >   return $ Song (removeExtension path) music Map.empty nms
 > 
-> convertToMidi        :: FilePath → Song → IO ()
+> convertToMidi          :: FilePath → Song → IO ()
 > convertToMidi path song                  = do
 >   writeMidi2 path (song ^. songMusic)
+>
+> checkMidiSong          :: Song → Maybe Song
+> checkMidiSong song                       =
+>   let
+>     allGood                              = all okTrack (song ^. songNoteMsgs)
+>     okTrack                              = all okNote
+>     okNote (NoteMsg _ p _ i _)           = i >= 0 || clip npiPitchRange p == p
+>   in
+>     if allGood then Just song else Nothing
 
 We Hate Him ===========================================================================================================
 

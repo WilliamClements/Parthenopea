@@ -21,12 +21,14 @@ November 9, 2023
 >         , fillFieldR
 >         , openingRemarks
 >         , parens
+>         , reap
 >         , reapEmissions
 >         , theEnd
 >         , writeFileBySections ) where
 >
 > import Data.List ( singleton )
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import Data.Time ( ZonedTime )
 > import PLib.SoundFont.Utility ( formatDiffTime )
 
@@ -100,9 +102,6 @@ Quick & dirty way to format strings into tabular form
 > emitDefault            :: (Show a) ⇒ a → Emission
 > emitDefault item                         = Unblocked (show item)
 >
-> reapEmissions          :: [Emission] → String
-> reapEmissions                            = concatMap makeString
->
 > fillFieldL             :: Int → String → String
 > fillFieldL fieldSz str                   = str ++ safeReplicate (length str) fieldSz ' '
 >
@@ -128,5 +127,13 @@ Quick & dirty way to format strings into tabular form
 >     str                                  = T.unpack $ formatDiffTime tLater tEarlier
 >   in
 >     [EndOfLine, Unblocked "Elapsed: ", Unblocked str] ++ theEnd
+
+String synthesis and output ===========================================================================================
+
+> reapEmissions          :: [Emission] → String
+> reapEmissions                            = concatMap makeString
+>
+> reap                   :: [Emission] → IO ()
+> reap es                                  = TIO.putStr $ T.pack $ reapEmissions es
 
 The End

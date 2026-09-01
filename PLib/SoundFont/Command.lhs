@@ -18,6 +18,7 @@ June 16, 2025
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List
 > import qualified Data.Map.Strict         as Map
+> import Data.Maybe
 > import Data.Ord ( Down(Down) )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
@@ -49,17 +50,17 @@ Implement PCommand =============================================================
 >
 > batchProcessor dives isongs              = do
 >   timeThen                               ← getZonedTime
->   putStr $ reapEmissions $ openingRemarks timeThen
+>   reap $ openingRemarks timeThen
 >   CM.unless (okDirectives dives)         (error $ unwords[fName, "garbage in Directives", show dives])
 >
 >   mids                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.mid", "*.midi", "*.MID", "*.MIDI"] []
 >   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
->   putStr $ reapEmissions [shareIntention mids sf2s, EndOfLine]
+>   reap [shareIntention mids sf2s, EndOfLine]
 >
 >   proceed dives isongs mids sf2s
 >
 >   timeNow                                ← getZonedTime
->   putStr $ reapEmissions $ closingRemarks timeNow timeThen
+>   reap $ closingRemarks timeNow timeThen
 >   where
 >     fName                                = "batchProcessor"
 >
@@ -73,19 +74,26 @@ Implement PCommand =============================================================
 >
 > proceed                :: Directives → [Song] → [FilePath] → [FilePath] → IO ()
 > proceed dives isongs mids sf2s           = do
->   msongs                                 ← mapM convertFromMidi mids
->   songs                                  ← mapM captureSong (isongs ++ msongs)
->   let nSongs                             = length songs
+>   msongs_                                ← mapM convertFromMidi mids
+>   let msongs                             = mapMaybe checkMidiSong msongs_
+>   let nSkipped                           = length msongs_ - length msongs
+>   CM.when
+>     (nSkipped > 0)
+>     (TIO.putStrLn $ T.unwords [T.show nSkipped, "midi(s) skipped for errors"])
+>   let allSongs                           = isongs ++ msongs
+>   CM.unless (null allSongs)
+>     (do
+>        songs                             ← mapM captureSong allSongs
+>        let nLen                          = length songs
 >
->   CM.when (20 < nSongs && not (null sf2s)) runUnitTests
+>        CM.when (20 < nLen && not (null sf2s)) runUnitTests
 >
->   CM.when (verbo.dForPassage > 0 && 0 < nSongs) (writePassageReport dives songs)
->   CM.when (verbo.dForRanges > 0 && 0 < nSongs) (writeRangesReport dives songs)
+>        CM.when (verbo.dForPassage > 0 && 0 < nLen) (writePassageReport dives songs)
+>        CM.when (verbo.dForRanges > 0 && 0 < nLen) (writeRangesReport dives songs)
 >
->   CM.unless (null sf2s)
->             (putStr $ reapEmissions [Unblocked $ unwords ["surveySoundFonts"], EndOfLine])
+>        CM.unless (null sf2s) (reap [Unblocked $ unwords ["surveySoundFonts"], EndOfLine])
 >
->   renderAll dives songs sf2s
+>        renderAll dives songs sf2s)
 >   where
 >     verbo                                = dives.dReportVerbosity
 >
@@ -127,11 +135,11 @@ Implement PCommand =============================================================
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
 >                                          = do
 >   tsStart                                ← getZonedTime
->   putStr $ reapEmissions [Unblocked $ unwords ["renderSong", T.unpack name], EndOfLine]
+>   reap [Unblocked $ unwords ["renderSong", T.unpack name], EndOfLine]
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
->   putStr $ reapEmissions (concatMap snd esI ++ concatMap snd esP)
+>   reap (concatMap snd esI ++ concatMap snd esP)
 >     -- render song only if all OK
 >   if all fst esI && all fst esP
 >     then do
@@ -139,9 +147,9 @@ Implement PCommand =============================================================
 >                                              then reMusic
 >                                              else reMidi
 >       tsFinish                           ← getZonedTime
->       putStr $ reapEmissions $ emitSongTime durS tsStart tsFinish
+>       reap $ emitSongTime durS tsStart tsFinish
 >     else
->       putStr $ reapEmissions skipSong
+>       reap skipSong
 >   return ()
 >   where
 >     reMusic                              = do
@@ -159,7 +167,7 @@ Implement PCommand =============================================================
 >
 > openSoundFontFile      :: Int → FilePath → IO SFFileBoot
 > openSoundFontFile wFile filename         = do
->   putStr $ reapEmissions [Unblocked (unwords [show wFile, filename]), EndOfLine]
+>   reap [Unblocked (unwords [show wFile, filename]), EndOfLine]
 >   result                                 ← F.importFile filename
 >   case result of
 >     Left s                               →

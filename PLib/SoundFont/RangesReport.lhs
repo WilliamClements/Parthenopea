@@ -130,12 +130,12 @@ check all the incoming music for instrument range violations ===================
 > songTimeAndNoteCount   :: Song → Text
 > songTimeAndNoteCount (Song _ music shreds nms)                =
 >   let
->     sec                :: Double         = if null nms
->                                              then (fromRational . dur) music
->                                              else fromRational $ maximum (concat nms) ^. smTime
+>     sec                :: Rational       = if null nms
+>                                              then dur music
+>                                              else maximum (concat nms) ^. smTime
 >     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
 >   in
->     T.unwords [T.show $ round (2*sec), "sec,", T.show notes, "notes"]
+>     T.unwords [formatSeconds (2*sec), "= song time", T.show notes, "= note count"]
 >
 > emitSongTime           :: Double → ZonedTime → ZonedTime → [Emission]
 > emitSongTime durS tsStart tsFinish       =
