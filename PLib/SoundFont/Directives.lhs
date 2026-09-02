@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -17,6 +18,7 @@ December 12, 2025
 >        , SynthSwitches(..) ) where
 >
 > import Data.Ratio ( (%) )
+> import Data.Text (Text)
 > import PLib.SoundFont.Utility
   
 configuration ("Directives") ==========================================================================================
@@ -92,7 +94,7 @@ useLFO
 >
 > data Directives                          =
 >   Directives {
->     client             :: !String
+>     client             :: !Text
 >
 >   , crossInstrumentPairing
 >                        :: !Bool
@@ -129,9 +131,6 @@ Client to specify Directives overrides, especially "client". ===================
 >       , hackWildMidiValues               = True
 >       , synthSwitches                    = baseDives.synthSwitches{ useNoteBending = False, useReverb = False}
 >       , dReportVerbosity                 = allOn}
-
-Override here only if this is a Parthenopea library sandbox. ==========================================================
-
 >   where
 >     baseDives                            =
 >       Directives

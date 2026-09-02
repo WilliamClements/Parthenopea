@@ -16,8 +16,6 @@ April 16, 2023
 > import Data.Int ( Int8, Int16 )
 > import Data.IntSet (IntSet)
 > import qualified Data.IntSet             as IntSet
-> import Data.List
-> import Data.Ratio ( (%) )
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import Data.Time
@@ -155,14 +153,7 @@ bootstrapping ==================================================================
 >   let epilog                             = [EndOfLine, Unblocked $ show dives]
 >   writeFileBySections fp ([prolog] ++ eSections ++ [epilog, theEnd])
 >
->   putStr $ reapEmissions [Unblocked $ unwords ["wrote", fp], EndOfLine]
->
-> howClose               :: ∀ j . (Eq j) ⇒ [j] → [j] → Rational
-> howClose js0 js1
->   | null js0 || null js1                 = 0
->   | otherwise                            = genericLength commonPrefix % genericLength js1
->   where
->     commonPrefix                         = takeWhile (uncurry (==)) (zip js0 js1)
+>   reap [Unblocked $ unwords ["wrote", fp], EndOfLine]
 >
 > goodChar               :: Char → Bool
 > goodChar cN                              = isAscii cN && not (isControl cN)

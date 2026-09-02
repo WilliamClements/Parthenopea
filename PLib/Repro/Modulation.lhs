@@ -775,7 +775,7 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 > comb maxDel stkFilter                    =
 >   proc sIn → do
 >     rec
->       sOut ← delayLine secs ⤙ sIn + sOut * jGain stkFilter
+>       sOut ← vuDelayLine secs ⤙ sIn + sOut * jGain stkFilter
 >     outA ⤙ sOut
 >   where
 >     sr                                   = rate (undefined :: p)
@@ -784,7 +784,7 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 > allpass                :: ∀ p . Clock p ⇒ Word64 → Signal p Double Double
 > allpass maxDel                           =
 >   proc sIn → do
->     sOut ← delayLine secs ⤙ sIn
+>     sOut ← vuDelayLine secs ⤙ sIn
 >     outA ⤙ sOut
 >   where
 >     sr                                   = rate (undefined :: p)

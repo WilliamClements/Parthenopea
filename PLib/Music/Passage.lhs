@@ -295,18 +295,15 @@ enfill =========================================================================
       fills in any as yet undetermined mParams with simple (Left) Velocity
       (folds on MekNotes)
 
->     enfill meksIn                        = fst $ VB.foldl' fillOne (VB.empty, stdVelocity bp.bpHomeVelocity) meksIn
+>     enfill                               = VB.foldl' fillOne VB.empty
 >       where
->         fillOne (updates, _) mek         =
+>         fillOne updates mek              =
 >           let
->             velo       :: Velocity       = stdVelocity $ getMarkingLoudness mek
->             updateOne  :: VB.Vector MekNote
->                                          =
->               case mek.mParams of
->                 Nothing                  → VB.singleton $ mek{mParams = (Just . Left) velo}
->                 _                        → VB.empty
+>             velo                         = stdVelocity $ getMarkingLoudness mek
+>             mek'                         = mek{mParams = (Just . Left) velo}
+>             updateOne                    = maybe (VB.singleton mek') (const VB.empty) mek.mParams
 >           in
->             (updates VB.++ updateOne, velo)
+>             updates VB.++ updateOne
 
 Model the topology of given MekNote sequence, using SelfIndex to identify nodes =======================================
    nodeMates  = all the consecutive pairs from given           -- (vector of integer pairs)

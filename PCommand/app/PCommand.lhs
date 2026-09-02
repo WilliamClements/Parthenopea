@@ -9,7 +9,6 @@ Midi files found in current directory will be rendered.
 Jingle-list will be rendered also if named in the plus argument.
 
 > import App.Rosters
-> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Text ( Text )
@@ -31,9 +30,7 @@ Jingle-list will be rendered also if named in the plus argument.
 >       defDirectives
 >         {   client                       = "PCommand"
 >           , dReportVerbosity             = allOn
->           , synthSwitches                = sw} -- e.g. {useReverb = False}}
->
->     jingleDB           :: Map Text [Song]
+>           , synthSwitches                = sw{useReverb = True}}
 >     jingleDB                             = makeJingleDB dives
 >
 >     doNormal                             = batchProcessor dives
@@ -46,17 +43,16 @@ Jingle-list will be rendered also if named in the plus argument.
 >         1              → if char0 == '+'
 >                            then
 >                              let
->                                mSongs    = head args `Map.lookup` jingleDB
+>                                mSongs    = arg0 `Map.lookup` jingleDB
 >                              in
 >                                case mSongs of
->                                  Nothing                 → Right $ badJingleList $ head args
+>                                  Nothing                 → Right $ badJingleList arg0
 >                                  Just songs              → Left songs
 >                            else Right badArgs
 >         _              → Right badArgs
 >       where
 >         arg0           :: Text           = head args
->         muncons                          = T.uncons arg0
->         (char0, _)                       = fromJust muncons
+>         (char0, _)                       = fromJust (T.uncons arg0)
 >
 >     badArgs                              =
 >       "if any command line arguments are given, there must be exactly one and it must begin with plus (+) character"

@@ -28,6 +28,7 @@ January 21, 2025
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Ratio ( (%) )
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
@@ -35,7 +36,7 @@ January 21, 2025
 > import Numeric ( showHex )
 > import PLib.Debug ( traceIf )
 > import PLib.Music.SirenWork
-> import PLib.Repro.Emission ( reapEmissions )
+> import PLib.Repro.Emission ( reap )
 > import PLib.Repro.Modulation
 > import PLib.Repro.Smashing
 > import PLib.Repro.Zone
@@ -158,7 +159,7 @@ Boot executive function ========================================================
 >                           → VB.Vector SFFileBoot
 >                           → IO (VB.Vector SFFileBoot, FileSurvey)
 > surveyInstruments dives rost sfs         = do
->   putStr $ reapEmissions $ printRost fName rost
+>   reap $ printRost fName rost
 >   return $ VB.foldl' bootOne (VB.empty, defSurvey) sfs
 >   where
 >     fName                                = "surveyInstruments"
@@ -888,8 +889,14 @@ To build the map
 >                . (fwRd .~ rdOut)
 >   where
 >     dives                                = fWork ^. fwDirectives
->     closeEnough x y                      = dives.absorbThreshold < howClose (fst x) (fst y)
 >     pzdb                                 = fWork ^. fwPreZones
+>
+>     closeEnough x y                      = dives.absorbThreshold < howClose (fst x) (fst y)
+>     howClose txt0 txt1                   = maybe 0 measure mquery
+>       where
+>         mquery                           = T.commonPrefixes txt0 txt1
+>         measure        :: (Text, Text, Text) → Rational
+>         measure (common, _, _)           = fromIntegral (T.length common) % fromIntegral (T.length txt1)
 >
 >     (zrecsOut, rdOut)                    =
 >       let
@@ -907,8 +914,8 @@ To build the map
 >
 >         pergm                            = instKey zrec
 >
->         rprobe                           = IntSet.member zrec.zswInst dismissed
->         aprobe                           = IntMap.lookup zrec.zswInst absorptionMap
+>         rprobe                           = zrec.zswInst `IntSet.member` dismissed
+>         aprobe                           = zrec.zswInst `IntMap.lookup` absorptionMap
 >
 >         party                            = deJust "aprobe" aprobe
 >
@@ -925,7 +932,7 @@ To build the map
 >         groups                           = filter noSingletons (groupBy closeEnough instNames)
 >                                              where noSingletons x = 1 < length x
 >         instNames                        = LazyI.foldl' extract [] (fWork ^. fwZRecs)
->                                              where extract ns zrec = (T.unpack zrec.zswChanges.cnName, zrec.zswInst) : ns
+>                                              where extract ns zrec = (zrec.zswChanges.cnName, zrec.zswInst) : ns
 >         rewire ns                        =
 >           IntMap.insert ((snd . head) ns) (IntSet.fromList (map snd ns)) IntMap.empty
 >

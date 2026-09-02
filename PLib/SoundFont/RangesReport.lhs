@@ -55,7 +55,7 @@ unit tests =====================================================================
 >               , resultsPassage, resultEnvelopes, resultDiscrete])
 >           (T.unwords ["one or more unit tests failed"])
 >           True
->   CM.when result (putStr $ reapEmissions [Unblocked "Unit tests completed successfully", EndOfLine])
+>   CM.when result (reap [Unblocked "Unit tests completed successfully", EndOfLine])
 
 check all the incoming music for instrument range violations ==========================================================
 

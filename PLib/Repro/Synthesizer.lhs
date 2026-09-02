@@ -480,7 +480,7 @@ Effects ========================================================================
 >     Effects{efChorus = cFactorR, efReverb = rFactorR, efPan = pFactorR} = effR
 > 
 > eutChorus              :: ∀ p . Clock p ⇒ Double → Double → Double → Signal p Double Double
-> eutChorus crate cdepth cFactor         =
+> eutChorus crate cdepth cFactor           =
 >   if cFactor > 0
 >     then makeSF
 >     else delay 0                                            

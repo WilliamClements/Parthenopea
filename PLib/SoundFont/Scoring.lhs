@@ -80,7 +80,7 @@ In order of when they occur in the overall process:
 3. zone scoring     - Nowadays  we just crunch all the pitch and velocity ranges so that incoming notes are
                       immediately mapped to suitable Zones.
 
-This can be useful to do straight experimentation in REPL
+This can be useful to do direct fuzzy experimentation in REPL
 
 adhocFuzz              :: String → [String] → [Maybe FF.Alignment]
 adhocFuzz inp                            = map (`FF.bestMatch` inp)
@@ -702,7 +702,6 @@ Utilities ======================================================================
 >    keys = case inst of
 >       AcousticBass              → Just            ["drum", "brass", "bassoon", "tremolo", "elec"]
 >       AcousticGrandPiano        → Just            ["drum", "harp", "upright", "bright", "mellow", "elec"]
->       ElectricGuitarJazz        → Just            ["drum", "bass"]
 >       AcousticGuitarNylon       → Just            ["drum", "bass"]
 >       AcousticGuitarSteel       → Just            ["drum", "bass"]
 >       Agogo                     → Just            ["hi", "low"]
@@ -711,6 +710,7 @@ Utilities ======================================================================
 >       Contrabass                → Just $ singleton "tremolo"
 >       ElectricBassFingered      → Just            ["drum", "bassoon", "acous", "brass"]
 >       ElectricBassPicked        → Just            ["drum", "bassoon", "acous", "brass"]
+>       ElectricGuitarJazz        → Just            ["drum", "bass"]
 >       EnglishHorn               → Just $ singleton "french"
 >       Flute                     → Just $ singleton "pan"
 >       FrenchHorn                → Just $ singleton "english"
@@ -718,6 +718,7 @@ Utilities ======================================================================
 >       GuitarFretNoise           → Just            ["clean", "nylon"]
 >       HammondOrgan              → Just            ["church", "rock", "rotary"]
 >       HonkyTonkPiano            → Just            ["grand", "rhodes"]
+>       OrchestralHarp            → Just            ["harpsi"]
 >       OrchestraHit              → Just $ singleton "kit"
 >       OverdrivenGuitar          → Just $ singleton "rever"
 >       RhodesPiano               → Just            ["upright", "grand"]
@@ -782,7 +783,7 @@ Utilities ======================================================================
 >       Contrabass                → Just $ singleton "contrabass"
 >       TremoloStrings            → Just            ["tremolo", "string"]
 >       PizzicatoStrings          → Just            ["string", "pizzicato"]
->       OrchestralHarp            → Just            ["harp", "harp", "orch", "concert"]
+>       OrchestralHarp            → Just            ["harp", "orch", "concert"]
 >       Timpani                   → Just            ["timpani", "timp"]
 >       StringEnsemble1           → Just            ["ensemble", "string", "1"]
 >       StringEnsemble2           → Just            ["ensemble", "string", "2"]
