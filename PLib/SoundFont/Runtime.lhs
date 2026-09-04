@@ -101,15 +101,15 @@ cache SoundFont data that is only needed for Runtime ===========================
 >     actions            :: IntMap IntSet                {- [FileIndex → [InstIndex]]     -}
 >     actions                              =
 >       let
->         extract m                        = Set.fromList $ foldl' buildUp [] m
+>         extract                          = Map.foldl' buildUp Set.empty
 >           where
 >             buildUp s (GMChoices _ mpergm _)
 >                                          = maybe s append mpergm
->                                              where append pergm = pergm : s
+>                                              where append pergm = Set.insert pergm s
 >         selectI m pergm                  =
 >           IntMap.insertWith IntSet.union pergm.pgkwFile ((IntSet.singleton . fromIntegral) pergm.pgkwInst) m
 >       in
->         foldl' selectI IntMap.empty (extract (fst choices) `Set.union` extract (snd choices))
+>         Set.foldl' selectI IntMap.empty (extract (fst choices) `Set.union` extract (snd choices))
   
 "supply" ==============================================================================================================
            transfer data from SFFileBoot collection to SFFileRuntime collection

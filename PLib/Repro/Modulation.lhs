@@ -705,6 +705,7 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 >     dry' = dry / (wet + dry)
 >     wet1 = wet' * (width/2 + 0.5)
 >     wet2 = wet' * (1 - width) / 2
+>
 >     initCombDelay, initAllpassDelay
 >                        :: Array Word Word64
 >     initCombFilter     :: Array Word FilterData
@@ -784,7 +785,7 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 > allpass                :: ∀ p . Clock p ⇒ Word64 → Signal p Double Double
 > allpass maxDel                           =
 >   proc sIn → do
->     sOut ← vuDelayLine secs ⤙ sIn
+>     sOut ← delayLine secs ⤙ sIn
 >     outA ⤙ sOut
 >   where
 >     sr                                   = rate (undefined :: p)

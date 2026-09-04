@@ -298,13 +298,13 @@ Constants
 Convenience
 
 > removeExtension        :: FilePath → Text
-> removeExtension fp                   =
+> removeExtension fp                       =
 >   let
->     fpRev                            = T.reverse (T.pack fp)
->     fpRev'                           = T.dropWhile (/= '.') fpRev
->     fpRev''                          = if T.null fpRev'
->                                          then fpRev
->                                          else T.drop 1 fpRev'
+>     fpRev                                = T.reverse (T.pack fp)
+>     fpRev'                               = T.dropWhile (/= '.') fpRev
+>     fpRev''                              = if T.null fpRev'
+>                                              then fpRev
+>                                              else T.drop 1 fpRev'
 >   in
 >     if null fp
 >       then invokeError "cannot remove extension from missing path"

@@ -89,8 +89,8 @@ You see there is some overlap between Zone 1 and Zone 2.
 >     (developSmashStats svector)
 >     svector
 >   where
->     fName                :: Text         = "smashSubspaces"
->     trace_SSS            :: Text         = T.unwords [fName, tag, T.show spaces_]
+>     fName                                = "smashSubspaces"
+>     trace_SSS                            = T.unwords [fName, tag, T.show spaces_]
 >
 >     spaces              :: IntMap [(i, i)]
 >                                          = IntMap.map (zipWith expand dims) spaces_
@@ -103,8 +103,8 @@ You see there is some overlap between Zone 1 and Zone 2.
 >       | traceNot trace_EA False          = undefined
 >       | otherwise                        = VU.accum smashCell vec eAssocs
 >       where
->         fName          :: Text           = "blendIn"
->         trace_EA       :: Text           = T.unwords [fName, T.show (spaceId, rngs)]
+>         fName                            = "blendIn"
+>         trace_EA                         = T.unwords [fName, T.show (spaceId, rngs)]
 >
 >         spaceId        :: i              = fromIntegral spaceId_
 >         coords         :: [[i]]          = traverse walkRange rngs
