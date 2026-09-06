@@ -585,7 +585,7 @@ instrument range checking ======================================================
 >     recenter           :: AbsPitch → Pitch
 >     recenter                             = trans (-bp.bpTranspose) . pitch
 >   in
->     BF.bimap recenter recenter (fromJust (instrumentAbsPitchRange bp.bpInstrument))
+>     fromJust (instrumentAbsPitchRange bp.bpInstrument) & both %~ recenter
 >
 > makePitched            :: InstrumentName → AbsPitch → AbsPitch → StdLoudness → BandPart
 > makePitched iname apGlobal apLocal       = BandPart iname (apGlobal + apLocal)
@@ -786,7 +786,7 @@ music-related utilities ========================================================
 > npiPitchRange          :: (Int, Int)
 > npiPitchRange                            = (21, 108)
 > npiPitchRangeW         :: (Word, Word)
-> npiPitchRangeW                           = BF.bimap fromIntegral fromIntegral npiPitchRange
+> npiPitchRangeW                           = npiPitchRange & both %~ fromIntegral
 >
 > forcePitchToPerc       :: AbsPitch → PercussionSound
 > forcePitchToPerc ap                      = deJust (T.unwords ["no PercussionSound at", T.show ap]) (pitchToPerc ap)
@@ -807,9 +807,9 @@ music-related utilities ========================================================
 
 Conversion functions between midi file path and Song ==================================================================
  
-> convertFromMidi        :: FilePath → IO Song
+> convertFromMidi        :: Text → IO Song
 > convertFromMidi path                     = do
->   midi_                                  ← M.importFile path
+>   midi_                                  ← M.importFile $ T.unpack path
 >   let midi                               = case midi_ of
 >                                              Left err → invokeError $ T.pack err
 >                                              Right m  → m
@@ -817,9 +817,9 @@ Conversion functions between midi file path and Song ===========================
 >   nms                                    ← extractNoteMsgs midi
 >   return $ Song (removeExtension path) music Map.empty nms
 > 
-> convertToMidi          :: FilePath → Song → IO ()
+> convertToMidi          :: Text → Song → IO ()
 > convertToMidi path song                  = do
->   writeMidi2 path (song ^. songMusic)
+>   writeMidi2 (T.unpack path) (song ^. songMusic)
 >
 > checkMidiSong          :: Song → Maybe Song
 > checkMidiSong song                       =

@@ -56,7 +56,7 @@ summarize incoming passage =====================================================
 >           then []
 >           else 
 >             [ EndOfLine
->             , ToFieldL (T.unpack $ song ^. songName) 60
+>             , ToFieldL (T.unpack $ song ^. songName) 75
 >             , EndOfLine, EndOfLine] ++ esLegend ++ [EndOfLine] ++ esSong
 >
 >     reportPassageNotes :: VB.Vector PassageNote → [Emission]

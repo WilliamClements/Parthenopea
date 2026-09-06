@@ -12,7 +12,6 @@ May 28, 2026
 > import qualified Codec.SoundFont         as F
 > import Control.Lens hiding ( element, ix )
 > import Data.Array.Unboxed
-> import qualified Data.Bifunctor          as BF
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
@@ -35,7 +34,7 @@ for Zones are rolled up to Instrument GenSums, and Instrument GenSums are rolled
 The type GenSlate is Vector with the 61 GenDatas, one for each Generator. 
 
 > shredFile              :: SF2 → GenSum
-> shredFile sffile                         = rollupGenSums GSFileLevel ("f " `T.append` T.pack sffile.zFilename) vInstGenSum
+> shredFile sffile                         = rollupGenSums GSFileLevel ("f " `T.append` sffile.zFilename) vInstGenSum
 >   where
 >     vInstGenSum                          = VB.fromList ((IntMap.elems . IntMap.mapMaybeWithKey shredInst) owners)
 >
@@ -110,7 +109,7 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >     owners             :: IntMap IntSet  = foldl' erect IntMap.empty [ii..(ij-1)]
 >       where
 >         (wi, wj)                         = bounds zfa.ssInsts
->         (ii, ij)       :: (Int, Int)     = BF.bimap fromIntegral fromIntegral (wi, wj)
+>         (ii, ij)       :: (Int, Int)     = (wi, wj) & both %~ fromIntegral
 >
 >         erect m kinst                    =
 >           let

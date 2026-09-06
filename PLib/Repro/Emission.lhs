@@ -27,6 +27,7 @@ November 9, 2023
 >         , writeFileBySections ) where
 >
 > import Data.List ( singleton )
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time ( ZonedTime )
@@ -114,9 +115,9 @@ Quick & dirty way to format strings into tabular form
 > theEnd                 :: [Emission]
 > theEnd                                   = [EndOfLine, EndOfLine, Unblocked "The End", EndOfLine]
 >
-> writeFileBySections    :: FilePath → [[Emission]] → IO ()
+> writeFileBySections    :: Text → [[Emission]] → IO ()
 > writeFileBySections fp eSections         = do
->   mapM_ (appendFile fp . reapEmissions) eSections
+>   mapM_ (appendFile (T.unpack fp) . reapEmissions) eSections
 >
 > openingRemarks         :: ZonedTime → [Emission]
 > openingRemarks tNow                      = [Unblocked $ show tNow, EndOfLine, EndOfLine] 

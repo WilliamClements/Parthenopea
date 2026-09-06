@@ -10,7 +10,6 @@ May 28, 2026
 >
 > import Control.Lens hiding ( element )
 > import Control.Monad                     as CM
-> import qualified Data.Bifunctor          as BF
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List
@@ -160,7 +159,7 @@ Compute and show numerical statistics for each value-bearing generator type ====
 >             sPercent                     = percent (genData ^. gOccur) (gensum ^. gsZoneCount)
 >             genResult                    = InUnits
 >                                              strUnit
->                                              (BF.bimap (converti mcv) (converti mcv) safeClip)
+>                                              (safeClip & both %~ converti mcv)
 >                                              (converti mcv safeDefault)
 >             tResult    :: [Text]         = [T.replicate 37 (T.singleton ' ')
 >                                             `T.append`

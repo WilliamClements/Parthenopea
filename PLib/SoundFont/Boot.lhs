@@ -42,7 +42,6 @@ January 21, 2025
 > import PLib.Repro.Zone
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
-> import PLib.SoundFont.Runtime
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.TournamentReport ( printRost )
@@ -130,26 +129,6 @@ FileWork development ===========================================================
 >     adopt                                = adoptTaskIf        sffile rost
 >     shrink                               = shrinkTaskIf       sffile rost
 >     perI                                 = perITaskIf         sffile rost
->
-> reduceFileWork         :: FileWork → FileSurvey
-> reduceFileWork fWork                     =
->   FileSurvey
->     (fWork ^. fwPreZones)
->     (fWork ^. fwPerInstruments)
->     (fWork ^. fwMatches)
->     (fWork ^. fwRd)
-> data FileSurvey                          =
->   FileSurvey {
->     sPreZones          :: LazyI PreZone
->   , sPerInstruments    :: Map PerGMKey PerInstrument
->   , sMatches           :: Matches
->   , sDispositions      :: ResultDispositions}
-> defSurvey                                =
->   FileSurvey
->     LazyI.empty
->     Map.empty
->     defMatches
->     virginrd
 
 Boot executive function ===============================================================================================
           returns overall PerInstrument map
@@ -410,7 +389,6 @@ produce judgements and process them ============================================
 >               (map (igens !) (deriveRange xgeni ygeni))
 >             
 >         digest                           = formDigest gens                                 
->
 >         pz                               = makePreZone sffile.zWordFBoot pergm.pgkwInst bix digest pres.cnSource
 >
 >         prezk                            = extractZoneKey pz

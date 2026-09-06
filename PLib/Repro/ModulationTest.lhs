@@ -14,6 +14,7 @@ November 24, 2023
 > import Data.Either ( isLeft )
 > import Data.List
 > import qualified Data.Map.Strict         as Map
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time.Clock ( diffUTCTime, getCurrentTime )
@@ -166,17 +167,17 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >
 >   where
 >
->   drawOne              :: Int → Mapping → IO (Section, String, FilePath)
+>   drawOne              :: Int → Mapping → IO (Section, String, Text)
 >   drawOne iter ping                      =
 >     let section                          = Section (opaque blue) (zip xs ys)
->     in return (section, show ping, show iter)
+>     in return (section, show ping, T.show iter)
 >     where
 >       xs, ys           :: [Double]
 >       xs                                 = [fromIntegral x / 128 | x ← [0..127]]
 >       ys                                 = map (controlDenormal ping (0, 1)) xs
 >
->   chartOne             :: (Section, String, FilePath) → IO Bool
->   chartOne (section, title, path)        = chartPoints title ("ping" ++ path) (singleton section)
+>   chartOne             :: (Section, String, Text) → IO Bool
+>   chartOne (section, title, path)        = chartPoints title ("ping" ++ T.unpack path) (singleton section)
 >
 > bench, porch           :: IO ()
 > bench                                    = benchFilters measureResponse [ResonanceSVF] cutoffs kews freaks

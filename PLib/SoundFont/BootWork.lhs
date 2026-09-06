@@ -101,9 +101,44 @@ Garden an instrument collection ================================================
 >    defPairing
 >    IntSet.empty
 >    virginrd
->
+> data FileSurvey                          =
+>   FileSurvey {
+>     _sPreZones         :: LazyI PreZone
+>   , _sPerInstruments   :: Map PerGMKey PerInstrument
+>   , _sMatches          :: Matches
+>   , _sDispositions     :: ResultDispositions}
+> defSurvey                                =
+>   FileSurvey
+>     LazyI.empty
+>     Map.empty
+>     defMatches
+>     virginrd
+> makeLenses ''FileSurvey
 > makeLenses ''FileWork
 > makeLenses ''Pairing
 > makeLenses ''PairsSurvey
+>
+> reduceFileWork         :: FileWork → FileSurvey
+> reduceFileWork fWork                     =
+>   FileSurvey
+>     (fWork ^. fwPreZones)
+>     (fWork ^. fwPerInstruments)
+>     (fWork ^. fwMatches)
+>     (fWork ^. fwRd)
+>
+> data SFFileBoot                          =
+>   SFFileBoot {
+>     zWordFBoot         :: !Int
+>   , zFilename          :: Text
+>   , zFileArrays        :: FileArrays
+>   , zPreZonesBoot      :: LazyI PreZone
+>   , zSquirrelDB        :: SampleArrays}
+>
+> data SFFileRuntime                       =
+>   SFFileRuntime {
+>     zWordFRuntime      :: !Int
+>   , zPerInstrument     :: IntMap PerInstrument
+>   , zPreZonesRuntime   :: LazyI PreZone
+>   , zSampleDB          :: SampleArrays}
 
 The End

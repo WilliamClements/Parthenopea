@@ -16,7 +16,6 @@ June 17, 2024
 > import Control.Lens.Setter
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
-> import qualified Data.Bifunctor          as BF
 > import Data.Complex
 > import Data.Int ( Int32 )
 > import Data.MemoTrie ( memo )
@@ -226,7 +225,7 @@ Convolution details ============================================================
 >
 >     tags                                 = (dsigTag cdsigIn, dsigTag cdsigFR)
 >     vecs                                 = (dsigVec cdsigIn, dsigVec cdsigFR)
->     counts                               = BF.bimap VU.length VU.length vecs
+>     counts                               = vecs & both %~ VU.length
 >
 >     vprod              :: VU.Vector (Complex Double)
 >     vprod                                =
@@ -366,9 +365,9 @@ Each driver specifies an xform composed of functions from Double to Double
 
 WAV ===================================================================================================================
 
-> importWav'             :: FilePath → IO (DiscreteSig Double)
+> importWav'             :: Text → IO (DiscreteSig Double)
 > importWav' fp = do
->   x ← W.importFile fp
+>   x ← W.importFile (T.unpack fp)
 >   case x of
 >     Left z             → error z
 >     Right w            → return $ discretizeWav w

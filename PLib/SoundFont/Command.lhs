@@ -13,33 +13,28 @@ June 16, 2025
 >
 > import qualified Codec.SoundFont         as F
 > import qualified Control.Monad           as CM
-> import qualified Data.Bifunctor          as BF
 > import Data.Either
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
-> import Data.Ord ( Down(Down) )
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time ( getZonedTime )
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
-> import Euterpea.Music ( InstrumentName )
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
 > import PLib.Repro.Emission
 > import PLib.Repro.Render2 ( renderSF2 )
-> import PLib.Repro.RenderMidi
-> import PLib.SoundFont.Boot
+> import PLib.Repro.RenderMidi ( outputVecToWav, renderMidi )
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.PassageReport
 > import PLib.SoundFont.RangesReport
-> import PLib.SoundFont.ScanReport ( writeScanReport )
 > import PLib.SoundFont.Runtime
-> import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TournamentReport ( printChoices, writeTournamentReport )
+> import PLib.SoundFont.TournamentReport ( printChoices )
 > import PLib.SoundFont.Utility
 > import qualified System.FilePattern.Directory
 >                                          as FP
@@ -53,8 +48,10 @@ Implement PCommand =============================================================
 >   reap $ openingRemarks timeThen
 >   CM.unless (okDirectives dives)         (error $ unwords[fName, "garbage in Directives", show dives])
 >
->   mids                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.mid", "*.midi", "*.MID", "*.MIDI"] []
->   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
+>   mids_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.mid", "*.midi", "*.MID", "*.MIDI"] []
+>   sf2s_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
+>   let mids                               = map T.pack mids_
+>   let sf2s                               = map T.pack sf2s_
 >   reap [shareIntention mids sf2s, EndOfLine]
 >
 >   proceed dives isongs mids sf2s
@@ -64,7 +61,7 @@ Implement PCommand =============================================================
 >   where
 >     fName                                = "batchProcessor"
 >
->     shareIntention     :: [FilePath] → [FilePath] → Emission
+>     shareIntention     :: [Text] → [Text] → Emission
 >     shareIntention ms ss
 >       | null ms && null isongs && null ss
 >                                          = Unblocked "no *.mid or *.sf2 files found: nothing to do"
@@ -72,7 +69,7 @@ Implement PCommand =============================================================
 >       | null ms && null isongs           = Unblocked "no *.mid files found: proceeding to survey sf2s"
 >       | otherwise                        = Unblocked "proceeding to render mids by sf2s"
 >
-> proceed                :: Directives → [Song] → [FilePath] → [FilePath] → IO ()
+> proceed                :: Directives → [Song] → [Text] → [Text] → IO ()
 > proceed dives isongs mids sf2s           = do
 >   msongs_                                ← mapM convertFromMidi mids
 >   let msongs                             = mapMaybe checkMidiSong msongs_
@@ -97,7 +94,7 @@ Implement PCommand =============================================================
 >   where
 >     verbo                                = dives.dReportVerbosity
 >
-> renderAll              :: Directives → [Song] → [FilePath] → IO ()
+> renderAll              :: Directives → [Song] → [Text] → IO ()
 > renderAll dives songs sf2s               = do
 >   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   let rost                               = identifyRoster ding songs
@@ -112,24 +109,6 @@ Implement PCommand =============================================================
 >     identifyRoster ding songs            = if not defDirectives.narrowRosterForBoot || null songs
 >                                              then allKinds
 >                                              else partitionEithers (Map.keys ding)
->
-> buildRuntime           :: Directives → ([InstrumentName], [NPInstrumentName]) → VB.Vector SFFileBoot → IO SFRuntime
-> buildRuntime dives rost vFilesBoot_      = do
->   (vFilesBoot, FileSurvey _ insts matches rd)
->                                          ← surveyInstruments dives rost vFilesBoot_
->
->   (candI, candP)                         ← proposeCandidates dives rost (VB.map zPreZonesBoot vFilesBoot)
->                                                                insts matches
->   let (sortedI, sortedP)                 = BF.bimap
->                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
->                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
->                                              (candI, candP)
->
->   CM.when (dives.dReportVerbosity.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
->   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
->   CM.when (dives.dReportVerbosity.dForScan > 0)           (writeScanReport dives vFilesBoot rd')
->
->   prepareRuntime dives rost vFilesBoot insts (wonI, wonP)
 >
 > renderSong             :: SFRuntime → Song → IO ()
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
@@ -165,10 +144,10 @@ Implement PCommand =============================================================
 >       outputVecToWav dives.synthSwitches.normalizingOutput (T.unpack name) vecDD
 >       return durS
 >
-> openSoundFontFile      :: Int → FilePath → IO SFFileBoot
+> openSoundFontFile      :: Int → Text → IO SFFileBoot
 > openSoundFontFile wFile filename         = do
->   reap [Unblocked (unwords [show wFile, filename]), EndOfLine]
->   result                                 ← F.importFile filename
+>   reap [Unblocked (unwords [show wFile, T.unpack filename]), EndOfLine]
+>   result                                 ← F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →
 >       invokeError $ T.unwords ["openSoundFontFile", "decoding error", T.pack s, T.show filename]
@@ -183,7 +162,7 @@ Implement PCommand =============================================================
 >       let samplea                        = SampleArrays (F.smpl  sdata) (F.sm24  sdata)
 >       return $ SFFileBoot 
 >                  wFile 
->                  (T.pack filename)
+>                  filename
 >                  boota 
 >                  IntMap.empty 
 >                  samplea
@@ -193,7 +172,8 @@ Use this in PLib repl ==========================================================
 > testSonglet            :: IO ()
 > testSonglet                              = do
 >   song                                   ← captureSong $ Song "songlet" songlet Map.empty []
->   sf2s                                   ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
+>   sf2s_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
+>   let sf2s                               = map T.pack sf2s_
 >   renderAll defDirectives{dReportVerbosity = allOff} (singleton song) sf2s
 
 The End

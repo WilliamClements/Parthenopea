@@ -8,22 +8,25 @@ William Clements
 February 1, 2025
 
 > module PLib.SoundFont.Runtime (
->          prepareRuntime
+>          buildRuntime
 >        , SFFileBoot(..)
 >        , SFFileRuntime(..)
 >        , SFRuntime(..) ) where
 >
+> import qualified Control.Monad           as CM
 > import qualified Data.Bifunctor          as BF
 > import qualified Data.IntMap.Lazy        as LazyI
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet (IntSet )
 > import qualified Data.IntSet             as IntSet
+> import Data.List
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
+> import Data.Ord ( Down(Down) )
+> import Data.Set ( Set )
 > import qualified Data.Set                as Set
-> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
@@ -37,9 +40,13 @@ February 1, 2025
 > import PLib.Repro.Smashing
 > import PLib.Repro.Synthesizer ( eutSynthesize )
 > import PLib.Repro.Zone
+> import PLib.SoundFont.Boot
+> import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
+> import PLib.SoundFont.ScanReport ( writeScanReport )
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
+> import PLib.SoundFont.TournamentReport ( writeTournamentReport )
 > import PLib.SoundFont.Utility
   
 > data SFRuntime                           =
@@ -52,20 +59,6 @@ February 1, 2025
 > instance Show SFRuntime where
 >   show runt                 =
 >     unwords ["SFRuntime (#files, #insts)", show (length runt.zRuntimeFiles, length runt.zInstrumentMap)]
-> data SFFileBoot                          =
->   SFFileBoot {
->     zWordFBoot         :: !Int
->   , zFilename          :: Text
->   , zFileArrays        :: FileArrays
->   , zPreZonesBoot      :: LazyI PreZone
->   , zSquirrelSample    :: SampleArrays}
->
-> data SFFileRuntime                       =
->   SFFileRuntime {
->     zWordFRuntime      :: !Int
->   , zPerInstrument     :: IntMap PerInstrument
->   , zPreZonesRuntime   :: LazyI PreZone
->   , ks                 :: SampleArrays}
 > instance Show SFFileRuntime where
 >   show sffile                            =
 >     unwords [  "SFFileRuntime"
@@ -73,23 +66,32 @@ February 1, 2025
 
 cache SoundFont data that is only needed for Runtime ==================================================================
 
-> prepareRuntime     :: Directives
->                       → ([InstrumentName], [NPInstrumentName]) 
->                       → VB.Vector SFFileBoot
->                       → Map PerGMKey PerInstrument
->                       → (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
->                       → IO SFRuntime
-> prepareRuntime dives rost vFilesBoot perIs choices
->                                          = do
->   let runtimeFiles                       = IntMap.fromList $ mapMaybe supply (VB.toList vFilesBoot)
+> buildRuntime           :: Directives → ([InstrumentName], [NPInstrumentName]) → VB.Vector SFFileBoot → IO SFRuntime
+> buildRuntime dives rost vFilesBoot_      = do
+>   (vFilesBoot, FileSurvey _ perIs matches rd)
+>                                          ← surveyInstruments dives rost vFilesBoot_
+>
+>   (candI, candP)                         ← proposeCandidates dives rost (VB.map zPreZonesBoot vFilesBoot)
+>                                                                perIs matches
+>   let (sortedI, sortedP)                 = BF.bimap
+>                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
+>                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
+>                                              (candI, candP)
+>
+>   CM.when (dives.dReportVerbosity.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
+>   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
+>   CM.when (dives.dReportVerbosity.dForScan > 0)           (writeScanReport dives vFilesBoot rd')
+>
+>   let actions          :: IntMap IntSet  = makeActions (wonI, wonP)
+>   let runtimeFiles                       = equipRuntime vFilesBoot perIs actions
 >   let prerunt                            =
 >         SFRuntime
 >           dives
 >           rost
->           choices
+>           (wonI, wonP)
 >           runtimeFiles
 >           []
->   instrumentMap                          ← prepareInstruments prerunt choices
+>   instrumentMap                          ← prepareInstruments prerunt (wonI, wonP)
 >   return prerunt{zInstrumentMap = instrumentMap}
 >   where
   
@@ -98,51 +100,56 @@ cache SoundFont data that is only needed for Runtime ===========================
              1. which SoundFont files are actually needed
              2. what instruments need to be preserved from each file
 
->     actions            :: IntMap IntSet                {- [FileIndex → [InstIndex]]     -}
->     actions                              =
->       let
->         extract                          = Map.foldl' buildUp Set.empty
->           where
+>     makeActions        :: (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
+>                           → IntMap IntSet              {- [FileIndex → [InstIndex]]     -}
+>     makeActions (wonI, wonP)             = Set.foldl' selectI IntMap.empty (extract wonI `Set.union` extract wonP)
+>       where
+>         extract        :: Map k GMChoices → Set PerGMKey
+>         extract                          =
+>           let
 >             buildUp s (GMChoices _ mpergm _)
 >                                          = maybe s append mpergm
 >                                              where append pergm = Set.insert pergm s
+>           in
+>             Map.foldl' buildUp Set.empty
+>         selectI        :: IntMap IntSet → PerGMKey → IntMap IntSet
 >         selectI m pergm                  =
->           IntMap.insertWith IntSet.union pergm.pgkwFile ((IntSet.singleton . fromIntegral) pergm.pgkwInst) m
->       in
->         Set.foldl' selectI IntMap.empty (extract (fst choices) `Set.union` extract (snd choices))
+>           let
+>             newAction                    = IntSet.singleton $ fromIntegral pergm.pgkwInst
+>           in
+>             IntMap.insertWith IntSet.union pergm.pgkwFile newAction m
   
 "supply" ==============================================================================================================
            transfer data from SFFileBoot collection to SFFileRuntime collection
            the former needs lots of space and the latter benefits from data compactness
 
->     supply             :: SFFileBoot → Maybe (Int, SFFileRuntime)
->     supply sffile                        = sffile.zWordFBoot `IntMap.lookup` actions >>= runtimeFile
+>     equipRuntime         :: VB.Vector SFFileBoot → Map PerGMKey PerInstrument → IntMap IntSet → IntMap SFFileRuntime
+>     equipRuntime vFiles perIs actions    = IntMap.fromList $ mapMaybe equipOne (VB.toList vFiles)
 >       where
->         runtimeFile    :: IntSet → Maybe (Int, SFFileRuntime)
->         runtimeFile insts                =    
+>         equipOne         :: SFFileBoot → Maybe (Int, SFFileRuntime)
+>         equipOne sffile                  = sffile.zWordFBoot `IntMap.lookup` actions >>= runtimeize sffile
+>
+>         runtimeize sffile insts          =    
 >           let
 >             getPerI inst                 = perIs Map.! stdPerGMKey sffile.zWordFBoot inst
 >
 >             newPerI                      = IntMap.fromSet getPerI insts
 >             pzdb                         = 
 >               if doCopyPzdb
->                 then IntSet.foldl'      doSave   LazyI.empty          bixen
+>                 then IntSet.foldl'      doSave   LazyI.empty          targets
 >                 else LazyI.foldlWithKey doUpdate sffile.zPreZonesBoot sffile.zPreZonesBoot
 >               where
->                 bixen                    = IntSet.foldl' lump IntSet.empty insts
+>                 targets                  = IntSet.foldl' lump IntSet.empty insts
 >                                              where lump m i = IntSet.union m (allBixen (newPerI IntMap.! i))
->
 >                 resolve pz               = pz{pzRecon = Just $ resolvePreZone dives pz}
->
 >                 doSave m bix             =
 >                   let
 >                     pz                   = sffile.zPreZonesBoot LazyI.! bix
 >                   in
 >                     LazyI.insert bix (resolve pz) m
->
 >                 doUpdate m bix pz        =
 >                   let
->                     keep _               = if bix `IntSet.member` bixen
+>                     keep _               = if bix `IntSet.member` targets
 >                                              then (Just . resolve) pz
 >                                              else Nothing
 >                   in
@@ -153,7 +160,7 @@ cache SoundFont data that is only needed for Runtime ===========================
 >                      sffile.zWordFBoot
 >                      newPerI
 >                      pzdb
->                      sffile.zSquirrelSample)
+>                      sffile.zSquirrelDB)
 
 define signal functions and instrument maps to support rendering ======================================================
 
@@ -207,7 +214,7 @@ define signal functions and instrument maps to support rendering ===============
 >                                              (VB.fromList ps)
 >                                              reconX.rSampleRate
 >                                              durI
->                                              sffile.ks 
+>                                              sffile.zSampleDB 
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
@@ -239,9 +246,10 @@ zone selection for rendering ===================================================
 >       | traceIf trace_EOTF False         = undefined
 >       | null sm.smashSpaces              = invokeError $ T.unwords [fName, T.show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
->                                          = invokeError $ T.unwords [fName, T.show noon, "cell contains nonsense"
->                                                                  , T.show ((spL, cntL), (spR, cntR))
->                                                                  , T.show sm.smashStats]
+>                                          =
+>         invokeError $ T.unwords [fName, T.show noon, "cell contains nonsense"
+>                                       , T.show ((spL, cntL), (spR, cntR))
+>                                       , T.show sm.smashStats]
 >       | isNothing foundL || isNothing foundR
 >                                          = invokeError $ T.unwords [fName, "spL, spR"
 >                                                                  , T.show (spL, spR)

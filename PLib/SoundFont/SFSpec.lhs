@@ -146,14 +146,14 @@ implementing SoundFont spec ====================================================
 
 bootstrapping =========================================================================================================
 
-> writeReportBySections  :: Directives → FilePath → [[Emission]] → IO ()
+> writeReportBySections  :: Directives → Text → [[Emission]] → IO ()
 > writeReportBySections dives fp eSections   = do
 >   tsStarted                              ← getZonedTime
 >   let prolog                             = [Unblocked (show tsStarted), EndOfLine, EndOfLine]
 >   let epilog                             = [EndOfLine, Unblocked $ show dives]
 >   writeFileBySections fp ([prolog] ++ eSections ++ [epilog, theEnd])
 >
->   reap [Unblocked $ unwords ["wrote", fp], EndOfLine]
+>   reap [Unblocked $ unwords ["wrote", T.unpack fp], EndOfLine]
 >
 > goodChar               :: Char → Bool
 > goodChar cN                              = isAscii cN && not (isControl cN)
@@ -169,7 +169,7 @@ bootstrapping ==================================================================
 Returning rarely-changed hard-coded report names ======================================================================
 
 > reportPassageName, reportRangesName, reportScanName, reportTournamentName
->                        :: FilePath
+>                        :: Text
 > reportPassageName                        = "Passage.report"
 > reportRangesName                         = "Ranges.report"
 > reportScanName                           = "Scan.report"

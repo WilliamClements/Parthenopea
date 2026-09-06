@@ -141,10 +141,10 @@ The per-file diagnostic data (GenSum) includes:
 >     (Map.unionWith (+) mod1 mod2)
 >     (Map.unionWith (+) vol1 vol2)
 >
-> openSoundFontFile      :: Int → FilePath → IO SF2
+> openSoundFontFile      :: Int → Text → IO SF2
 > openSoundFontFile wFile filename         = do
->   TIO.putStrLn $ T.pack filename
->   result                                 ← F.importFile filename
+>   TIO.putStrLn filename
+>   result                                 ← F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →
 >       error $ unwords ["openSoundFontFile", "decoding error", s, show filename]
@@ -172,7 +172,7 @@ The per-file diagnostic data (GenSum) includes:
 > data SF2                                 =
 >   SF2 {
 >     zWordFBoot         :: !Int
->   , zFilename          :: FilePath
+>   , zFilename          :: Text
 >   , zFileArrays        :: FileArrays
 >   , zSample            :: SampleArrays}
 >
