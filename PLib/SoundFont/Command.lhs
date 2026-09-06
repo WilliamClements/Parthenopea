@@ -29,6 +29,7 @@ June 16, 2025
 > import PLib.Repro.Emission
 > import PLib.Repro.Render2 ( renderSF2 )
 > import PLib.Repro.RenderMidi ( outputVecToWav, renderMidi )
+> import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.PassageReport
 > import PLib.SoundFont.RangesReport
@@ -40,6 +41,7 @@ June 16, 2025
 >                                          as FP
 
 Implement PCommand ====================================================================================================
+The next layer down is the Runtime
 
 > pCommand               :: IO ()          = batchProcessor defDirectives []
 >
@@ -102,7 +104,7 @@ Implement PCommand =============================================================
 >   CM.unless (null extraction)
 >     (do
 >       let vFilesBoot                     = VB.fromList extraction
->       runt                               ← buildRuntime dives rost vFilesBoot
+>       runt             :: SFRuntime      ← buildRuntime dives rost vFilesBoot
 >       -- here's the heart of the coconut
 >       mapM_ (renderSong runt) songs)
 >   where

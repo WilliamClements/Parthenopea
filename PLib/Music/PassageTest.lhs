@@ -62,7 +62,7 @@ Implement Passage Test =========================================================
 >   let meks                               = enrichPassage testDirectives defBandPart ms music
 >
 >   let summs                              = T.pack $ reapEmissions (summarizeOnePassage meks)
->   chartPoints "PassageTest" (T.unpack tName) (chartPassage meks)
+>   chartPoints "PassageTest" tName (chartPassage meks)
 >   TIO.putStrLn summs
 >   return True
 > 

@@ -9,8 +9,6 @@ February 1, 2025
 
 > module PLib.SoundFont.Runtime (
 >          buildRuntime
->        , SFFileBoot(..)
->        , SFFileRuntime(..)
 >        , SFRuntime(..) ) where
 >
 > import qualified Control.Monad           as CM

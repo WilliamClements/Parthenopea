@@ -167,17 +167,17 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >
 >   where
 >
->   drawOne              :: Int → Mapping → IO (Section, String, Text)
+>   drawOne              :: Int → Mapping → IO (Section, Text, Text)
 >   drawOne iter ping                      =
 >     let section                          = Section (opaque blue) (zip xs ys)
->     in return (section, show ping, T.show iter)
+>     in return (section, T.show ping, T.show iter)
 >     where
 >       xs, ys           :: [Double]
 >       xs                                 = [fromIntegral x / 128 | x ← [0..127]]
 >       ys                                 = map (controlDenormal ping (0, 1)) xs
 >
->   chartOne             :: (Section, String, Text) → IO Bool
->   chartOne (section, title, path)        = chartPoints title ("ping" ++ T.unpack path) (singleton section)
+>   chartOne             :: (Section, Text, Text) → IO Bool
+>   chartOne (section, title, path)        = chartPoints title ("ping" `T.append` path) (singleton section)
 >
 > bench, porch           :: IO ()
 > bench                                    = benchFilters measureResponse [ResonanceSVF] cutoffs kews freaks
@@ -256,7 +256,7 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >             doQs qs                      = do
 >               TIO.putStrLn $ T.unwords ["doQs", T.show qs]
 >               let sects                  = zipWith Section chartColors (map calc qs)
->               chartPoints "doFilters" (concat [show currentRt, "_fc", show currentFc]) sects
+>               chartPoints "doFilters" (T.concat [T.show currentRt, "_fc", T.show currentFc]) sects
 >               return ()
 >               where
 >                 calc   :: Double → [(Double, Double)]
@@ -291,7 +291,7 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >               ts1                        ← getCurrentTime
 >               let sects                  = zipWith Section chartColors (map calc fcs)
 >               print sects
->               chartPoints "doQ" (concat [show currentRt, "_q", show currentQ]) sects
+>               chartPoints "doQ" (T.concat [T.show currentRt, "_q", T.show currentQ]) sects
 >               ts2                        ← getCurrentTime 
 >               TIO.putStrLn $ T.unwords ["doFcs elapsed=: ", T.show (diffUTCTime ts2 ts1)]
 >               where

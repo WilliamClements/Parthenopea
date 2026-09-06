@@ -38,19 +38,19 @@ Chart ==========================================================================
 >   , section_points   :: [(Double, Double)]}
 >   deriving Show
 >
-> chartPoints            :: String → String → [Section] → IO Bool
+> chartPoints            :: Text → Text → [Section] → IO Bool
 > chartPoints title tag sects              =
 >   do
 >     let cars = plot_errbars_values .~ [symErrPoint x y dx dy | (x,y,dx,dy) ← vals']
 >                    $ plot_errbars_title .~ "test"
 >                    $ def
 >     let plotVector = map (toPlot . stylize) sects
->     let layout' = layout_title .~ title $ layout_plots .~ toPlot cars : plotVector $ def
+>     let layout' = layout_title .~ T.unpack title $ layout_plots .~ toPlot cars : plotVector $ def
 >     let chart' = toRenderable layout'
->     let path = concat ["chaP", tag, ".svg"]
->     TIO.putStrLn $ T.unwords ["rendering", T.pack path]
->     _ ← renderableToFile def path chart'
->     TIO.putStrLn $ T.unwords ["rendered", T.pack path]
+>     let path = T.concat ["chaP", tag, ".svg"]
+>     TIO.putStrLn $ T.unwords ["rendering", path]
+>     _ ← renderableToFile def (T.unpack path) chart'
+>     TIO.putStrLn $ T.unwords ["rendered", path]
 >     return True
 >   where
 >     vals'                                = map padThem (concatMap section_points sects)
@@ -75,7 +75,7 @@ Chart ==========================================================================
 >     ,  red     `withOpacity` 2
 >     ,  purple  `withOpacity` 2]
 >
-> chartEnvelope          :: String → TimeFrame → FEnvelope → Double → IO Bool
+> chartEnvelope          :: Text → TimeFrame → FEnvelope → Double → IO Bool
 > chartEnvelope tag tf fe clockRate        = do
 >   print segs
 >   case mdsig of
@@ -88,7 +88,7 @@ Chart ==========================================================================
 >     (r, segs)                            = proposeSegments tf fe
 >     mdsig                                = vetAsDiscreteSig clockRate r segs
 >     nPoints            :: Int            = round $ clockRate * (tf ^. tfSecsScored + 0.5)
-> chartDiscreteSig       :: Double → Int → DiscreteSig Double → String → IO Bool
+> chartDiscreteSig       :: Double → Int → DiscreteSig Double → Text → IO Bool
 > chartDiscreteSig clockRate nPoints dsig tag
 >                                          = chartPoints "Discrete" tag [sec]
 >   where

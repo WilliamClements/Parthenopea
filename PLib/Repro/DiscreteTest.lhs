@@ -1,6 +1,7 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 DiscreteTest
@@ -11,6 +12,7 @@ June 22, 2024
 >
 > import Control.Arrow
 > import Data.Complex ( imagPart, realPart, Complex )
+> import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude hiding ( fc )
 > import Euterpea.IO.Audio.Basics ( outA, apToHz )
@@ -140,7 +142,7 @@ Feed chart =====================================================================
 >   let sects                              = [Section (opaque blue) rpairs, Section (opaque orange) cpairs]
 >   
 >   -- print pairs
->   chartPoints "DiscreteTest" ("ResonanceConvo_fc" ++ show qIter) sects
+>   chartPoints "DiscreteTest" (T.concat ["ResonanceConvo_fc", T.show qIter]) sects
 >   
 >   return 0
 >
