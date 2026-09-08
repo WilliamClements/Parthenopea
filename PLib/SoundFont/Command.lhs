@@ -92,12 +92,12 @@ The next layer down is the Runtime
 >
 >        CM.unless (null sf2s) (reap [Unblocked $ unwords ["surveySoundFonts"], EndOfLine])
 >
->        renderAll dives songs sf2s)
+>        renderSongs dives songs sf2s)
 >   where
 >     verbo                                = dives.dReportVerbosity
 >
-> renderAll              :: Directives → [Song] → [Text] → IO ()
-> renderAll dives songs sf2s               = do
+> renderSongs            :: Directives → [Song] → [Text] → IO ()
+> renderSongs dives songs sf2s             = do
 >   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   let rost                               = identifyRoster ding songs
 >   extraction                             ← CM.zipWithM openSoundFontFile [0..] sf2s
@@ -176,6 +176,6 @@ Use this in PLib repl ==========================================================
 >   song                                   ← captureSong $ Song "songlet" songlet Map.empty []
 >   sf2s_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
 >   let sf2s                               = map T.pack sf2s_
->   renderAll defDirectives{dReportVerbosity = allOff} (singleton song) sf2s
+>   renderSongs defDirectives{dReportVerbosity = allOff} (singleton song) sf2s
 
 The End

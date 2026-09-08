@@ -34,6 +34,7 @@ September 12, 2024
 >        , SFKeyType(..)
 >        , SFScorable(..)
 >        , showPerGM
+>        , ssWeights
 >        , virginrd
 >        , wasRescued ) where
 >

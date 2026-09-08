@@ -67,7 +67,7 @@
 >        , Song    "opus131"         (opus131 dives)             Map.empty []
 >        , Song    "bake"            (bakedJingle dives 93)      Map.empty []]
 >     xjingles                             =
->        [ Song    "roger"           roger                       Map.empty []]
+>        [ Song    "weHateHer"       weHateHer                   Map.empty []]
 >     zjingles                             =
 >        [ Song    "deathlessHorsie" (deathlessHorsie dives)     Map.empty []
 >        , Song    "basicLick"       (basicLick dives)           Map.empty []
