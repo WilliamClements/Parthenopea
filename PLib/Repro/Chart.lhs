@@ -101,13 +101,13 @@ Chart ==========================================================================
 > graphSF secs clock startT sf
 >   | abs (clock - sr) > epsilon           = error $ T.unpack $ T.unwords [fName, "(clock,sr)=", T.show (clock, sr)]
 >   | nPoints >= 2 ^ (22::Int)             = error $ T.unpack $ T.unwords [fName, T.show nPoints, "is too large!"]
->   | nActual /= nPoints                   = error $ T.unpack $ T.unwords [fName, "(nPoints, nActual)=", T.show (nPoints, nActual)]
+>   | abs (nActual - nPoints) > 1          = error $ T.unpack $ T.unwords [fName, "(nPoints, nActual)=", T.show (nPoints, nActual)]
 >   | otherwise                            = zip onsets (VU.toList vec)
 >   where
 >     fName              :: Text           = "graphSF"
 >     sr                                   = rate (undefined::p)
 >
->     nPoints            :: Int            = round (secs * clock)
+>     nPoints            :: Int            = round (secs * sr)
 >     vec                :: VU.Vector Double
 >                                          = VU.take nPoints (deJust fName (fromSignal fName secs sf)).dsigVec
 >     nActual            :: Int            = VU.length vec

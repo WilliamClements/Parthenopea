@@ -25,12 +25,10 @@ Jingle-list will be rendered also if named in the plus argument.
 >   let args             :: [Text]         = map T.pack args_
 >   either doNormal doError (massage args)
 >   where
->     sw                                   = defDirectives.synthSwitches
 >     dives                                =
 >       defDirectives
 >         {   client                       = "PCommand"
->           , dReportVerbosity             = allOn
->           , synthSwitches                = sw{useReverb = True}}
+>           , dReportVerbosity             = allOn}
 >     jingleDB                             = makeJingleDB dives
 >
 >     doNormal                             = batchProcessor dives

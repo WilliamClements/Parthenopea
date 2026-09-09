@@ -307,7 +307,8 @@ accessed in end time order.
 >       vChoiceP         :: Array Int NPInstrumentName
 >       vChoiceP                           = listArray (0, length curatedP - 1) curatedP
 >
->       curatedP                           = filter (not . flip elem blacklist) (snd allKinds)
+>       okP                                = [fst percPitchRange .. snd percPitchRange]
+>       curatedP                           = filter (not . flip elem blacklist) okP
 >
 >       choices = [  Piccolo,         Oboe,      AltoSax,             Trumpet
 >                  , Trombone,        Marimba,   Vibraphone,          ElectricGuitarJazz
