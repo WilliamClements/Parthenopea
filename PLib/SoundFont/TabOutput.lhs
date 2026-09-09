@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -54,15 +55,6 @@ Types --------------------------------------------------------------------------
 > defTabItself          :: TabItself
 > defTabItself                             = TabItself VB.empty Map.empty 0
 
-Lenses ----------------------------------------------------------------------------------------------------------------
-
-> makeLenses ''TabCellStyle
-> makeLenses ''TabCell
-> makeLenses ''TabRow
-> makeLenses ''TabItself
-
-Logic -----------------------------------------------------------------------------------------------------------------
-
 > data TabStepper where
 >   OpenLine             :: Text → TabStepper
 >
@@ -76,20 +68,16 @@ Logic --------------------------------------------------------------------------
 >   AddItemR             :: Int → Text → TabStepper
 >   AddItemC             :: Int → Text → TabStepper
 >   deriving (Eq, Show)
->
-> addCell                :: TabItself → TabCell → TabItself
-> addCell tab cell                         =
->   let
->     rowIx              :: Int            = VB.length (tab ^. tiRows) - 1
->     oldRows                              = VB.slice 0 rowIx (tab ^. tiRows)
->     curRow                               = (tab ^. tiRows) VB.! rowIx
->     updatedRow                           = curRow & rowCells %~ (`VB.snoc` cell)
->
->     cell'                                = cell & cellStart .~ (tab ^. tiCursor)
->   in
->     tab & (tiRows .~ (oldRows `VB.snoc` updatedRow))
->         & (tiCursor +~ (cell' ^. cellStyle . cellWidth))
->
+
+Lenses ----------------------------------------------------------------------------------------------------------------
+
+> makeLenses ''TabCellStyle
+> makeLenses ''TabCell
+> makeLenses ''TabRow
+> makeLenses ''TabItself
+
+Logic -----------------------------------------------------------------------------------------------------------------
+
 > tabOutput              :: TabItself → IO ()
 > tabOutput tab                            = TIO.putStrLn $ renderOutput tab 
 >
@@ -111,13 +99,6 @@ Logic --------------------------------------------------------------------------
 >         JustRight                        → T.justifyRight width  ' ' (cell ^. cellText)
 >         JustCenter                       → T.center width        ' ' (cell ^. cellText)
 >
-> outputUnblocked        :: Text → IO ()
-> outputUnblocked txt                      =
->   let
->     tab                                  = applySteppers defTabItself [OpenLine "unblocked", AddCaptionL (T.length txt) txt]
->   in
->     tabOutput tab
->
 > applySteppers          :: TabItself → [TabStepper] → TabItself
 > applySteppers                            = foldl' cook                
 >   where
@@ -134,24 +115,37 @@ Logic --------------------------------------------------------------------------
 >     eat tab (OpenLine t) _               = tab & (tiRows %~ flip VB.snoc (TabRow t VB.empty))
 >                                                . (tiCursor .~ 0)
 
->     eat tab (AddCaptionL n t) cur        = addCaption tab (tcsLeft n) t cur
->     eat tab (AddCaptionR n t) cur        = addCaption tab (tcsRight n) t cur
->     eat tab (AddCaptionC n t) cur        = addCaption tab (tcsCenter n) t cur
+>     eat tab (AddCaptionL n t) cur        = addItem tab (tcsLeft n) t (Just cur)
+>     eat tab (AddCaptionR n t) cur        = addItem tab (tcsRight n) t (Just cur)
+>     eat tab (AddCaptionC n t) cur        = addItem tab (tcsCenter n) t (Just cur)
 >
 >     eat tab (LinkToCaption tCaption tItem) _
 >                                          = linkToCaption tab tCaption tItem
 >
->     eat tab (AddItemL n t) _             = addItem tab (tcsLeft n) t
->     eat tab (AddItemR n t) _             = addItem tab (tcsRight n) t
->     eat tab (AddItemC n t) _             = addItem tab (tcsCenter n) t
+>     eat tab (AddItemL n t) _             = addItem tab (tcsLeft n) t Nothing
+>     eat tab (AddItemR n t) _             = addItem tab (tcsRight n) t Nothing
+>     eat tab (AddItemC n t) _             = addItem tab (tcsCenter n) t Nothing
 >
-> addCaption             :: TabItself → TabCellStyle → Text → (Int, Int) → TabItself
-> addCaption tab style t (ix, jx)          = addCell tab' newCell
+> addCell                :: TabItself → TabCell → TabItself
+> addCell tab cell                         =
+>   let
+>     rowIx              :: Int            = VB.length (tab ^. tiRows) - 1
+>     oldRows                              = VB.slice 0 rowIx (tab ^. tiRows)
+>     curRow                               = (tab ^. tiRows) VB.! rowIx
+>     updatedRow                           = curRow & rowCells %~ (`VB.snoc` cell)
+>
+>     cell'                                = cell & cellStart .~ (tab ^. tiCursor)
+>   in
+>     tab & (tiRows .~ (oldRows `VB.snoc` updatedRow))
+>         & (tiCursor +~ (cell' ^. cellStyle . cellWidth))
+>
+> addItem                :: TabItself → TabCellStyle → Text → Maybe (Int, Int) → TabItself
+> addItem tab style t mspot                = addCell (maybe tab spotTab mspot) newCell
 >   where
+>     spotTab spot                         = tab & (tiCellMap %~ Map.insert t spot)
 >     newCell                              = defTabCell
 >                                              & (cellStyle .~ style)
 >                                              . (cellText .~ t)
->     tab'                                 = tab & (tiCellMap %~ Map.insert t (ix, jx))
 >
 > linkToCaption          :: TabItself → Text → Text → TabItself
 > linkToCaption tab tCaption tItem         = addCell tab'' newCell
@@ -175,13 +169,6 @@ Logic --------------------------------------------------------------------------
 >                                              & (cellStyle .~ (linkCell ^. cellStyle))
 >                                              . (cellText .~ tItem)
 >                                              . (cellStart .~ effStart)
->
-> addItem                :: TabItself → TabCellStyle → Text → TabItself
-> addItem tab style t                      = addCell tab newCell
->   where
->     newCell                              = defTabCell
->                                              & (cellStyle .~ style)
->                                              . (cellText .~ t)
 >
 > tcsLeft, tcsRight, tcsCenter
 >                        :: Int → TabCellStyle
