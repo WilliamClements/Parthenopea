@@ -1,7 +1,6 @@
 > {-# LANGUAGE NumericUnderscores  #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TupleSections #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -56,10 +55,10 @@ September 12, 2024
 > import PLib.Debug
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
-> import PLib.Repro.Emission
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec
+> import PLib.SoundFont.TabOutput
 > import PLib.SoundFont.Utility
 > import qualified Text.FuzzyFind          as FF
   
@@ -101,12 +100,11 @@ use "matching as" cache ========================================================
 > goodScore              :: PerGMScored → Bool
 > goodScore score                          =
 >   score.pAgainstKindResult > 0 && fromIntegral score.pArtifactGrade.pScore > stands
-> showPerGM              :: PerGMScored → [Emission]
+> showPerGM              :: PerGMScored → Text
 > showPerGM scored                         =
->   [emitShowL scored.pPerGMKey.pgkwFile 5] ++ [ToFieldL (T.unpack scored.szI) 22] ++ showmZ
+>   T.show scored.pPerGMKey.pgkwFile `T.append` T.show scored.szI `T.append` showmZ
 >   where
->     showmZ                               = maybe [] showZ scored.mszP
->     showZ name                           = [Unblocked $ T.unpack name]
+>     showmZ                               = fromMaybe T.empty scored.mszP
 >
 > class GMPlayable a where
 >   toGMKind             :: a → GMKind
@@ -217,8 +215,8 @@ use "matching as" cache ========================================================
 >                                            , fromRational weighResolution
 >                                            , fromRational weighConformance
 >                                            , fromRational weighFuzziness ]
-> showWeights            :: Int → [Emission]
-> showWeights spacing                      = concatMap (\weight → [emitShowL weight spacing]) ssWeights
+> showWeights            :: Int → Text
+> showWeights _                            = T.concat $ map T.show ssWeights
 >
 > weighHints                               = 10
 > weighStereo                              = 2
@@ -260,7 +258,7 @@ use "matching as" cache ========================================================
 >   GMChoices {
 >     gmFound          :: Bool
 >   , gmPerGMKey       :: Maybe PerGMKey
->   , gmEmission       :: [Emission]}
+>   , gmTabSection     :: TabSection}
 >   deriving (Eq, Ord)
 
 Scoring stuff =========================================================================================================
@@ -307,41 +305,6 @@ Scoring stuff ==================================================================
 >     unwords [  "ResultDispositions"
 >              , show (length rd.preSampleDispos, length rd.preInstDispos, length rd.preZoneDispos)]
 >
-> data SSHint =
->   DLow
->   | DMed
->   | DHigh
->   | DScore Double deriving Show
->
-> scoreHint              :: SSHint → Rational
-> scoreHint h                              = case h of
->                                              DLow            → -1
->                                              DMed            → 0
->                                              DHigh           → 1
->                                              DScore _        → 0 
->             
-> foldHints              :: [SSHint] → Double
-> foldHints                                = foldr ((+) . fromRational . scoreHint) 0
->
-> -- hints
-> data HintId =
->   HintId {
->     pNameF             :: String
->   , pNameI             :: String
->   , mpNameZ            :: Maybe String} deriving (Eq, Ord, Show)
->
-> type HintBody          = String
->
-> myHints                :: [(HintId, HintBody)]
-> myHints                                  =
->   [
->       (HintId "editHiDef.sf2"             "Rock Tom"            (Just "TOM_S446.446T.L08")      , "analyze")
->     , (HintId "editHiDef.sf2"             "Tuba"                (Just "Tuba.A-A*B")             , "analyze")
->   ]
->                           
-> qqHints                :: Map HintId HintBody
-> qqHints                                  = Map.fromList myHints
->
 > establishWinners       :: ([InstrumentName], [NPInstrumentName])
 >                           → (Map InstrumentName [PerGMScored], Map NPInstrumentName [PerGMScored])
 >                           → ResultDispositions
@@ -364,6 +327,17 @@ Scoring stuff ==================================================================
 >         ssCrown                          = [Scan Modified Winner fName (T.show kind)] 
 >         doOne pergm                      = dispose pergm{pgkwBag = Nothing} ssCrown rdFold
 >       in maybe rdFold doOne ch.gmPerGMKey
+>
+>     invisibleGuide     :: TabSection
+>     invisibleGuide                       =
+>       runSteps
+>         [  OpenRow "#guide"
+>          , Blanks 3
+>          , AddCaptionL 25 "GM"
+>          , Blanks 3
+>          , AddCaptionL 8 "file"
+>          , AddCaptionL 22 "iname"
+>          , AddCaptionL 22 "pname"]
 >         
 >     kindChoices m k
 >       | isJust pergm                     =
@@ -375,7 +349,7 @@ Scoring stuff ==================================================================
 >           GMChoices
 >             True
 >             pergm
->             [Blanks 3, ToFieldL (T.unpack $ showGM k) 22, Unblocked "(pseudo-instrument)", EndOfLine]
+>             (specialChoice k)
 >       | otherwise                        =
 >           GMChoices
 >             False
@@ -386,9 +360,23 @@ Scoring stuff ==================================================================
 >         pergm                            = mscored >>= (Just . pPerGMKey)
 >
 >         trueChoice kind scored           =
->           [Blanks 3, ToFieldL (T.unpack $ showGM kind) 22, Unblocked " ... "] ++ showPerGM scored ++ [EndOfLine]
+>           runSteps
+>             [  OpenRow "#data"
+>              , LinkToOther invisibleGuide "GM" (showGM kind)
+>              , LinkToOther invisibleGuide "file" (showPerGM scored)]
+>
 >         falseChoice kind                 =
->           [Blanks 3, ToFieldL (T.unpack $ showGM kind) 22, Unblocked " not found", EndOfLine]
+>           runSteps
+>             [  OpenRow "#data"
+>              , LinkToOther invisibleGuide "GM" (showGM kind)
+>              , LinkToOther invisibleGuide "file" " not found"]
+>
+>         specialChoice kind               =
+>           runSteps
+>             [  OpenRow "#data"
+>              , LinkToOther invisibleGuide "GM" (showGM kind)
+>              , LinkToOther invisibleGuide "file" "(pseudo-instrument)"]
+           
 
 tournament starts here ================================================================================================
 
@@ -456,7 +444,7 @@ tournament starts here =========================================================
 >                           → Map a [PerGMScored]
 >                           → PerGMKey
 >                           → Map a [PerGMScored]
->     proposeXAs iMatches wX pergmX    = foldl' (xaEnterTournament iMatches pergmX []) wX i2Fuzz'
+>     proposeXAs iMatches wX pergmX    = foldl' (xaEnterTournament iMatches pergmX) wX i2Fuzz'
 >       where
 >         i2Fuzz                       = Map.filterWithKey isInRoster (getFuzzMap iMatches)
 >                                          where isInRoster k _ = k `elem` select rost narrow
@@ -468,11 +456,10 @@ tournament starts here =========================================================
 >     xaEnterTournament  :: ∀ a. (Ord a, SFScorable a, Show a) ⇒
 >                           FFMatches
 >                           → PerGMKey
->                           → [SSHint]
 >                           → Map a [PerGMScored]
 >                           → a
 >                           → Map a [PerGMScored]
->     xaEnterTournament ffm pergm hints wins kind
+>     xaEnterTournament ffm pergm wins kind
 >       | goodScore scored                 = Map.insertWith (++) kind [scored] wins
 >       | otherwise                        = wins
 >       where
@@ -495,7 +482,7 @@ tournament starts here =========================================================
 >         computeGrade pzs                 = gradeEmpiricals (Grader ssWeights 500) empiricals
 >           where
 >             zs                           = LazyI.elems pzs
->             empiricals :: [Double]       = [   foldHints hints
+>             empiricals :: [Double]       = [   1.0
 >                                              , fromRational $ scoreBool $ isStereoInst zs
 >                                              , fromRational $ scoreBool $ is24BitInst zs
 >                                              , computeResolution zs
@@ -592,7 +579,7 @@ tournament starts here =========================================================
 >   sfkey                :: Int → Word → a
 >   wfile                :: a → Int
 >   wblob                :: a → Word
->   kname                :: a → FileArrays → [Emission]
+>   kname                :: a → FileArrays → Text
 >   inspect              :: a → ResultDispositions → [Scan]
 >   dispose              :: a → [Scan] → ResultDispositions → ResultDispositions
 >
@@ -600,7 +587,7 @@ tournament starts here =========================================================
 >   sfkey                                  = PreSampleKey
 >   wfile k                                = k.pskwFile
 >   wblob k                                = k.pskwSampleIndex
->   kname k farr                           = [Unblocked (show (ssShdrs farr ! wblob k).sampleName)]
+>   kname k farr                           = T.show (ssShdrs farr ! wblob k).sampleName
 >   inspect presk rd                       = fromMaybe [] (Lazy.lookup presk rd.preSampleDispos)
 >   dispose presk ss rd                    =
 >     rd{preSampleDispos = Lazy.insertWith (flip (++)) presk ss rd.preSampleDispos}
@@ -609,7 +596,7 @@ tournament starts here =========================================================
 >   sfkey wF wI                            = stdPerGMKey wF (fromIntegral wI)
 >   wfile k                                = k.pgkwFile
 >   wblob k                                = k.pgkwInst
->   kname k farr                           = [Unblocked (show (ssInsts farr ! wblob k).instName)]
+>   kname k farr                           = T.show (ssInsts farr ! wblob k).instName
 >   inspect pergm rd                       = fromMaybe [] (Lazy.lookup pergm rd.preInstDispos)
 >   dispose pergm ss rd                    =
 >     rd{preInstDispos = Lazy.insertWith (flip (++)) pergm ss rd.preInstDispos}
@@ -619,8 +606,8 @@ tournament starts here =========================================================
 >   wfile k                                = k.pzkwFile
 >   wblob k                                = k.pzkwInst
 >   kname k farr                           =    kname (stdPerGMKey k.pzkwFile (fromIntegral k.pzkwInst)) farr
->                                            ++ [comma]
->                                            ++ kname (PreSampleKey k.pzkwFile k.pzkwSampleIndex) farr
+>                                            `T.append` ","
+>                                            `T.append` kname (PreSampleKey k.pzkwFile k.pzkwSampleIndex) farr
 >   inspect prezk rd                       = fromMaybe [] (Lazy.lookup prezk rd.preZoneDispos)
 >   dispose prezk ss rd                    =
 >     rd{preZoneDispos = Lazy.insertWith (flip (++)) prezk ss rd.preZoneDispos}

@@ -1,6 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 SFSpec
@@ -18,11 +17,12 @@ April 16, 2023
 > import qualified Data.IntSet             as IntSet
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import Data.Time
 > import Euterpea.IO.MIDI.GeneralMidi ( )
-> import PLib.Repro.Emission
 > import PLib.Repro.Smashing
 > import PLib.SoundFont.Directives
+> import PLib.SoundFont.TabOutput
 > import PLib.SoundFont.Utility
   
 implementing SoundFont spec ===========================================================================================
@@ -146,14 +146,48 @@ implementing SoundFont spec ====================================================
 
 bootstrapping =========================================================================================================
 
-> writeReportBySections  :: Directives → Text → [[Emission]] → IO ()
-> writeReportBySections dives fp eSections   = do
->   tsStarted                              ← getZonedTime
->   let prolog                             = [Unblocked (show tsStarted), EndOfLine, EndOfLine]
->   let epilog                             = [EndOfLine, Unblocked $ show dives]
->   writeFileBySections fp ([prolog] ++ eSections ++ [epilog, theEnd])
+> openingRemarks         :: ZonedTime → TabSection
+> openingRemarks tNow                      =
+>   runSteps [  OpenRow "#remarks"
+>             , Unblocked $ T.show tNow
+>             , OpenRow "#white space"] 
 >
->   reap [Unblocked $ unwords ["wrote", T.unpack fp], EndOfLine]
+> closingRemarks         :: ZonedTime → ZonedTime → TabSection
+> closingRemarks tLater tEarlier           =
+>   let
+>     str                                  = formatDiffTime tLater tEarlier
+>   in
+>     runSteps [  OpenRow "#remarks"
+>                 , Unblocked "Elapsed: "
+>                 , Unblocked str
+>                 , OpenRow "#white space"
+>                 , OpenRow "#The End"
+>                 , Unblocked "The End" ]
+>
+> writeFileByTabSections    :: Text → [TabSection] -> IO ()
+> writeFileByTabSections path sections        = do
+>   mapM_ (appendFile (T.unpack path) . T.unpack . renderTab) sections
+>
+> writeReportByTabSections  :: Directives → Text → [TabSection] → IO ()
+> writeReportByTabSections dives fp eSections = do
+>   tsStarted                              ← getZonedTime
+>   let prolog                             = runSteps
+>           [ OpenRow "#prolog"
+>             , Unblocked (T.show tsStarted)
+>             , OpenRow "#white space" ]
+>   let epilog                             = runSteps
+>           [ OpenRow "epilog"
+>             , Unblocked (T.show dives)
+>             , OpenRow "#white space"
+>             , OpenRow "#The End"
+>             , Unblocked "The End"]
+>
+>   writeFileByTabSections fp ([prolog] ++ eSections ++ [epilog])
+>
+>   let tab                                = runSteps
+>         [  OpenRow "#wrote"
+>          , Unblocked $ T.unwords ["wrote", fp]]
+>   TIO.putStr $ renderTab tab
 >
 > goodChar               :: Char → Bool
 > goodChar cN                              = isAscii cN && not (isControl cN)

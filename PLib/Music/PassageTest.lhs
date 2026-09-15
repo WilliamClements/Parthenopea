@@ -9,14 +9,12 @@ August 15, 2025
 >
 > import Data.Ratio ( (%) )
 > import Data.Text ( Text )
-> import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Music.Passage
 > import PLib.Music.Siren
 > import PLib.Repro.Chart
-> import PLib.Repro.Emission
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.PassageReport (summarizeOnePassage)
   
@@ -58,10 +56,8 @@ Implement Passage Test =========================================================
 > doPassageTest          :: Text → VB.Vector Marking → Music Pitch → IO Bool
 > doPassageTest tName ms music             = do
 >   TIO.putStrLn tName
->
 >   let meks                               = enrichPassage testDirectives defBandPart ms music
->
->   let summs                              = T.pack $ reapEmissions (summarizeOnePassage meks)
+>   let summs                              = summarizeOnePassage meks
 >   chartPoints "PassageTest" tName (chartPassage meks)
 >   TIO.putStrLn summs
 >   return True

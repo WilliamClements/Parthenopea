@@ -15,22 +15,24 @@ September 3, 2026
 > import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
-> import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
-
+> import PLib.SoundFont.Utility
+  
 Provide tabular output services =======================================================================================
 
 Types -----------------------------------------------------------------------------------------------------------------
 
-> data Justification                       = JustLeft | JustRight | JustCenter
->   deriving (Enum, Eq, Show)
+> data Justification where
+>    JustLeft :: Justification
+>    JustRight :: Justification
+>    JustCenter :: Justification
+>    deriving (Enum, Eq, Ord, Show)
 >
 > data TabCellStyle                        =
 >   TabCellStyle {
 >     _cellWidth         :: Int
 >   , _cellJust          :: Justification}
->   deriving (Eq, Show)
-> defTabCellStyle        :: TabCellStyle
+>   deriving (Eq, Ord, Show)
 > defTabCellStyle                          = TabCellStyle 0 JustLeft
 >
 > data TabCell                             =
@@ -38,58 +40,57 @@ Types --------------------------------------------------------------------------
 >     _cellStyle         :: TabCellStyle
 >   , _cellText          :: Text
 >   , _cellStart         :: Int}
->   deriving (Eq, Show)
-> defTabCell          :: TabCell
-> defTabCell                              = TabCell defTabCellStyle T.empty 0
+>   deriving (Eq, Ord, Show)
+> defTabCell                               = TabCell defTabCellStyle T.empty 0
 >
 > data TabRow where
->   TabRow :: {_rowId :: Text, _rowCells :: VB.Vector TabCell} → TabRow
->   deriving (Eq, Show)
+>   TabRow               :: {
+>     _rowTag            :: Text
+>   , _rowCells          :: VB.Vector TabCell} → TabRow
+>   deriving (Eq, Ord, Show)
 >
-> data TabItself                           =
->   TabItself {
+> data TabSection                          =
+>   TabSection {
 >     _tiRows            :: VB.Vector TabRow
 >   , _tiCellMap         :: Map Text (Int, Int)
 >   , _tiCursor          :: Int}
->   deriving (Eq, Show)
-> defTabItself          :: TabItself
-> defTabItself                             = TabItself VB.empty Map.empty 0
+>   deriving (Eq, Ord, Show)
+> defTab                                   = TabSection VB.empty Map.empty 0
 
-> data TabStepper where
->   OpenLine             :: Text → TabStepper
->
->   AddCaptionL          :: Int → Text → TabStepper
->   AddCaptionR          :: Int → Text → TabStepper
->   AddCaptionC          :: Int → Text → TabStepper
->
->   LinkToCaption        :: Text → Text → TabStepper
->
->   AddItemL             :: Int → Text → TabStepper
->   AddItemR             :: Int → Text → TabStepper
->   AddItemC             :: Int → Text → TabStepper
->   deriving (Eq, Show)
+> data TabStep where
+>   AddCaptionC          :: Int → Text → TabStep
+>   AddCaptionL          :: Int → Text → TabStep
+>   AddCaptionR          :: Int → Text → TabStep
+>   AddItemC             :: Int → Text → TabStep
+>   AddItemL             :: Int → Text → TabStep
+>   AddItemR             :: Int → Text → TabStep
+>   Blanks               :: Int → TabStep
+>   LinkToCaption        :: Text → Text → TabStep
+>   LinkToOther          :: TabSection → Text → Text → TabStep
+>   OpenRow              :: Text → TabStep
+>   Unblocked            :: Text → TabStep
+>   deriving (Eq, Ord, Show)
 
 Lenses ----------------------------------------------------------------------------------------------------------------
 
-> makeLenses ''TabCellStyle
 > makeLenses ''TabCell
+> makeLenses ''TabCellStyle
 > makeLenses ''TabRow
-> makeLenses ''TabItself
+> makeLenses ''TabSection
 
 Logic -----------------------------------------------------------------------------------------------------------------
 
-> tabOutput              :: TabItself → IO ()
-> tabOutput tab                            = TIO.putStrLn $ renderOutput tab 
+> renderTabs             :: [TabSection] → Text
+> renderTabs tabs                          = T.concat $ map renderTab tabs
 >
-> renderOutput           :: TabItself → Text
-> renderOutput tab                         = T.concat $ map renderCell cells
+> renderTab              :: TabSection → Text
+> renderTab tab                            = VB.foldl' renderCell T.empty cells
 >   where
->     addReturn          :: TabRow → VB.Vector TabCell
+>     cells                                = VB.concatMap addReturn (tab ^. tiRows)
 >     addReturn row                        = VB.snoc (row ^. rowCells) tcReturn 
->     cells              :: [TabCell]      = VB.toList $ VB.concatMap addReturn (tab ^. tiRows)
 >
-> renderCell :: TabCell → Text
-> renderCell cell                          = rendered
+> renderCell             :: Text → TabCell → Text
+> renderCell tSoFar cell                   = tSoFar `T.append` rendered
 >   where
 >     width                                = cell ^. (cellStyle . cellWidth)
 >     justification                        = cell ^. (cellStyle . cellJust)
@@ -99,34 +100,66 @@ Logic --------------------------------------------------------------------------
 >         JustRight                        → T.justifyRight width  ' ' (cell ^. cellText)
 >         JustCenter                       → T.center width        ' ' (cell ^. cellText)
 >
-> applySteppers          :: TabItself → [TabStepper] → TabItself
-> applySteppers                            = foldl' cook                
+> runSteps               :: [TabStep] → TabSection
+> runSteps                                 = continueSteps defTab  
+>
+> continueSteps          :: TabSection → [TabStep] → TabSection
+> continueSteps                            = foldl' cook                
 >   where
->     cook               :: TabItself → TabStepper → TabItself
->     cook tab cons                        =
+>     cook               :: TabSection → TabStep → TabSection
+>     cook tab step                        =
 >       let
->         lastIx                           = VB.length (tab ^. tiRows) - 1
->         lastRow                          = VB.last   $ tab ^. tiRows
->         lastJx                           = VB.length $ lastRow ^. rowCells
+>         lastRow                          = VB.last $ tab ^. tiRows
 >       in
->         eat tab cons (lastIx, lastJx)
+>         eat tab step (VB.length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
 >
->     eat                :: TabItself → TabStepper → (Int, Int) → TabItself
->     eat tab (OpenLine t) _               = tab & (tiRows %~ flip VB.snoc (TabRow t VB.empty))
->                                                . (tiCursor .~ 0)
-
->     eat tab (AddCaptionL n t) cur        = addItem tab (tcsLeft n) t (Just cur)
->     eat tab (AddCaptionR n t) cur        = addItem tab (tcsRight n) t (Just cur)
->     eat tab (AddCaptionC n t) cur        = addItem tab (tcsCenter n) t (Just cur)
->
+>     eat                :: TabSection → TabStep → (Int, Int) → TabSection
+>     eat tab (AddCaptionL n t) cur        = addTextItem tab (tcsLeft n) t (Just cur)
+>     eat tab (AddCaptionR n t) cur        = addTextItem tab (tcsRight n) t (Just cur)
+>     eat tab (AddCaptionC n t) cur        = addTextItem tab (tcsCenter n) t (Just cur)
+>     eat tab (AddItemL n t) _             = addTextItem tab (tcsLeft n) t Nothing
+>     eat tab (AddItemR n t) _             = addTextItem tab (tcsRight n) t Nothing
+>     eat tab (AddItemC n t) _             = addTextItem tab (tcsCenter n) t Nothing
+>     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
 >     eat tab (LinkToCaption tCaption tItem) _
->                                          = linkToCaption tab tCaption tItem
+>                                          = linkToCaption tab tab tCaption tItem
+>     eat tab (LinkToOther other tCaption tItem) _
+>                                          = linkToCaption tab other tCaption tItem
+>     eat tab (OpenRow tag) _              = tab & (tiRows %~ flip VB.snoc (TabRow tag VB.empty))
+>                                                . (tiCursor .~ 0)
+>     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
 >
->     eat tab (AddItemL n t) _             = addItem tab (tcsLeft n) t Nothing
->     eat tab (AddItemR n t) _             = addItem tab (tcsRight n) t Nothing
->     eat tab (AddItemC n t) _             = addItem tab (tcsCenter n) t Nothing
+> linkToCaption          :: TabSection → TabSection → Text → Text → TabSection
+> linkToCaption tab tabSrc tCaption tItem  = addCell tab' newCell
+>   where
+>     fName                                = "linkToCaption"
 >
-> addCell                :: TabItself → TabCell → TabItself
+>     (ix, jx)                             =
+>       fromMaybe
+>         (invokeError $ T.unwords [fName, "Broken caption link in a TabSection", tCaption, tItem])
+>         (tCaption `Map.lookup` (tabSrc ^. tiCellMap))
+>
+>     linkRow                              = (tabSrc ^. tiRows) VB.! ix
+>     linkCell                             = (linkRow ^. rowCells) VB.! jx
+>
+>     diff                                 = (linkCell ^. cellStart) - (tab ^. tiCursor)
+>
+>     tab'
+>       | diff == 0                        = tab
+>       | diff < 0                         = error "bad TabSection"
+>       | otherwise                        = addCell tab (tcBlanks diff)
+>
+>     newCell                              =
+>       TabCell (linkCell ^. cellStyle) tItem (tab' ^. tiCursor)
+>
+> addTextItem            :: TabSection → TabCellStyle → Text → Maybe (Int, Int) → TabSection
+> addTextItem tab style t mspot            = addCell (maybe tab spotTab mspot) newCell
+>   where
+>     spotTab spot                         = tab & (tiCellMap %~ Map.insert t spot)
+>     newCell                              =
+>       TabCell style t (tab ^. tiCursor)
+>
+> addCell                :: TabSection → TabCell → TabSection
 > addCell tab cell                         =
 >   let
 >     rowIx              :: Int            = VB.length (tab ^. tiRows) - 1
@@ -138,38 +171,9 @@ Logic --------------------------------------------------------------------------
 >   in
 >     tab & (tiRows .~ (oldRows `VB.snoc` updatedRow))
 >         & (tiCursor +~ (cell' ^. cellStyle . cellWidth))
->
-> addItem                :: TabItself → TabCellStyle → Text → Maybe (Int, Int) → TabItself
-> addItem tab style t mspot                = addCell (maybe tab spotTab mspot) newCell
->   where
->     spotTab spot                         = tab & (tiCellMap %~ Map.insert t spot)
->     newCell                              = defTabCell
->                                              & (cellStyle .~ style)
->                                              . (cellText .~ t)
->
-> linkToCaption          :: TabItself → Text → Text → TabItself
-> linkToCaption tab tCaption tItem         = addCell tab'' newCell
->   where
->     (ix, jx)                             = fromMaybe
->                                              (error "Broken link in a TabItself")
->                                              (tCaption `Map.lookup` (tab ^. tiCellMap))
->
->     linkRow                              = (tab ^. tiRows) VB.! ix
->     linkCell                             = (linkRow ^. rowCells) VB.! jx
->
->     effStart                             = max (linkCell ^. cellStart) (tab ^. tiCursor)
->     diff                                 = effStart - (tab ^. tiCursor)
->
->     tab'                                 = tab & (tiCursor .~ effStart)
->     tab''                                = if diff > 0
->                                              then addCell tab' (tcBlanks diff)
->                                              else tab'
->
->     newCell                              = defTabCell
->                                              & (cellStyle .~ (linkCell ^. cellStyle))
->                                              . (cellText .~ tItem)
->                                              . (cellStart .~ effStart)
->
+
+Boilerplate helpers ---------------------------------------------------------------------------------------------------
+
 > tcsLeft, tcsRight, tcsCenter
 >                        :: Int → TabCellStyle
 > tcsLeft k                                = TabCellStyle k JustLeft
@@ -177,8 +181,12 @@ Logic --------------------------------------------------------------------------
 > tcsCenter k                              = TabCellStyle k JustCenter
 >
 > tcReturn               :: TabCell
-> tcBlanks               :: Int → TabCell 
 > tcReturn                                 = TabCell (tcsLeft 1) "\n" 0
+> tcBlanks               :: Int → TabCell
 > tcBlanks n                               = TabCell (tcsLeft n) " " 0
+> tcUnblocked            :: Text → TabCell
+> tcUnblocked t                            = TabCell (tcsLeft $ T.length t) t 0
+>
+> tSep                   :: TabSection     = runSteps [OpenRow "sep"]
 
 The End

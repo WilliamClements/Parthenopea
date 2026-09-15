@@ -1,7 +1,6 @@
 > {-# LANGUAGE NumericUnderscores  #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Siren
@@ -31,6 +30,7 @@ December 12, 2022
 > import PLib.Music.SirenWork
 > import PLib.Repro.RenderMidi hiding ( NoteOn )
 > import PLib.SoundFont.Directives
+> import PLib.SoundFont.TabOutput
 > import PLib.SoundFont.Utility
 > import System.Random ( mkStdGen, Random(randomR), StdGen )
   
@@ -95,10 +95,10 @@ note-on abstraction ============================================================
   
 Extracting passage information from Music1 ============================================================================
 
-> reportSongPassages     :: ∀ a. (VB.Vector PassageNote → [a]) → Music1 → [a]
+> reportSongPassages     :: (VB.Vector PassageNote → [TabSection]) → Music1 → [TabSection]
 > reportSongPassages fun                   = go defPContext []
 >   where
->     go, reportPassage  :: PContext → [a] → Music1 → [a]
+>     go, reportPassage  :: PContext → [TabSection] → Music1 → [TabSection]
 >
 >     go _ as (Prim _)                     = as
 >

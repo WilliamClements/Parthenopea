@@ -1,7 +1,6 @@
 > {-# LANGUAGE NumericUnderscores #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Boot
@@ -31,12 +30,12 @@ January 21, 2025
 > import Data.Ratio ( (%) )
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music ( InstrumentName )
 > import Numeric ( showHex )
 > import PLib.Debug ( traceIf )
 > import PLib.Music.SirenWork
-> import PLib.Repro.Emission ( reap )
 > import PLib.Repro.Modulation
 > import PLib.Repro.Smashing
 > import PLib.Repro.Zone
@@ -44,7 +43,8 @@ January 21, 2025
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TournamentReport ( printRost )
+> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TournamentReport
 > import PLib.SoundFont.Utility
 
 a Boot problematic ====================================================================================================
@@ -138,7 +138,7 @@ Boot executive function ========================================================
 >                           → VB.Vector SFFileBoot
 >                           → IO (VB.Vector SFFileBoot, FileSurvey)
 > surveyInstruments dives rost sfs         = do
->   reap $ printRost fName rost
+>   (TIO.putStr . renderTab . printRost fName) rost
 >   return $ VB.foldl' bootOne (VB.empty, defSurvey) sfs
 >   where
 >     fName                                = "surveyInstruments"

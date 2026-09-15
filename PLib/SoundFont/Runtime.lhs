@@ -68,7 +68,6 @@ cache SoundFont data that is only needed for Runtime ===========================
 > buildRuntime dives rost vFilesBoot_      = do
 >   (vFilesBoot, FileSurvey _ perIs matches rd)
 >                                          ← surveyInstruments dives rost vFilesBoot_
->
 >   (candI, candP)                         ← proposeCandidates dives rost (VB.map zPreZonesBoot vFilesBoot)
 >                                                                perIs matches
 >   let (sortedI, sortedP)                 = BF.bimap
@@ -282,7 +281,7 @@ zone selection for rendering ===================================================
 >         pzL                              = deJust fName foundL
 >         pzR                              = deJust fName foundR
 
-flag to choose algorithm when preparing pzdb for Runtime use ==========================================================
+doCopyPzdb =  choose algorithm when converting pzdb from Boot to Runtime use ==========================================
     True : copy all used pzs from old to new
     False : do a deletion fold to erase unused pzs
 

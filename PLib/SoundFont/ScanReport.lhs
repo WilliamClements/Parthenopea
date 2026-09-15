@@ -18,11 +18,11 @@ October 5, 2025
 > import qualified Data.Vector.Strict      as VB
 > import Debug.Trace ( traceIO )
 > import PLib.Debug
-> import PLib.Repro.Emission
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
+> import PLib.SoundFont.TabOutput
   
 executive =============================================================================================================
 
@@ -32,24 +32,25 @@ executive ======================================================================
 >   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, show rd])
 >
 >   -- output all selections to the report file
->   let esSampleSummary                    = summarize rd.preSampleDispos ++ [EndOfLine]
->   let esInstSummary                      = summarize rd.preInstDispos ++ [EndOfLine]
->   let esPreZoneSummary                   = summarize rd.preZoneDispos ++ [EndOfLine]
->   let esSampleScan                       = procMap rd.preSampleDispos ++ [EndOfLine]
->   let esInstScan                         = procMap rd.preInstDispos ++ [EndOfLine]
->   let esPreZoneScan                      = procMap rd.preZoneDispos ++ [EndOfLine]
->   let esTail                             = [EndOfLine, EndOfLine]
+>   let esSampleSummary                    = summarize rd.preSampleDispos
+>   let esInstSummary                      = summarize rd.preInstDispos
+>   let esPreZoneSummary                   = summarize rd.preZoneDispos
+>   let esSampleScan                       = procMap rd.preSampleDispos
+>   let esInstScan                         = procMap rd.preInstDispos
+>   let esPreZoneScan                      = procMap rd.preZoneDispos
 >
->   writeReportBySections
+>   writeReportByTabSections
 >     dives
 >     reportScanName
->     ([esSampleSummary, esInstSummary, esPreZoneSummary]
+>     [esSampleSummary, esInstSummary, esPreZoneSummary]
+> {-
 >      ++ if dives.dReportVerbosity.dForScan < (1/3) then [] else [esSampleScan, esInstScan, esPreZoneScan]
 >      ++ [esTail])
+> -}
 >   where
 >     fName                                = "writeScanReport"
 >
->     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → [Emission]
+>     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → TabSection
 >     summarize sm                         =
 >       let
 >         hs                               = sortOn (Down . snd) $ Map.toList $ Map.foldr histo Map.empty sm
@@ -58,24 +59,25 @@ executive ======================================================================
 >         bump dispo                       = Map.insertWith (+) dispo 1
 >         get trip                         = (trip.sDisposition, trip.sImpact, trip.sFunction)
 >
->         emitHisto      :: ((Disposition, Impact, Text), Int) → [Emission]
+>         emitHisto      :: ((Disposition, Impact, Text), Int) → TabSection
 >         emitHisto ((dispo, impact, function), count)
->                                          =
->           [  emitShowL   count                   16
->            , emitShowL   dispo                   24
->            , emitShowL   impact                  32
->            , ToFieldL    (T.unpack function)     52
->            , EndOfLine]
+>                                          = 
+>           runSteps
+>             [  OpenRow "#stuff"
+>              , AddItemL 16 (T.show count)
+>              , AddItemL 24 (T.show dispo)
+>              , AddItemL 32 (T.show impact)
+>              , AddItemL 52 function]
 >       in
->         concatMap emitHisto hs
+>         emitHisto $ head hs -- WOX
 >
->     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [Emission]
->     procMap sm                           = concat $ Map.mapWithKey procKey sm
+>     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → Text
+>     procMap sm                           = T.empty -- WOX T.concat $ Map.mapWithKey procKey sm
 >
->     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [Emission]
+>     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → Text
 >     procKey k ssIn                       = if null ssOut
->                                              then []
->                                              else prolog ++ [EndOfLine] ++ concatMap procScan ssIn ++ [EndOfLine]
+>                                              then T.empty
+>                                              else renderTab (runSteps prolog) `T.append` T.concat (map procScan ssIn)
 >       where
 >         skipList                         = if dives.dReportVerbosity.dForScan < (1/2)
 >                                              then [Accepted, Modified, NoChange]
@@ -85,17 +87,21 @@ executive ======================================================================
 >         sffileBoot                       = bootFiles VB.! wfile k
 >
 >         prolog                           = 
->           [  Unblocked ((T.unpack . T.show) k)
+>           [  OpenRow "#stuff"
+>            , Unblocked $ T.show k
 >            , Blanks 5
->            , Unblocked (T.unpack sffileBoot.zFilename)
->            , Blanks 5] ++ kname k sffileBoot.zFileArrays
+>            , Unblocked sffileBoot.zFilename
+>            , Blanks 5
+>            , Unblocked $ kname k sffileBoot.zFileArrays ]
 >
->     procScan           :: Scan → [Emission]
->     procScan scan                    =
+>     procScan           :: Scan → Text
+>     procScan scan                    = T.empty -- WOX
+> {-
 >       [  emitShowL scan.sDisposition            24
 >        , emitShowL scan.sImpact                 32
 >        , ToFieldL (T.unpack scan.sFunction)     52
 >        , Unblocked (T.unpack scan.sClue)
 >        , EndOfLine]
+> -}
 
 The End

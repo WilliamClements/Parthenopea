@@ -1,6 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 Command
@@ -26,7 +25,6 @@ June 16, 2025
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
-> import PLib.Repro.Emission
 > import PLib.Repro.Render2 ( renderSF2 )
 > import PLib.Repro.RenderMidi ( outputVecToWav, renderMidi )
 > import PLib.SoundFont.BootWork
@@ -35,6 +33,7 @@ June 16, 2025
 > import PLib.SoundFont.RangesReport
 > import PLib.SoundFont.Runtime
 > import PLib.SoundFont.SFSpec
+> import PLib.SoundFont.TabOutput
 > import PLib.SoundFont.TournamentReport ( printChoices )
 > import PLib.SoundFont.Utility
 > import qualified System.FilePattern.Directory
@@ -47,29 +46,30 @@ The next layer down is the Runtime
 >
 > batchProcessor dives isongs              = do
 >   timeThen                               ← getZonedTime
->   reap $ openingRemarks timeThen
+>   (TIO.putStr . renderTab . openingRemarks) timeThen
 >   CM.unless (okDirectives dives)         (error $ unwords[fName, "garbage in Directives", show dives])
 >
 >   mids_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.mid", "*.midi", "*.MID", "*.MIDI"] []
 >   sf2s_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
 >   let mids                               = map T.pack mids_
 >   let sf2s                               = map T.pack sf2s_
->   reap [shareIntention mids sf2s, EndOfLine]
+>   TIO.putStrLn $ shareIntention mids sf2s
 >
 >   proceed dives isongs mids sf2s
 >
 >   timeNow                                ← getZonedTime
->   reap $ closingRemarks timeNow timeThen
+>   (TIO.putStr . renderTab . closingRemarks timeNow) timeThen
+>   return ()
 >   where
 >     fName                                = "batchProcessor"
 >
->     shareIntention     :: [Text] → [Text] → Emission
+>     shareIntention     :: [Text] → [Text] → Text
 >     shareIntention ms ss
 >       | null ms && null isongs && null ss
->                                          = Unblocked "no *.mid or *.sf2 files found: nothing to do"
->       | null ss                          = Unblocked "no *.sf2 files found: proceeding to survey mids"
->       | null ms && null isongs           = Unblocked "no *.mid files found: proceeding to survey sf2s"
->       | otherwise                        = Unblocked "proceeding to render mids by sf2s"
+>                                          = "no *.mid or *.sf2 files found: nothing to do"
+>       | null ss                          = "no *.sf2 files found: proceeding to survey mids"
+>       | null ms && null isongs           = "no *.mid files found: proceeding to survey sf2s"
+>       | otherwise                        = "proceeding to render mids by sf2s"
 >
 > proceed                :: Directives → [Song] → [Text] → [Text] → IO ()
 > proceed dives isongs mids sf2s           = do
@@ -90,7 +90,7 @@ The next layer down is the Runtime
 >        CM.when (verbo.dForPassage > 0 && 0 < nLen) (writePassageReport dives songs)
 >        CM.when (verbo.dForRanges > 0 && 0 < nLen) (writeRangesReport dives songs)
 >
->        CM.unless (null sf2s) (reap [Unblocked $ unwords ["surveySoundFonts"], EndOfLine])
+>        TIO.putStrLn "surveySoundFonts"
 >
 >        renderSongs dives songs sf2s)
 >   where
@@ -116,11 +116,21 @@ The next layer down is the Runtime
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
 >                                          = do
 >   tsStart                                ← getZonedTime
->   reap [Unblocked $ unwords ["renderSong", T.unpack name], EndOfLine]
+>
+>   let steps                              =
+>         [  OpenRow "#stuff"
+>          , AddItemR 25 "renderSong"
+>          , Blanks 3
+>          , AddItemL 65 name]
+>   TIO.putStr $ renderTab $ runSteps steps
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
->   reap (concatMap snd esI ++ concatMap snd esP)
+>   let (emI, emP)       :: (Text, Text)   =
+>         (T.concat $ map (renderTab . snd) esI, T.concat $ map (renderTab . snd) esP)
+>
+>   TIO.putStr $ emI `T.append` emP
+>
 >     -- render song only if all OK
 >   if all fst esI && all fst esP
 >     then do
@@ -128,9 +138,10 @@ The next layer down is the Runtime
 >                                              then reMusic
 >                                              else reMidi
 >       tsFinish                           ← getZonedTime
->       reap $ emitSongTime durS tsStart tsFinish
+>       TIO.putStr $ renderTab $ emitSongTime durS tsStart tsFinish
+>       return ()
 >     else
->       reap skipSong
+>       (TIO.putStr . renderTab) skipSong
 >   return ()
 >   where
 >     reMusic                              = do
@@ -148,7 +159,10 @@ The next layer down is the Runtime
 >
 > openSoundFontFile      :: Int → Text → IO SFFileBoot
 > openSoundFontFile wFile filename         = do
->   reap [Unblocked (unwords [show wFile, T.unpack filename]), EndOfLine]
+>   let announce         :: [TabStep]      =
+>         [  OpenRow "#filename"
+>          , Unblocked (T.unwords [T.show wFile, filename])]
+>   TIO.putStr $ renderTab $ runSteps announce
 >   result                                 ← F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →

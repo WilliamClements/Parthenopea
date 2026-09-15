@@ -1,6 +1,5 @@
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -158,7 +157,7 @@ Play Midi file directly to WAV =================================================
 >   CM.when (null nevts)                   (error "empty song dataset")
 >
 >   let
->     sr                 :: Double         = 44_100 -- WOX
+>     sr                 :: Double         = 44_100 -- WOX unhardcode
 >     durAll             :: Double         = fst (last nevts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >

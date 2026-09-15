@@ -27,7 +27,6 @@ October 5, 2025
 > import PLib.Music.PassageTest ( passageTests )
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
-> import PLib.Repro.Emission
 > import PLib.Repro.EnvelopesTest ( envelopesTests )
 > import PLib.Repro.ModulationTest ( modulationTests )
 > import PLib.Repro.SmashingTest ( smashingTests )
@@ -36,6 +35,7 @@ October 5, 2025
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
+> import PLib.SoundFont.TabOutput
 > import PLib.SoundFont.Utility
 
 unit tests ============================================================================================================
@@ -55,7 +55,11 @@ unit tests =====================================================================
 >               , resultsPassage, resultEnvelopes, resultDiscrete])
 >           (T.unwords ["one or more unit tests failed"])
 >           True
->   CM.when result (reap [Unblocked "Unit tests completed successfully", EndOfLine])
+>   CM.when result                        ((TIO.putStr . renderTab . runSteps) steps)
+>   where
+>     steps                                =
+>       [  OpenRow "#stuff"
+>        , Unblocked "Unit tests completed successfully"]
 
 check all the incoming music for instrument range violations ==========================================================
 
@@ -66,31 +70,36 @@ check all the incoming music for instrument range violations ===================
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
 >   let esAll                              = concatMap doSong songs
->   let esPrefix                           =
->         [ToFieldL "GMKind" 22
->        , ToFieldL "(working range)" 22
->        , ToFieldL "lowest" 8, Blanks 3
->        , ToFieldL "*status" 8
->        , ToFieldR "highest" 8, Blanks 3
->        , ToFieldL "*status" 8
->        , ToFieldL "note count" 15
->        , ToFieldL "alternative" 20, EndOfLine]
+>   let esPrefix                           = runSteps
+>         [  OpenRow "#stuff"
+>          , AddCaptionL 22 "GMKind"
+>          , AddCaptionL 22 "(working range)"
+>          , AddCaptionL 8 "lowest"
+>          , Blanks 3
+>          , AddCaptionL 8 "*status"
+>          , AddCaptionR 8 "highest"
+>          , Blanks 3
+>          , AddCaptionL 8 "*status"
+>          , AddCaptionL 15 "note count"
+>          , AddCaptionL 20 "alternative"
+>          , OpenRow "#white space"]
 >   let esRollup                          = if 1 < length songs
 >                                             then doSong rollup
->                                             else []
->   writeReportBySections dives reportRangesName [esPrefix, esAll, esRollup]
+>                                             else [defTab]
+>   writeReportByTabSections dives reportRangesName ([esPrefix] ++ esAll ++ esRollup)
 >   where
 >     fName                                = "writeRangesReport"
 >
->     doSong             :: Song → [Emission]
+>     doSong             :: Song → [TabSection]
 >     doSong song                          =
->       [EndOfLine
->      , ToFieldL (T.unpack (song ^. songName)) 75
->      , ToFieldL (T.unpack $ songTimeAndNoteCount song) 60
->      , EndOfLine, EndOfLine] ++ doMusic (song ^. shreds)
->     doMusic            :: Map GMKind Shred → [Emission]
->     doMusic ding'                        = concatMap (uncurry doGMKind) (Map.assocs ding')
->     doGMKind           :: GMKind → Shred → [Emission]
+>       runSteps
+>         [  OpenRow "#song"
+>          , AddItemL 75 (song ^. songName)
+>          , AddItemL 60 (songTimeAndNoteCount song)
+>          , OpenRow "#white space"] : [doMusic (song ^. shreds)]
+>     doMusic            :: Map GMKind Shred → TabSection
+>     doMusic ding'                        =  runSteps $ concatMap (uncurry doGMKind) (Map.assocs ding')
+>     doGMKind           :: GMKind → Shred → [TabStep]
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind
 >       where
 >         lo                               = fst (shred ^. shLowNote)
@@ -99,25 +108,30 @@ check all the incoming music for instrument range violations ===================
 >         this                             = fromLeft (invokeError fName) gmkind
 >         alt                              = findBetterInstrument this (lo, hi)
 >         strAlt                           = if isLeft gmkind && (alt /= this) 
->                                              then show alt
+>                                              then T.show alt
 >                                              else ""  
->         doInstrument       :: InstrumentName → [Emission]
+>         doInstrument       :: InstrumentName → [TabStep]
 >         doInstrument kind                =
->           [ToFieldL (T.unpack $ showGM kind) 22
->          , emitShowL (instrumentPitchRange kind) 22
->          , emitShowL (pitch lo) 8, Blanks 3
->          , ToFieldL (indicator lo) 8
->          , emitShowL (pitch hi) 8, Blanks 3
->          , ToFieldL (indicator hi) 8
->          , emitShowL (shred ^. shCount) 10, Blanks 5
->          , ToFieldL strAlt 20, EndOfLine]
+>           [  OpenRow "#stuff"
+>            , AddItemL 22 (showGM kind)
+>            , AddItemL 22 (T.show (instrumentPitchRange kind))
+>            , AddItemL 8 (T.show (pitch lo))
+>            , Blanks 3
+>            , AddItemL 8 (indicator lo)
+>            , AddItemL 8 (T.show (pitch hi))
+>            , Blanks 3
+>            , AddItemL 8 (indicator hi)
+>            , AddItemL 10 (T.show (shred ^. shCount))
+>            , Blanks 5
+>            , AddItemL 20 strAlt]
 >           
->         doPercussion       :: NPInstrumentName → [Emission]
+>         doPercussion       :: NPInstrumentName → [TabStep]
 >         doPercussion npi                =
->           [ToFieldL (T.unpack $ showGM npi) 22
->          , emitShowL (pitch npi) 22
->          , Blanks 38
->          , emitShowL (shred ^. shCount) 15, EndOfLine]
+>           [  OpenRow "#stuff"
+>            , AddItemL 22 (showGM npi)
+>            , AddItemL 22 (T.show (pitch npi))
+>            , Blanks 38
+>            , AddItemL 15 (T.show (shred ^. shCount)) ]
 >
 >         mrange                           =
 >           case gmkind of
@@ -137,15 +151,16 @@ check all the incoming music for instrument range violations ===================
 >   in
 >     T.unwords [formatSeconds (2*sec), "= song time", T.show notes, "= note count"]
 >
-> emitSongTime           :: Double → ZonedTime → ZonedTime → [Emission]
-> emitSongTime durS tsStart tsFinish       =
->   [ ToFieldL "song time:"                      15
->   , ToFieldL (T.unpack $ formatSeconds $ approx durS)     15
->   , ToFieldL "render time:"                    15
->   , ToFieldL (T.unpack $ formatDiffTime tsFinish tsStart) 20
->   , ToFieldL "ratio:"                          15
->   , ToFieldL (show ratio)                      25
->   , EndOfLine, EndOfLine]
+> emitSongTime           :: Double → ZonedTime → ZonedTime → TabSection
+> emitSongTime durS tsStart tsFinish       = runSteps
+>   [  OpenRow "#song time"
+>    , AddCaptionL 15 "song time:"
+>    , AddCaptionL 15 (formatSeconds $ approx durS)
+>    , AddCaptionL 15 "render time:"
+>    , AddCaptionL 20 (formatDiffTime tsFinish tsStart)
+>    , AddCaptionL 15 "ratio:"
+>    , AddCaptionL 25 (T.show ratio)
+>    , OpenRow "#white space"]
 >   where
 >     delta              :: Double
 >     delta                                = diffZonedTime tsFinish tsStart
@@ -153,7 +168,10 @@ check all the incoming music for instrument range violations ===================
 >                                              then 0
 >                                              else delta / durS
 >
-> skipSong               :: [Emission]
-> skipSong                                 =  [Unblocked "skipping...", EndOfLine, EndOfLine]
+> skipSong               :: TabSection
+> skipSong                                 =
+>   runSteps [  OpenRow "#skip"
+>               , Unblocked "skipping..."
+>               , OpenRow "#white space"]
 
 The End

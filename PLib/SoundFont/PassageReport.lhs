@@ -12,85 +12,96 @@ October 5, 2025
 >
 > import Control.Lens hiding ( element, strict )
 > import qualified Control.Monad           as CM
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Music.Passage
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
-> import PLib.Repro.Emission
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.Utility
+> import PLib.SoundFont.TabOutput
 
 summarize incoming passage ============================================================================================
 
-> summarizeOnePassage     :: VB.Vector MekNote → [Emission]
-> summarizeOnePassage meks                 = concatMap summarize (VB.toList meks)
+> summarizeOnePassage     :: VB.Vector MekNote → Text
+> summarizeOnePassage meks                 = T.concat $ map summarize (VB.toList meks)
 >   where
->     summarize           :: MekNote → [Emission]
+>     summarize           :: MekNote → Text
 >     summarize mek                        =
->       [Unblocked (show (mek.mSelfIndex, mek.mParams, mek.mPrimitive)), EndOfLine]
+>       let
+>         steps           :: [TabStep]     =
+>           [  OpenRow "#tab"
+>            , Unblocked (T.show (mek.mSelfIndex, mek.mParams, mek.mPrimitive))
+>            , OpenRow "#white space"]
+>       in
+>         (renderTab . runSteps) steps
 >
 > writePassageReport      :: Directives → [Song] → IO ()
 > writePassageReport dives songs           = do
->   CM.unless (null esSongs)               (writeReportBySections dives reportPassageName [velos, esSongs])
+>   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName (velos ++ esSongs))
 >   where
->     esSongs                              = concatMap reportSong songs
->     velos                                = concatMap describe [PPP .. FFF] ++ [EndOfLine]
+>     esSongs                              = concatMap reportSong songs ++ [tSep]
+>     velos                                = [runSteps $ concatMap describe [PPP .. FFF] ++ [OpenRow "#sep"]]
 >       where
->         describe       :: StdLoudness → [Emission]            
+>         describe       :: StdLoudness → [TabStep]
 >         describe loud                    =
->           [  Blanks 9
->            , ToFieldL (show loud) 10
->            , ToFieldL " = " 4
->            , emitShowL (stdVelocity loud) 10
->            , EndOfLine]
+>             [  OpenRow "#loud"
+>              , Blanks 9
+>              , AddItemL 10 $ T.show loud
+>              , AddItemL 4 " = "
+>              , AddItemL 10 $ T.show (stdVelocity loud)]
 >
->     reportSong         :: Song → [Emission]
->     reportSong song                      =
+>     reportSong         :: Song → [TabSection]
+>     reportSong (Song name music _ _)         =
 >       let
->         esSong                           = reportSongPassages reportPassageNotes (song ^. songMusic)
+>         theName                          = runSteps
+>           [  OpenRow "#each"
+>            , AddItemC 80 name
+>            , OpenRow "#white space"]
 >       in
->         if null esSong
->           then []
->           else 
->             [ EndOfLine
->             , ToFieldL (T.unpack $ song ^. songName) 75
->             , EndOfLine, EndOfLine] ++ esLegend ++ [EndOfLine] ++ esSong
+>         theName : formLegend : reportSongPassages reportPassageNotes music
 >
->     reportPassageNotes :: VB.Vector PassageNote → [Emission]
->     reportPassageNotes vpn               = if null vpn
->                                              then []
->                                              else concat (VB.map reportPassageNote vpn) ++ [EndOfLine]
+>     reportPassageNotes :: VB.Vector PassageNote → [TabSection]
+>     reportPassageNotes vpn               =
+>       let
+>         steps          :: [TabStep]      = concatMap formPNotes (VB.toList vpn)
+>       in
+>         ([runSteps steps | not (VB.null vpn)])
+>         
 >
->     reportPassageNote  :: PassageNote → [Emission]
->     reportPassageNote (PassageNote pc nad d pWritten)
->                                          = esFields ++ [EndOfLine]
->       where
->         pConcert                         = if 0 == pc ^. pcXpo
+> formLegend             :: TabSection
+> formLegend                               =
+>   runSteps
+>     [OpenRow "#header"
+>    , Blanks 5
+>    , AddCaptionL 30 "name"
+>    , AddCaptionL 25 "instrument"
+>    , AddCaptionL 14 "duration"
+>    , AddCaptionL 10 "concert"
+>    , AddCaptionL 12 "written"
+>    , AddCaptionL 20 "params"
+>    , AddCaptionL 10 "volume"]
+>
+> formPNotes              :: PassageNote → [TabStep]
+> formPNotes (PassageNote pc nad dur pWritten)
+>                                          =
+>     [  OpenRow "#stuff"
+>      , linkMaybe "name"         (fmap T.show (nad ^. nadName))
+>      , linkMaybe "instrument"   (fmap T.show (pc ^. pcInst))
+>      , linkTo "duration"        (T.show dur)
+>      , linkTo "concert"         (T.show apConcert)
+>      , linkTo "written"         (T.show pWritten)
+>      , linkTo "volume"          (T.show (nad ^. nadVolume))]
+>   where
+>     linkMaybe          :: Text → Maybe Text → TabStep
+>     linkMaybe link                       = maybe (LinkToOther formLegend link "") (LinkToOther formLegend link)
+>     linkTo             :: Text → Text → TabStep
+>     linkTo                               = LinkToOther formLegend
+>
+>     apConcert                            = if 0 == pc ^. pcXpo
 >                                              then pWritten
 >                                              else (pitch . (+ pc ^. pcXpo) . absPitch) pWritten
->
->         esFields                         =
->           emitFields 
->             [  (5, Nothing)
->              , (30, fmap T.unpack ( nad ^. nadName))
->              , (25, fmap show (pc ^. pcInst))
->              , (14, Just (show d))
->              , (10, Just (show pConcert))
->              , (12, if pWritten == pConcert then Nothing else Just (show pWritten))
->              , (30, fmap (show . roundVectorBy 100) (nad ^. nadParams))
->              , (10, fmap show (nad ^. nadVolume))]
->
->     esLegend                             =
->         [Blanks                5
->        , ToFieldL "name"       30
->        , ToFieldL "instrument" 25
->        , ToFieldL "duration"   14
->        , ToFieldL "concert"    10
->        , ToFieldL "written"    12
->        , ToFieldL "params"     30
->        , ToFieldL "volume"     10]
 
 The End
