@@ -43,7 +43,7 @@ January 21, 2025
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 > import PLib.SoundFont.TournamentReport
 > import PLib.SoundFont.Utility
 

@@ -27,7 +27,7 @@ October 5, 2025
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 > import PLib.SoundFont.Utility
 >
 > writeTournamentReport  :: Directives

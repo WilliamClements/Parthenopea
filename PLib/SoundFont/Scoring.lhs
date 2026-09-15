@@ -58,7 +58,7 @@ September 12, 2024
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 > import PLib.SoundFont.Utility
 > import qualified Text.FuzzyFind          as FF
   

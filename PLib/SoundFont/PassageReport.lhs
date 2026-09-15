@@ -21,7 +21,7 @@ October 5, 2025
 > import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 
 summarize incoming passage ============================================================================================
 

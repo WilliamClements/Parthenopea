@@ -30,7 +30,7 @@ December 12, 2022
 > import PLib.Music.SirenWork
 > import PLib.Repro.RenderMidi hiding ( NoteOn )
 > import PLib.SoundFont.Directives
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 > import PLib.SoundFont.Utility
 > import System.Random ( mkStdGen, Random(randomR), StdGen )
   

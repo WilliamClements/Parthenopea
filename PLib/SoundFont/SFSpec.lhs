@@ -22,7 +22,7 @@ April 16, 2023
 > import Euterpea.IO.MIDI.GeneralMidi ( )
 > import PLib.Repro.Smashing
 > import PLib.SoundFont.Directives
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 > import PLib.SoundFont.Utility
   
 implementing SoundFont spec ===========================================================================================

@@ -3,11 +3,11 @@
 > {-# LANGUAGE TemplateHaskell #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
-TabOutput
+TabSection
 William Clements
 September 3, 2026
 
-> module PLib.SoundFont.TabOutput where
+> module PLib.SoundFont.TabSection where
 >
 > import Control.Lens
 > import Data.Map.Strict (Map)

@@ -33,7 +33,7 @@ June 16, 2025
 > import PLib.SoundFont.RangesReport
 > import PLib.SoundFont.Runtime
 > import PLib.SoundFont.SFSpec
-> import PLib.SoundFont.TabOutput
+> import PLib.SoundFont.TabSection
 > import PLib.SoundFont.TournamentReport ( printChoices )
 > import PLib.SoundFont.Utility
 > import qualified System.FilePattern.Directory
