@@ -118,10 +118,10 @@ The next layer down is the Runtime
 >   tsStart                                ← getZonedTime
 >
 >   let steps                              =
->         [  OpenRow "#stuff"
->          , AddItemR 25 "renderSong"
+>         [  Row "#stuff"
+>          , CaptionR 25 "renderSong"
 >          , Blanks 3
->          , AddItemL 65 name]
+>          , CaptionL 65 name]
 >   TIO.putStr $ renderTab $ runSteps steps
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
@@ -160,7 +160,7 @@ The next layer down is the Runtime
 > openSoundFontFile      :: Int → Text → IO SFFileBoot
 > openSoundFontFile wFile filename         = do
 >   let announce         :: [TabStep]      =
->         [  OpenRow "#filename"
+>         [  Row "#filename"
 >          , Unblocked (T.unwords [T.show wFile, filename])]
 >   TIO.putStr $ renderTab $ runSteps announce
 >   result                                 ← F.importFile $ T.unpack filename

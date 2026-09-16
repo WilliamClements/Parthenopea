@@ -58,17 +58,13 @@ Types --------------------------------------------------------------------------
 > defTab                                   = TabSection VB.empty Map.empty 0
 
 > data TabStep where
->   AddCaptionC          :: Int → Text → TabStep
->   AddCaptionL          :: Int → Text → TabStep
->   AddCaptionR          :: Int → Text → TabStep
->   AddItemC             :: Int → Text → TabStep
->   AddItemL             :: Int → Text → TabStep
->   AddItemR             :: Int → Text → TabStep
 >   Blanks               :: Int → TabStep
->   LinkToCaption        :: Text → Text → TabStep
->   LinkToOther          :: TabSection → Text → Text → TabStep
->   OpenRow              :: Text → TabStep
+>   CaptionC             :: Int → Text → TabStep
+>   CaptionL             :: Int → Text → TabStep
+>   CaptionR             :: Int → Text → TabStep
+>   Row                  :: Text → TabStep
 >   Unblocked            :: Text → TabStep
+>   Under                :: TabSection → Text → Text → TabStep
 >   deriving (Eq, Ord, Show)
 
 Lenses ----------------------------------------------------------------------------------------------------------------
@@ -114,30 +110,24 @@ Logic --------------------------------------------------------------------------
 >         eat tab step (VB.length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
 >
 >     eat                :: TabSection → TabStep → (Int, Int) → TabSection
->     eat tab (AddCaptionL n t) cur        = addTextItem tab (tcsLeft n) t (Just cur)
->     eat tab (AddCaptionR n t) cur        = addTextItem tab (tcsRight n) t (Just cur)
->     eat tab (AddCaptionC n t) cur        = addTextItem tab (tcsCenter n) t (Just cur)
->     eat tab (AddItemL n t) _             = addTextItem tab (tcsLeft n) t Nothing
->     eat tab (AddItemR n t) _             = addTextItem tab (tcsRight n) t Nothing
->     eat tab (AddItemC n t) _             = addTextItem tab (tcsCenter n) t Nothing
+>     eat tab (CaptionL n t) cur           = addTextItem tab (tcsLeft n) t (Just cur)
+>     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n) t (Just cur)
+>     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n) t (Just cur)
 >     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
->     eat tab (LinkToCaption tCaption tItem) _
->                                          = linkToCaption tab tab tCaption tItem
->     eat tab (LinkToOther other tCaption tItem) _
->                                          = linkToCaption tab other tCaption tItem
->     eat tab (OpenRow tag) _              = tab & (tiRows %~ flip VB.snoc (TabRow tag VB.empty))
+>     eat tab (Under ts tCap tItem) _      = addCaption tab ts tCap tItem
+>     eat tab (Row tag) _                  = tab & (tiRows %~ flip VB.snoc (TabRow tag VB.empty))
 >                                                . (tiCursor .~ 0)
 >     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
 >
-> linkToCaption          :: TabSection → TabSection → Text → Text → TabSection
-> linkToCaption tab tabSrc tCaption tItem  = addCell tab' newCell
+> addCaption             :: TabSection → TabSection → Text → Text → TabSection
+> addCaption tab tabSrc tCap tItem         = addCell tab' newCell
 >   where
->     fName                                = "linkToCaption"
+>     fName                                = "Under"
 >
 >     (ix, jx)                             =
 >       fromMaybe
->         (invokeError $ T.unwords [fName, "Broken caption link in a TabSection", tCaption, tItem])
->         (tCaption `Map.lookup` (tabSrc ^. tiCellMap))
+>         (invokeError $ T.unwords [fName, "Broken caption link in a TabSection", tCap, tItem])
+>         (tCap `Map.lookup` (tabSrc ^. tiCellMap))
 >
 >     linkRow                              = (tabSrc ^. tiRows) VB.! ix
 >     linkCell                             = (linkRow ^. rowCells) VB.! jx
@@ -187,6 +177,6 @@ Boilerplate helpers ------------------------------------------------------------
 > tcUnblocked            :: Text → TabCell
 > tcUnblocked t                            = TabCell (tcsLeft $ T.length t) t 0
 >
-> tSep                   :: TabSection     = runSteps [OpenRow "sep"]
+> tSep                   :: TabSection     = runSteps [Row "sep"]
 
 The End

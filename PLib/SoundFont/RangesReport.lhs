@@ -58,7 +58,7 @@ unit tests =====================================================================
 >   CM.when result                        ((TIO.putStr . renderTab . runSteps) steps)
 >   where
 >     steps                                =
->       [  OpenRow "#stuff"
+>       [  Row "#stuff"
 >        , Unblocked "Unit tests completed successfully"]
 
 check all the incoming music for instrument range violations ==========================================================
@@ -71,18 +71,18 @@ check all the incoming music for instrument range violations ===================
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
 >   let esAll                              = concatMap doSong songs
 >   let esPrefix                           = runSteps
->         [  OpenRow "#stuff"
->          , AddCaptionL 22 "GMKind"
->          , AddCaptionL 22 "(working range)"
->          , AddCaptionL 8 "lowest"
+>         [  Row "#stuff"
+>          , CaptionL 22 "GMKind"
+>          , CaptionL 22 "(working range)"
+>          , CaptionL 8 "lowest"
 >          , Blanks 3
->          , AddCaptionL 8 "*status"
->          , AddCaptionR 8 "highest"
+>          , CaptionL 8 "*status"
+>          , CaptionR 8 "highest"
 >          , Blanks 3
->          , AddCaptionL 8 "*status"
->          , AddCaptionL 15 "note count"
->          , AddCaptionL 20 "alternative"
->          , OpenRow "#white space"]
+>          , CaptionL 8 "*status"
+>          , CaptionL 15 "note count"
+>          , CaptionL 20 "alternative"
+>          , Row "#white space"]
 >   let esRollup                          = if 1 < length songs
 >                                             then doSong rollup
 >                                             else [defTab]
@@ -93,10 +93,10 @@ check all the incoming music for instrument range violations ===================
 >     doSong             :: Song → [TabSection]
 >     doSong song                          =
 >       runSteps
->         [  OpenRow "#song"
->          , AddItemL 75 (song ^. songName)
->          , AddItemL 60 (songTimeAndNoteCount song)
->          , OpenRow "#white space"] : [doMusic (song ^. shreds)]
+>         [  Row "#song"
+>          , CaptionL 75 (song ^. songName)
+>          , CaptionL 60 (songTimeAndNoteCount song)
+>          , Row "#white space"] : [doMusic (song ^. shreds)]
 >     doMusic            :: Map GMKind Shred → TabSection
 >     doMusic ding'                        =  runSteps $ concatMap (uncurry doGMKind) (Map.assocs ding')
 >     doGMKind           :: GMKind → Shred → [TabStep]
@@ -112,26 +112,26 @@ check all the incoming music for instrument range violations ===================
 >                                              else ""  
 >         doInstrument       :: InstrumentName → [TabStep]
 >         doInstrument kind                =
->           [  OpenRow "#stuff"
->            , AddItemL 22 (showGM kind)
->            , AddItemL 22 (T.show (instrumentPitchRange kind))
->            , AddItemL 8 (T.show (pitch lo))
+>           [  Row "#stuff"
+>            , CaptionL 22 (showGM kind)
+>            , CaptionL 22 (T.show (instrumentPitchRange kind))
+>            , CaptionL 8 (T.show (pitch lo))
 >            , Blanks 3
->            , AddItemL 8 (indicator lo)
->            , AddItemL 8 (T.show (pitch hi))
+>            , CaptionL 8 (indicator lo)
+>            , CaptionL 8 (T.show (pitch hi))
 >            , Blanks 3
->            , AddItemL 8 (indicator hi)
->            , AddItemL 10 (T.show (shred ^. shCount))
+>            , CaptionL 8 (indicator hi)
+>            , CaptionL 10 (T.show (shred ^. shCount))
 >            , Blanks 5
->            , AddItemL 20 strAlt]
+>            , CaptionL 20 strAlt]
 >           
 >         doPercussion       :: NPInstrumentName → [TabStep]
 >         doPercussion npi                =
->           [  OpenRow "#stuff"
->            , AddItemL 22 (showGM npi)
->            , AddItemL 22 (T.show (pitch npi))
+>           [  Row "#stuff"
+>            , CaptionL 22 (showGM npi)
+>            , CaptionL 22 (T.show (pitch npi))
 >            , Blanks 38
->            , AddItemL 15 (T.show (shred ^. shCount)) ]
+>            , CaptionL 15 (T.show (shred ^. shCount)) ]
 >
 >         mrange                           =
 >           case gmkind of
@@ -153,14 +153,14 @@ check all the incoming music for instrument range violations ===================
 >
 > emitSongTime           :: Double → ZonedTime → ZonedTime → TabSection
 > emitSongTime durS tsStart tsFinish       = runSteps
->   [  OpenRow "#song time"
->    , AddCaptionL 15 "song time:"
->    , AddCaptionL 15 (formatSeconds $ approx durS)
->    , AddCaptionL 15 "render time:"
->    , AddCaptionL 20 (formatDiffTime tsFinish tsStart)
->    , AddCaptionL 15 "ratio:"
->    , AddCaptionL 25 (T.show ratio)
->    , OpenRow "#white space"]
+>   [  Row "#song time"
+>    , CaptionL 15 "song time:"
+>    , CaptionL 15 (formatSeconds $ approx durS)
+>    , CaptionL 15 "render time:"
+>    , CaptionL 20 (formatDiffTime tsFinish tsStart)
+>    , CaptionL 15 "ratio:"
+>    , CaptionL 25 (T.show ratio)
+>    , Row "#white space"]
 >   where
 >     delta              :: Double
 >     delta                                = diffZonedTime tsFinish tsStart
@@ -170,8 +170,8 @@ check all the incoming music for instrument range violations ===================
 >
 > skipSong               :: TabSection
 > skipSong                                 =
->   runSteps [  OpenRow "#skip"
+>   runSteps [  Row "#skip"
 >               , Unblocked "skipping..."
->               , OpenRow "#white space"]
+>               , Row "#white space"]
 
 The End

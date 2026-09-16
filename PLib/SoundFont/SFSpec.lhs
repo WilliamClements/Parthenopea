@@ -148,20 +148,20 @@ bootstrapping ==================================================================
 
 > openingRemarks         :: ZonedTime → TabSection
 > openingRemarks tNow                      =
->   runSteps [  OpenRow "#remarks"
+>   runSteps [  Row "#remarks"
 >             , Unblocked $ T.show tNow
->             , OpenRow "#white space"] 
+>             , Row "#white space"] 
 >
 > closingRemarks         :: ZonedTime → ZonedTime → TabSection
 > closingRemarks tLater tEarlier           =
 >   let
 >     str                                  = formatDiffTime tLater tEarlier
 >   in
->     runSteps [  OpenRow "#remarks"
+>     runSteps [  Row "#remarks"
 >                 , Unblocked "Elapsed: "
 >                 , Unblocked str
->                 , OpenRow "#white space"
->                 , OpenRow "#The End"
+>                 , Row "#white space"
+>                 , Row "#The End"
 >                 , Unblocked "The End" ]
 >
 > writeFileByTabSections    :: Text → [TabSection] -> IO ()
@@ -172,20 +172,20 @@ bootstrapping ==================================================================
 > writeReportByTabSections dives fp eSections = do
 >   tsStarted                              ← getZonedTime
 >   let prolog                             = runSteps
->           [ OpenRow "#prolog"
+>           [ Row "#prolog"
 >             , Unblocked (T.show tsStarted)
->             , OpenRow "#white space" ]
+>             , Row "#white space" ]
 >   let epilog                             = runSteps
->           [ OpenRow "epilog"
+>           [ Row "epilog"
 >             , Unblocked (T.show dives)
->             , OpenRow "#white space"
->             , OpenRow "#The End"
+>             , Row "#white space"
+>             , Row "#The End"
 >             , Unblocked "The End"]
 >
 >   writeFileByTabSections fp ([prolog] ++ eSections ++ [epilog])
 >
 >   let tab                                = runSteps
->         [  OpenRow "#wrote"
+>         [  Row "#wrote"
 >          , Unblocked $ T.unwords ["wrote", fp]]
 >   TIO.putStr $ renderTab tab
 >

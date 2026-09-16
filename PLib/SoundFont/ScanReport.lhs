@@ -39,14 +39,15 @@ executive ======================================================================
 >   let esInstScan                         = procMap rd.preInstDispos
 >   let esPreZoneScan                      = procMap rd.preZoneDispos
 >
+>   let basics           :: [TabSection]  = [esSampleSummary, esInstSummary, esPreZoneSummary]
+>   let more             :: [TabSection]  = if dives.dReportVerbosity.dForScan < (1/3)
+>                                             then []
+>                                             else esSampleScan ++ esInstScan ++ esPreZoneScan
+>
 >   writeReportByTabSections
 >     dives
 >     reportScanName
->     [esSampleSummary, esInstSummary, esPreZoneSummary]
-> {-
->      ++ if dives.dReportVerbosity.dForScan < (1/3) then [] else [esSampleScan, esInstScan, esPreZoneScan]
->      ++ [esTail])
-> -}
+>     (basics ++ more)
 >   where
 >     fName                                = "writeScanReport"
 >
@@ -63,21 +64,21 @@ executive ======================================================================
 >         emitHisto ((dispo, impact, function), count)
 >                                          = 
 >           runSteps
->             [  OpenRow "#stuff"
->              , AddItemL 16 (T.show count)
->              , AddItemL 24 (T.show dispo)
->              , AddItemL 32 (T.show impact)
->              , AddItemL 52 function]
+>             [  Row "#stuff"
+>              , CaptionL 16 (T.show count)
+>              , CaptionL 24 (T.show dispo)
+>              , CaptionL 32 (T.show impact)
+>              , CaptionL 52 function]
 >       in
 >         emitHisto $ head hs -- WOX
 >
->     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → Text
->     procMap sm                           = T.empty -- WOX T.concat $ Map.mapWithKey procKey sm
+>     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [TabSection]
+>     procMap sm                           = concat $ Map.mapWithKey procKey sm
 >
->     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → Text
+>     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabSection]
 >     procKey k ssIn                       = if null ssOut
->                                              then T.empty
->                                              else renderTab (runSteps prolog) `T.append` T.concat (map procScan ssIn)
+>                                              then []
+>                                              else runSteps prolog : map procScan ssIn
 >       where
 >         skipList                         = if dives.dReportVerbosity.dForScan < (1/2)
 >                                              then [Accepted, Modified, NoChange]
@@ -87,21 +88,19 @@ executive ======================================================================
 >         sffileBoot                       = bootFiles VB.! wfile k
 >
 >         prolog                           = 
->           [  OpenRow "#stuff"
+>           [  Row "#stuff"
 >            , Unblocked $ T.show k
 >            , Blanks 5
 >            , Unblocked sffileBoot.zFilename
 >            , Blanks 5
 >            , Unblocked $ kname k sffileBoot.zFileArrays ]
 >
->     procScan           :: Scan → Text
->     procScan scan                    = T.empty -- WOX
-> {-
->       [  emitShowL scan.sDisposition            24
->        , emitShowL scan.sImpact                 32
->        , ToFieldL (T.unpack scan.sFunction)     52
->        , Unblocked (T.unpack scan.sClue)
->        , EndOfLine]
-> -}
+>     procScan           :: Scan → TabSection
+>     procScan scan                    = runSteps
+>       [  Row "#stuff"
+>        , CaptionL 24 (T.show scan.sDisposition)
+>        , CaptionL 32 (T.show scan.sImpact)
+>        , CaptionL 52 scan.sFunction
+>        , Unblocked scan.sClue]
 
 The End

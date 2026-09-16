@@ -331,13 +331,13 @@ Scoring stuff ==================================================================
 >     invisibleGuide     :: TabSection
 >     invisibleGuide                       =
 >       runSteps
->         [  OpenRow "#guide"
+>         [  Row "#guide"
 >          , Blanks 3
->          , AddCaptionL 25 "GM"
+>          , CaptionL 25 "GM"
 >          , Blanks 3
->          , AddCaptionL 8 "file"
->          , AddCaptionL 22 "iname"
->          , AddCaptionL 22 "pname"]
+>          , CaptionL 8 "file"
+>          , CaptionL 22 "iname"
+>          , CaptionL 22 "pname"]
 >         
 >     kindChoices m k
 >       | isJust pergm                     =
@@ -361,21 +361,21 @@ Scoring stuff ==================================================================
 >
 >         trueChoice kind scored           =
 >           runSteps
->             [  OpenRow "#data"
->              , LinkToOther invisibleGuide "GM" (showGM kind)
->              , LinkToOther invisibleGuide "file" (showPerGM scored)]
+>             [  Row "#data"
+>              , Under invisibleGuide "GM" (showGM kind)
+>              , Under invisibleGuide "file" (showPerGM scored)]
 >
 >         falseChoice kind                 =
 >           runSteps
->             [  OpenRow "#data"
->              , LinkToOther invisibleGuide "GM" (showGM kind)
->              , LinkToOther invisibleGuide "file" " not found"]
+>             [  Row "#data"
+>              , Under invisibleGuide "GM" (showGM kind)
+>              , Under invisibleGuide "file" " not found"]
 >
 >         specialChoice kind               =
 >           runSteps
->             [  OpenRow "#data"
->              , LinkToOther invisibleGuide "GM" (showGM kind)
->              , LinkToOther invisibleGuide "file" "(pseudo-instrument)"]
+>             [  Row "#data"
+>              , Under invisibleGuide "GM" (showGM kind)
+>              , Under invisibleGuide "file" "(pseudo-instrument)"]
            
 
 tournament starts here ================================================================================================

@@ -23,6 +23,21 @@ October 5, 2025
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.TabSection
 
+Main legend for Passage report ========================================================================================
+
+> legend                 :: TabSection
+> legend                                   =
+>   runSteps
+>     [  Row "#legend"
+>      , Blanks 5
+>      , CaptionL 30 "name"
+>      , CaptionL 25 "instrument"
+>      , CaptionL 14 "duration"
+>      , CaptionL 10 "concert"
+>      , CaptionL 12 "written"
+>      , CaptionL 20 "params"
+>      , CaptionL 10 "volume"]
+
 summarize incoming passage ============================================================================================
 
 > summarizeOnePassage     :: VB.Vector MekNote → Text
@@ -32,9 +47,9 @@ summarize incoming passage =====================================================
 >     summarize mek                        =
 >       let
 >         steps           :: [TabStep]     =
->           [  OpenRow "#tab"
+>           [  Row "#tab"
 >            , Unblocked (T.show (mek.mSelfIndex, mek.mParams, mek.mPrimitive))
->            , OpenRow "#white space"]
+>            , Row "#white space"]
 >       in
 >         (renderTab . runSteps) steps
 >
@@ -43,51 +58,37 @@ summarize incoming passage =====================================================
 >   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName (velos ++ esSongs))
 >   where
 >     esSongs                              = concatMap reportSong songs ++ [tSep]
->     velos                                = [runSteps $ concatMap describe [PPP .. FFF] ++ [OpenRow "#sep"]]
+>     velos                                = [runSteps $ concatMap describe [PPP .. FFF] ++ [Row "#sep"]]
 >       where
 >         describe       :: StdLoudness → [TabStep]
 >         describe loud                    =
->             [  OpenRow "#loud"
+>             [  Row "#loud"
 >              , Blanks 9
->              , AddItemL 10 $ T.show loud
->              , AddItemL 4 " = "
->              , AddItemL 10 $ T.show (stdVelocity loud)]
+>              , CaptionL 10 $ T.show loud
+>              , CaptionL 4 " = "
+>              , CaptionL 10 $ T.show (stdVelocity loud)]
 >
 >     reportSong         :: Song → [TabSection]
 >     reportSong (Song name music _ _)         =
 >       let
 >         theName                          = runSteps
->           [  OpenRow "#each"
->            , AddItemC 80 name
->            , OpenRow "#white space"]
+>           [  Row "#each"
+>            , CaptionC 80 name
+>            , Row "#white space"]
 >       in
->         theName : formLegend : reportSongPassages reportPassageNotes music
+>         theName : legend : reportSongPassages reportPassageNotes music
 >
 >     reportPassageNotes :: VB.Vector PassageNote → [TabSection]
 >     reportPassageNotes vpn               =
 >       let
 >         steps          :: [TabStep]      = concatMap formPNotes (VB.toList vpn)
 >       in
->         ([runSteps steps | not (VB.null vpn)])
->         
->
-> formLegend             :: TabSection
-> formLegend                               =
->   runSteps
->     [OpenRow "#header"
->    , Blanks 5
->    , AddCaptionL 30 "name"
->    , AddCaptionL 25 "instrument"
->    , AddCaptionL 14 "duration"
->    , AddCaptionL 10 "concert"
->    , AddCaptionL 12 "written"
->    , AddCaptionL 20 "params"
->    , AddCaptionL 10 "volume"]
+>         [runSteps steps | not (VB.null vpn)]
 >
 > formPNotes              :: PassageNote → [TabStep]
 > formPNotes (PassageNote pc nad dur pWritten)
 >                                          =
->     [  OpenRow "#stuff"
+>     [  Row "#stuff"
 >      , linkMaybe "name"         (fmap T.show (nad ^. nadName))
 >      , linkMaybe "instrument"   (fmap T.show (pc ^. pcInst))
 >      , linkTo "duration"        (T.show dur)
@@ -96,9 +97,9 @@ summarize incoming passage =====================================================
 >      , linkTo "volume"          (T.show (nad ^. nadVolume))]
 >   where
 >     linkMaybe          :: Text → Maybe Text → TabStep
->     linkMaybe link                       = maybe (LinkToOther formLegend link "") (LinkToOther formLegend link)
+>     linkMaybe link                       = maybe (Under legend link "") (Under legend link)
 >     linkTo             :: Text → Text → TabStep
->     linkTo                               = LinkToOther formLegend
+>     linkTo                               = Under legend
 >
 >     apConcert                            = if 0 == pc ^. pcXpo
 >                                              then pWritten
