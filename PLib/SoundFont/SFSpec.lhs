@@ -15,6 +15,7 @@ April 16, 2023
 > import Data.Int ( Int8, Int16 )
 > import Data.IntSet (IntSet)
 > import qualified Data.IntSet             as IntSet
+> import Data.List
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
@@ -166,10 +167,10 @@ bootstrapping ==================================================================
 >
 > writeFileByTabSections    :: Text → [TabSection] -> IO ()
 > writeFileByTabSections path sections        = do
->   mapM_ (appendFile (T.unpack path) . T.unpack . renderTab) sections
+>   mapM_ (appendFile (T.unpack path) . T.unpack . renderTab) (intersperse tSep sections)
 >
 > writeReportByTabSections  :: Directives → Text → [TabSection] → IO ()
-> writeReportByTabSections dives fp eSections = do
+> writeReportByTabSections dives fp tSections = do
 >   tsStarted                              ← getZonedTime
 >   let prolog                             = runSteps
 >           [ Row "#prolog"
@@ -182,7 +183,7 @@ bootstrapping ==================================================================
 >             , Row "#The End"
 >             , Unblocked "The End"]
 >
->   writeFileByTabSections fp ([prolog] ++ eSections ++ [epilog])
+>   writeFileByTabSections fp ([prolog] ++ tSections ++ [epilog])
 >
 >   let tab                                = runSteps
 >         [  Row "#wrote"

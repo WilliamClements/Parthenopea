@@ -9,7 +9,7 @@ October 5, 2025
 > module PLib.SoundFont.ScanReport ( writeScanReport ) where
 >
 > import qualified Control.Monad           as CM
-> import Data.List ( sortOn )
+> import Data.List
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Ord ( Down(Down) )
@@ -23,7 +23,25 @@ October 5, 2025
 > import PLib.SoundFont.Scoring
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.TabSection
-  
+
+Main legends for Scan report ==========================================================================================
+
+> legendSummary          :: TabSection
+> legendSummary                            = runSteps
+>   [  Row "#stuff"
+>    , CaptionL 16 "count"
+>    , CaptionL 24 "disposition"
+>    , CaptionL 32 "impact"
+>    , CaptionL 52 "function"]
+>
+> legendScan             :: TabSection
+> legendScan                               = runSteps
+>   [  Row "#stuff"
+>    , CaptionL 24 "disposition"
+>    , CaptionL 32 "impact"
+>    , CaptionL 52 "function"
+>    , CaptionL 80 "clue"]
+
 executive =============================================================================================================
 
 > writeScanReport        :: Directives → VB.Vector SFFileBoot → ResultDispositions → IO ()
@@ -48,6 +66,7 @@ executive ======================================================================
 >     dives
 >     reportScanName
 >     (basics ++ more)
+>
 >   where
 >     fName                                = "writeScanReport"
 >
@@ -60,26 +79,23 @@ executive ======================================================================
 >         bump dispo                       = Map.insertWith (+) dispo 1
 >         get trip                         = (trip.sDisposition, trip.sImpact, trip.sFunction)
 >
->         emitHisto      :: ((Disposition, Impact, Text), Int) → TabSection
+>         emitHisto      :: ((Disposition, Impact, Text), Int) → [TabStep]
 >         emitHisto ((dispo, impact, function), count)
 >                                          = 
->           runSteps
 >             [  Row "#stuff"
->              , CaptionL 16 (T.show count)
->              , CaptionL 24 (T.show dispo)
->              , CaptionL 32 (T.show impact)
->              , CaptionL 52 function]
+>              , Under legendSummary "count"        (T.show count)
+>              , Under legendSummary "disposition"  (T.show dispo)
+>              , Under legendSummary "impact"       (T.show impact)
+>              , Under legendSummary "function"     function]
 >       in
->         emitHisto $ head hs -- WOX
+>         runSteps $ concatMap emitHisto hs
 >
 >     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [TabSection]
->     procMap sm                           = concat $ Map.mapWithKey procKey sm
+>     procMap sm                           = singleton $ runSteps $ concat $ Map.mapWithKey procKey sm
 >
->     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabSection]
->     procKey k ssIn                       = if null ssOut
->                                              then []
->                                              else runSteps prolog : map procScan ssIn
->       where
+>     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabStep]
+>     procKey k ssIn                       =
+>       let
 >         skipList                         = if dives.dReportVerbosity.dForScan < (1/2)
 >                                              then [Accepted, Modified, NoChange]
 >                                              else []
@@ -87,20 +103,24 @@ executive ======================================================================
 >                                              where keep ss = ss.sDisposition `notElem` skipList
 >         sffileBoot                       = bootFiles VB.! wfile k
 >
->         prolog                           = 
+>         prolog         :: [TabStep]      = 
 >           [  Row "#stuff"
 >            , Unblocked $ T.show k
 >            , Blanks 5
 >            , Unblocked sffileBoot.zFilename
 >            , Blanks 5
 >            , Unblocked $ kname k sffileBoot.zFileArrays ]
+>       in
+>         if null ssOut
+>           then []
+>           else prolog ++ concatMap procScan ssIn    
 >
->     procScan           :: Scan → TabSection
->     procScan scan                    = runSteps
+>     procScan         :: Scan → [TabStep]
+>     procScan scan                      =
 >       [  Row "#stuff"
->        , CaptionL 24 (T.show scan.sDisposition)
->        , CaptionL 32 (T.show scan.sImpact)
->        , CaptionL 52 scan.sFunction
->        , Unblocked scan.sClue]
+>        , Under legendScan "disposition" (T.show scan.sDisposition)
+>        , Under legendScan "impact"      (T.show scan.sImpact)
+>        , Under legendScan "function"    scan.sFunction
+>        , Under legendScan "clue"        scan.sClue]
 
 The End

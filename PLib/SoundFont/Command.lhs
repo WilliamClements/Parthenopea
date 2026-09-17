@@ -112,24 +112,25 @@ The next layer down is the Runtime
 >                                              then allKinds
 >                                              else partitionEithers (Map.keys ding)
 >
+> banner                 :: Text → TabSection
+> banner name                              = runSteps
+>   [  Row "#stuff"
+>    , CaptionR 25 "renderSong"
+>    , Blanks 3
+>    , CaptionL 65 name]
+>
 > renderSong             :: SFRuntime → Song → IO ()
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
 >                                          = do
 >   tsStart                                ← getZonedTime
 >
->   let steps                              =
->         [  Row "#stuff"
->          , CaptionR 25 "renderSong"
->          , Blanks 3
->          , CaptionL 65 name]
->   TIO.putStr $ renderTab $ runSteps steps
+>   TIO.putStr $ renderTab $ banner name
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
->   let (emI, emP)       :: (Text, Text)   =
->         (T.concat $ map (renderTab . snd) esI, T.concat $ map (renderTab . snd) esP)
+>   let tAll             :: TabSection     = runSteps $ concatMap snd esI ++ concatMap snd esP
 >
->   TIO.putStr $ emI `T.append` emP
+>   TIO.putStr $ renderTab tAll
 >
 >     -- render song only if all OK
 >   if all fst esI && all fst esP

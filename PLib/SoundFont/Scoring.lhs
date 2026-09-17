@@ -258,7 +258,7 @@ use "matching as" cache ========================================================
 >   GMChoices {
 >     gmFound          :: Bool
 >   , gmPerGMKey       :: Maybe PerGMKey
->   , gmTabSection     :: TabSection}
+>   , gmTabSteps       :: [TabStep]}
 >   deriving (Eq, Ord)
 
 Scoring stuff =========================================================================================================
@@ -360,22 +360,19 @@ Scoring stuff ==================================================================
 >         pergm                            = mscored >>= (Just . pPerGMKey)
 >
 >         trueChoice kind scored           =
->           runSteps
->             [  Row "#data"
->              , Under invisibleGuide "GM" (showGM kind)
->              , Under invisibleGuide "file" (showPerGM scored)]
+>           [  Row "#data"
+>            , Under invisibleGuide "GM" (showGM kind)
+>            , Under invisibleGuide "file" (showPerGM scored)]
 >
 >         falseChoice kind                 =
->           runSteps
->             [  Row "#data"
->              , Under invisibleGuide "GM" (showGM kind)
->              , Under invisibleGuide "file" " not found"]
+>           [  Row "#data"
+>            , Under invisibleGuide "GM" (showGM kind)
+>            , Under invisibleGuide "file" " not found"]
 >
 >         specialChoice kind               =
->           runSteps
->             [  Row "#data"
->              , Under invisibleGuide "GM" (showGM kind)
->              , Under invisibleGuide "file" "(pseudo-instrument)"]
+>           [  Row "#data"
+>            , Under invisibleGuide "GM" (showGM kind)
+>            , Under invisibleGuide "file" "(pseudo-instrument)"]
            
 
 tournament starts here ================================================================================================

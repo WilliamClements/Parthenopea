@@ -10,6 +10,7 @@ September 3, 2026
 > module PLib.SoundFont.TabSection where
 >
 > import Control.Lens
+> import Data.List
 > import Data.Map.Strict (Map)
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
@@ -77,7 +78,7 @@ Lenses -------------------------------------------------------------------------
 Logic -----------------------------------------------------------------------------------------------------------------
 
 > renderTabs             :: [TabSection] → Text
-> renderTabs tabs                          = T.concat $ map renderTab tabs
+> renderTabs tabs                          = T.concat $ map renderTab (intersperse tSep tabs)
 >
 > renderTab              :: TabSection → Text
 > renderTab tab                            = VB.foldl' renderCell T.empty cells
@@ -114,13 +115,17 @@ Logic --------------------------------------------------------------------------
 >     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n) t (Just cur)
 >     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n) t (Just cur)
 >     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
->     eat tab (Under ts tCap tItem) _      = addCaption tab ts tCap tItem
->     eat tab (Row tag) _                  = tab & (tiRows %~ flip VB.snoc (TabRow tag VB.empty))
->                                                . (tiCursor .~ 0)
+>     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap tItem
+>     eat tab (Row tag) _                  =
+>       let
+>         newRow                           = TabRow tag VB.empty
+>       in
+>         tab & (tiRows %~ flip VB.snoc newRow)
+>             . (tiCursor .~ 0)
 >     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
 >
-> addCaption             :: TabSection → TabSection → Text → Text → TabSection
-> addCaption tab tabSrc tCap tItem         = addCell tab' newCell
+> underCaption           :: TabSection → TabSection → Text → Text → TabSection
+> underCaption tab tabSrc tCap tItem       = addCell tab' newCell
 >   where
 >     fName                                = "Under"
 >

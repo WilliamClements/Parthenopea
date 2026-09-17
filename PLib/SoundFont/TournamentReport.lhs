@@ -77,6 +77,7 @@ Main legend for Tournament report ==============================================
 >     weights          :: TabSection     =
 >         runSteps
 >           [   Row "#weights"
+>             , Under legend "overall" "weights"
 >             , Under legend "hints" (T.show 10)
 >             , Under legend "stereo" (T.show 2)
 >             , Under legend "24-bit" (T.show 0)
@@ -92,25 +93,25 @@ emit standard output text detailing what choices we made for rendering GM items 
 > printChoices           :: (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
 >                           → [InstrumentName]
 >                           → [NPInstrumentName]
->                           → ([(Bool, TabSection)], [(Bool, TabSection)])
+>                           → ([(Bool, [TabStep])], [(Bool, [TabStep])])
 > printChoices (zI, zP) is ps              = (map (extract zI) is, map (extract zP) ps)
 >   where
->     extract            :: ∀ a. (Ord a) ⇒ Map a GMChoices → a → (Bool, TabSection)
+>     extract            :: ∀ a. (Ord a) ⇒ Map a GMChoices → a → (Bool, [TabStep])
 >     extract choices kind                 = (found, tab) -- WOX
 >                                              where GMChoices found _ tab = choices Map.! kind
 >
 > dumpContestants        :: ∀ a. (Ord a, Show a, SFScorable a) ⇒ a → [PerGMScored] → [TabSection]
-> dumpContestants kind contestants         = [prolog] ++ ex ++ [epilog]
+> dumpContestants kind contestants         = [prolog] ++ [ex] ++ [epilog]
 >   where
 >     prolog, epilog     :: TabSection
->     ex                 :: [TabSection]
+>     ex                 :: TabSection
 >
 >     prolog                               = runSteps [Row "#prolog", CaptionL 50 $ showGM kind]
->     ex                                   = map dumpContestant contestants
+>     ex                                   = runSteps $ concatMap dumpContestant contestants
 >     epilog                               = runSteps [Row "#epilog"]
 >
-> dumpContestant         :: PerGMScored → TabSection
-> dumpContestant scored                    = runSteps ex
+> dumpContestant         :: PerGMScored → [TabStep]
+> dumpContestant scored                    = ex
 >   where
 >     showAkr            :: Double         = roundBy 10 scored.pAgainstKindResult
 >     dubs                                 = VB.fromList scored.pArtifactGrade.pEmpiricals
