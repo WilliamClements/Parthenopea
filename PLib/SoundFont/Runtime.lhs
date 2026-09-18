@@ -75,9 +75,9 @@ cache SoundFont data that is only needed for Runtime ===========================
 >                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
 >                                              (candI, candP)
 >
->   CM.when (dives.dReportVerbosity.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
+>   CM.when (verbo.dForTournament > 0)     (writeTournamentReport dives vFilesBoot (sortedI, sortedP))
 >   ((wonI, wonP), rd')                    ← establishWinners rost (sortedI, sortedP) rd
->   CM.when (dives.dReportVerbosity.dForScan > 0)           (writeScanReport dives vFilesBoot rd')
+>   CM.when (verbo.dForScan > 0)           (writeScanReport dives vFilesBoot rd')
 >
 >   let actions          :: IntMap IntSet  = makeActions (wonI, wonP)
 >   let runtimeFiles                       = equipRuntime vFilesBoot perIs actions
@@ -91,6 +91,7 @@ cache SoundFont data that is only needed for Runtime ===========================
 >   instrumentMap                          ← prepareInstruments prerunt (wonI, wonP)
 >   return prerunt{zInstrumentMap = instrumentMap}
 >   where
+>     verbo                                = dives.dReportVerbosity
   
 "actions" =============================================================================================================
            map FileIndex into [InstIndex] so we can tell:
@@ -120,15 +121,14 @@ cache SoundFont data that is only needed for Runtime ===========================
            transfer data from SFFileBoot collection to SFFileRuntime collection
            the former needs lots of space and the latter benefits from data compactness
 
->     equipRuntime         :: VB.Vector SFFileBoot → Map PerGMKey PerInstrument → IntMap IntSet → IntMap SFFileRuntime
+>     equipRuntime       :: VB.Vector SFFileBoot → Map PerGMKey PerInstrument → IntMap IntSet → IntMap SFFileRuntime
 >     equipRuntime vFiles perIs actions    = IntMap.fromList $ mapMaybe equipOne (VB.toList vFiles)
 >       where
->         equipOne         :: SFFileBoot → Maybe (Int, SFFileRuntime)
 >         equipOne sffile                  = sffile.zWordFBoot `IntMap.lookup` actions >>= runtimeize sffile
->
 >         runtimeize sffile insts          =    
 >           let
->             getPerI inst                 = perIs Map.! stdPerGMKey sffile.zWordFBoot inst
+>             getPerI    :: Int → PerInstrument
+>             getPerI inst                 = perIs Map.! PerGMKey sffile.zWordFBoot (fromIntegral inst) Nothing
 >
 >             newPerI                      = IntMap.fromSet getPerI insts
 >             pzdb                         = 

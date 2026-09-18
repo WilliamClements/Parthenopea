@@ -11,7 +11,7 @@ September 3, 2026
 >
 > import Control.Lens
 > import Data.List
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Text ( Text )
@@ -52,17 +52,18 @@ Types --------------------------------------------------------------------------
 >
 > data TabSection                          =
 >   TabSection {
->     _tiRows            :: VB.Vector TabRow
+>     _tiRows            :: [TabRow]
 >   , _tiCellMap         :: Map Text (Int, Int)
 >   , _tiCursor          :: Int}
 >   deriving (Eq, Ord, Show)
-> defTab                                   = TabSection VB.empty Map.empty 0
+> defTab                                   = TabSection [] Map.empty 0
 
 > data TabStep where
 >   Blanks               :: Int → TabStep
 >   CaptionC             :: Int → Text → TabStep
 >   CaptionL             :: Int → Text → TabStep
 >   CaptionR             :: Int → Text → TabStep
+>   Recaption            :: TabSection → Text → TabStep
 >   Row                  :: Text → TabStep
 >   Unblocked            :: Text → TabStep
 >   Under                :: TabSection → Text → Text → TabStep
@@ -81,9 +82,9 @@ Logic --------------------------------------------------------------------------
 > renderTabs tabs                          = T.concat $ map renderTab (intersperse tSep tabs)
 >
 > renderTab              :: TabSection → Text
-> renderTab tab                            = VB.foldl' renderCell T.empty cells
+> renderTab tab                            = foldl' renderCell T.empty cells
 >   where
->     cells                                = VB.concatMap addReturn (tab ^. tiRows)
+>     cells                                = VB.concat (map addReturn (tab ^. tiRows))
 >     addReturn row                        = VB.snoc (row ^. rowCells) tcReturn 
 >
 > renderCell             :: Text → TabCell → Text
@@ -101,31 +102,32 @@ Logic --------------------------------------------------------------------------
 > runSteps                                 = continueSteps defTab  
 >
 > continueSteps          :: TabSection → [TabStep] → TabSection
-> continueSteps                            = foldl' cook                
+> continueSteps tab steps                  = foldl' cook tab steps
 >   where
 >     cook               :: TabSection → TabStep → TabSection
 >     cook tab step                        =
 >       let
->         lastRow                          = VB.last $ tab ^. tiRows
+>         lastRow                          = last $ tab ^. tiRows
 >       in
->         eat tab step (VB.length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
+>         eat tab step (length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
 >
 >     eat                :: TabSection → TabStep → (Int, Int) → TabSection
 >     eat tab (CaptionL n t) cur           = addTextItem tab (tcsLeft n) t (Just cur)
 >     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n) t (Just cur)
 >     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n) t (Just cur)
 >     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
->     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap tItem
+>     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap (Just tItem)
+>     eat tab (Recaption ts tCap) _        = underCaption tab ts tCap Nothing
 >     eat tab (Row tag) _                  =
 >       let
 >         newRow                           = TabRow tag VB.empty
 >       in
->         tab & (tiRows %~ flip VB.snoc newRow)
+>         tab & (tiRows %~ flip snoc newRow)
 >             . (tiCursor .~ 0)
 >     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
 >
-> underCaption           :: TabSection → TabSection → Text → Text → TabSection
-> underCaption tab tabSrc tCap tItem       = addCell tab' newCell
+> underCaption           :: TabSection → TabSection → Text → Maybe Text → TabSection
+> underCaption tab tabSrc tCap mtItem      = addCell tab' newCell
 >   where
 >     fName                                = "Under"
 >
@@ -134,7 +136,7 @@ Logic --------------------------------------------------------------------------
 >         (invokeError $ T.unwords [fName, "Broken caption link in a TabSection", tCap, tItem])
 >         (tCap `Map.lookup` (tabSrc ^. tiCellMap))
 >
->     linkRow                              = (tabSrc ^. tiRows) VB.! ix
+>     linkRow                              = (tabSrc ^. tiRows) !! ix
 >     linkCell                             = (linkRow ^. rowCells) VB.! jx
 >
 >     diff                                 = (linkCell ^. cellStart) - (tab ^. tiCursor)
@@ -144,6 +146,7 @@ Logic --------------------------------------------------------------------------
 >       | diff < 0                         = error "bad TabSection"
 >       | otherwise                        = addCell tab (tcBlanks diff)
 >
+>     tItem                                = fromMaybe tCap mtItem
 >     newCell                              =
 >       TabCell (linkCell ^. cellStyle) tItem (tab' ^. tiCursor)
 >
@@ -157,14 +160,10 @@ Logic --------------------------------------------------------------------------
 > addCell                :: TabSection → TabCell → TabSection
 > addCell tab cell                         =
 >   let
->     rowIx              :: Int            = VB.length (tab ^. tiRows) - 1
->     oldRows                              = VB.slice 0 rowIx (tab ^. tiRows)
->     curRow                               = (tab ^. tiRows) VB.! rowIx
->     updatedRow                           = curRow & rowCells %~ (`VB.snoc` cell)
->
->     cell'                                = cell & cellStart .~ (tab ^. tiCursor)
+>     cell'                                = cell & (cellStart .~ (tab ^. tiCursor))
+>     updatedRow                           = last (tab ^. tiRows) & (rowCells %~ (`VB.snoc` cell'))
 >   in
->     tab & (tiRows .~ (oldRows `VB.snoc` updatedRow))
+>     tab & (tiRows %~ (flip snoc updatedRow . init))
 >         & (tiCursor +~ (cell' ^. cellStyle . cellWidth))
 
 Boilerplate helpers ---------------------------------------------------------------------------------------------------

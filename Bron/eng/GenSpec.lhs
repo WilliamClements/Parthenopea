@@ -16,9 +16,9 @@ July 12, 2026
 > import Data.Int ( Int8, Int16 )
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
-> import Data.Set (Set)
+> import Data.Set ( Set )
 > import qualified Data.Set                as Set
 > import Data.Maybe
 > import Data.Text ( Text )

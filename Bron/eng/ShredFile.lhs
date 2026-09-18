@@ -16,7 +16,7 @@ May 28, 2026
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
 > import qualified Data.IntSet             as IntSet
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Text ( Text )

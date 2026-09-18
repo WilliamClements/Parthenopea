@@ -10,7 +10,7 @@ August 3, 2026
 > module PLib.Music.SirenWork where
 >
 > import Control.Lens hiding ( element )
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import Data.Text (Text)
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
@@ -31,7 +31,7 @@ Utilities ======================================================================
 >     labor n
 >       | n < 21                           = "illegal NPI pitch"
 >       | n < 35                           = rangeNPI n
->       | n < 82                          = T.show (toEnum (n - 35)::PercussionSound)
+>       | n < 82                           = T.show (toEnum (n - 35)::PercussionSound)
 >       | n <= 108                         = rangeNPI n
 >       | otherwise                        = "illegal NPI pitch"
 >     rangeNPI n                           =
@@ -62,7 +62,7 @@ Utilities ======================================================================
 > showNPI npi                              =
 >   let
 >     fName                                = "showNPI"
->     addendum           :: Text           = "(" `T.append` T.show npi `T.append` ")"
+>     addendum           :: Text           = "(p" `T.append` T.show npi `T.append` ")"
 >   in
 >     profess
 >       (0 <= npi && npi < 128)

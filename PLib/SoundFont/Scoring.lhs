@@ -201,26 +201,20 @@ use "matching as" cache ========================================================
 >   , pEmpiricals        :: [Double]}
 >   deriving (Show)
 >
-> weighHints             :: Rational
 > weighStereo            :: Rational
-> weigh24Bit             :: Rational
 > weighResolution        :: Rational
 > weighConformance       :: Rational
 > weighFuzziness         :: Rational
 >
 > ssWeights              :: [Double]
-> ssWeights                                = [ fromRational weighHints
->                                            , fromRational weighStereo
->                                            , fromRational weigh24Bit
+> ssWeights                                = [ fromRational weighStereo
 >                                            , fromRational weighResolution
 >                                            , fromRational weighConformance
 >                                            , fromRational weighFuzziness ]
 > showWeights            :: Int → Text
 > showWeights _                            = T.concat $ map T.show ssWeights
 >
-> weighHints                               = 10
 > weighStereo                              = 2
-> weigh24Bit                               = 0
 > weighResolution                          = 3/2
 > weighConformance                         = 3
 > weighFuzziness                           = 3
@@ -359,10 +353,13 @@ Scoring stuff ==================================================================
 >         mscored                          = Map.lookup k m
 >         pergm                            = mscored >>= (Just . pPerGMKey)
 >
->         trueChoice kind scored           =
+>         trueChoice kind (PerGMScored _ _ _ (PerGMKey ifile _ _) szI mszP)
+>                                          =
 >           [  Row "#data"
 >            , Under invisibleGuide "GM" (showGM kind)
->            , Under invisibleGuide "file" (showPerGM scored)]
+>            , Under invisibleGuide "file" (T.show ifile)
+>            , Under invisibleGuide "iname" szI
+>            , Under invisibleGuide "pname" (fromMaybe "" mszP)]
 >
 >         falseChoice kind                 =
 >           [  Row "#data"
@@ -479,9 +476,7 @@ tournament starts here =========================================================
 >         computeGrade pzs                 = gradeEmpiricals (Grader ssWeights 500) empiricals
 >           where
 >             zs                           = LazyI.elems pzs
->             empiricals :: [Double]       = [   1.0
->                                              , fromRational $ scoreBool $ isStereoInst zs
->                                              , fromRational $ scoreBool $ is24BitInst zs
+>             empiricals :: [Double]       = [   fromRational $ scoreBool $ isStereoInst zs
 >                                              , computeResolution zs
 >                                              , fromRational $ scoreBool $ all zoneConforms zs
 >                                              , fuzz]

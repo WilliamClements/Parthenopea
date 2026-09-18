@@ -15,7 +15,7 @@ December 12, 2022
 > import Data.Array.Unboxed
 > import qualified Data.Bifunctor          as BF
 > import Data.List hiding (transpose)
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Ord ( comparing )

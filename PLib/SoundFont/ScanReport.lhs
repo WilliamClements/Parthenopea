@@ -8,7 +8,6 @@ October 5, 2025
 
 > module PLib.SoundFont.ScanReport ( writeScanReport ) where
 >
-> import qualified Control.Monad           as CM
 > import Data.List
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
@@ -16,8 +15,6 @@ October 5, 2025
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
-> import Debug.Trace ( traceIO )
-> import PLib.Debug
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring
@@ -47,8 +44,6 @@ executive ======================================================================
 > writeScanReport        :: Directives → VB.Vector SFFileBoot → ResultDispositions → IO ()
 > writeScanReport dives bootFiles rd
 >                                          = do
->   CM.when diagnosticsEnabled             (traceIO $ unwords [fName, show rd])
->
 >   -- output all selections to the report file
 >   let esSampleSummary                    = summarize rd.preSampleDispos
 >   let esInstSummary                      = summarize rd.preInstDispos
@@ -58,7 +53,7 @@ executive ======================================================================
 >   let esPreZoneScan                      = procMap rd.preZoneDispos
 >
 >   let basics           :: [TabSection]  = [esSampleSummary, esInstSummary, esPreZoneSummary]
->   let more             :: [TabSection]  = if dives.dReportVerbosity.dForScan < (1/3)
+>   let more             :: [TabSection]  = if verbo.dForScan < (1/3)
 >                                             then []
 >                                             else esSampleScan ++ esInstScan ++ esPreZoneScan
 >
@@ -68,7 +63,7 @@ executive ======================================================================
 >     (basics ++ more)
 >
 >   where
->     fName                                = "writeScanReport"
+>     verbo                                = dives.dReportVerbosity
 >
 >     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → TabSection
 >     summarize sm                         =
@@ -96,7 +91,7 @@ executive ======================================================================
 >     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabStep]
 >     procKey k ssIn                       =
 >       let
->         skipList                         = if dives.dReportVerbosity.dForScan < (1/2)
+>         skipList                         = if verbo.dForScan < (1/2)
 >                                              then [Accepted, Modified, NoChange]
 >                                              else []
 >         ssOut                            = filter keep ssIn

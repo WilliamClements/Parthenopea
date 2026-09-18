@@ -108,23 +108,27 @@ The next layer down is the Runtime
 >       -- here's the heart of the coconut
 >       mapM_ (renderSong runt) songs)
 >   where
->     identifyRoster ding songs            = if not defDirectives.narrowRosterForBoot || null songs
+>     identifyRoster ding songs            = if not dives.narrowRosterForBoot || null songs
 >                                              then allKinds
 >                                              else partitionEithers (Map.keys ding)
 >
-> banner                 :: Text → TabSection
-> banner name                              = runSteps
+> banner                 :: TabSection
+> banner                                   = runSteps
+>   [  Row "#legend"
+>    , CaptionL 80 "renderSong"]
+>
+> showSong               :: Text → TabSection
+> showSong name                            = runSteps
 >   [  Row "#stuff"
->    , CaptionR 25 "renderSong"
->    , Blanks 3
->    , CaptionL 65 name]
+>    , Under banner "renderSong" name]
 >
 > renderSong             :: SFRuntime → Song → IO ()
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)
 >                                          = do
 >   tsStart                                ← getZonedTime
 >
->   TIO.putStr $ renderTab $ banner name
+>   TIO.putStr $ renderTab banner
+>   TIO.putStr $ renderTab $ showSong name
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps

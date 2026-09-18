@@ -18,7 +18,6 @@ October 5, 2025
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
-> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time
@@ -63,49 +62,70 @@ unit tests =====================================================================
 
 check all the incoming music for instrument range violations ==========================================================
 
+> nameLegend             :: TabSection     = runSteps
+>   [  Row "#legend"
+>    , CaptionL 75 "name"]
+>
+> statsLegend            :: TabSection     = runSteps
+>    [ Row "#legend"
+>    , CaptionL 15 "songTime"
+>    , CaptionL 15 "noteCount"]
+>
+> shredLegend            :: TabSection     = runSteps
+>   [  Row "#legend"
+>    , CaptionL 22 "GMKind"
+>    , CaptionL 22 "(working range)"
+>    , CaptionL 8 "lowest"
+>    , Blanks 3
+>    , CaptionL 8 "lowStatus"
+>    , CaptionR 8 "highest"
+>    , Blanks 3
+>    , CaptionL 8 "highStatus"
+>    , CaptionL 15 "note count"
+>    , CaptionL 20 "alternative"]
+>
 > writeRangesReport      :: Directives → [Song] → IO ()
 > writeRangesReport dives songs            = do
->   CM.when diagnosticsEnabled             (TIO.putStrLn $ T.unwords [fName, "--", T.show $ length songs, "songs"])
->   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
+>   let ding             :: Map GMKind Shred
+>                                          = Map.unionsWith combineShreds (map _shreds songs)
+>   let esAll            :: [TabSection]   = concatMap doSong songs
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
->   let esAll                              = concatMap doSong songs
->   let esPrefix                           = runSteps
->         [  Row "#stuff"
->          , CaptionL 22 "GMKind"
->          , CaptionL 22 "(working range)"
->          , CaptionL 8 "lowest"
->          , Blanks 3
->          , CaptionL 8 "*status"
->          , CaptionR 8 "highest"
->          , Blanks 3
->          , CaptionL 8 "*status"
->          , CaptionL 15 "note count"
->          , CaptionL 20 "alternative"
->          , Row "#white space"]
->   let esRollup                          = if 1 < length songs
->                                             then doSong rollup
->                                             else [defTab]
->   writeReportByTabSections dives reportRangesName ([esPrefix] ++ esAll ++ esRollup)
+>   let esRollup                           = if 1 < length songs
+>                                              then doSong rollup
+>                                              else [defTab]
+>   writeReportByTabSections dives reportRangesName ( esAll ++ esRollup )
 >   where
 >     fName                                = "writeRangesReport"
 >
 >     doSong             :: Song → [TabSection]
 >     doSong song                          =
->       runSteps
->         [  Row "#song"
->          , CaptionL 75 (song ^. songName)
->          , CaptionL 60 (songTimeAndNoteCount song)
->          , Row "#white space"] : [doMusic (song ^. shreds)]
->     doMusic            :: Map GMKind Shred → TabSection
->     doMusic ding'                        =  runSteps $ concatMap (uncurry doGMKind) (Map.assocs ding')
+>       let
+>         (sec, notes)                     = songTimeAndNoteCount song
+>         songSteps, shredSteps
+>                        :: [TabStep] 
+>         songSteps                        =
+>           [  Row "#stuff"
+>            , Under nameLegend "name"                (song ^. songName)
+>            , Row "#recaption"
+>            , Recaption statsLegend "songTime"
+>            , Recaption statsLegend "noteCount"
+>            , Row "#stuff"
+>            , Under statsLegend "songTime"           (formatSeconds (2*sec))
+>            , Under statsLegend "noteCount"          (T.show notes)]
+>         shredSteps                       = concatMap (uncurry doGMKind) (Map.assocs (song ^. shreds))
+>       in
+>         [runSteps songSteps, runSteps shredSteps]
+>
 >     doGMKind           :: GMKind → Shred → [TabStep]
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind
 >       where
 >         lo                               = fst (shred ^. shLowNote)
 >         hi                               = fst (shred ^. shHighNote)
 >
->         this                             = fromLeft (invokeError fName) gmkind
+>         this                             = fromLeft
+>                                              (invokeError $ T.unwords [fName, "wrong kind"])
+>                                              gmkind
 >         alt                              = findBetterInstrument this (lo, hi)
 >         strAlt                           = if isLeft gmkind && (alt /= this) 
 >                                              then T.show alt
@@ -113,25 +133,21 @@ check all the incoming music for instrument range violations ===================
 >         doInstrument       :: InstrumentName → [TabStep]
 >         doInstrument kind                =
 >           [  Row "#stuff"
->            , CaptionL 22 (showGM kind)
->            , CaptionL 22 (T.show (instrumentPitchRange kind))
->            , CaptionL 8 (T.show (pitch lo))
->            , Blanks 3
->            , CaptionL 8 (indicator lo)
->            , CaptionL 8 (T.show (pitch hi))
->            , Blanks 3
->            , CaptionL 8 (indicator hi)
->            , CaptionL 10 (T.show (shred ^. shCount))
->            , Blanks 5
->            , CaptionL 20 strAlt]
+>            , Under shredLegend "GMKind"             (showGM kind)
+>            , Under shredLegend "(working range)"    (T.show (instrumentPitchRange kind))
+>            , Under shredLegend "lowest"             (T.show (pitch lo))
+>            , Under shredLegend "lowStatus"          (indicator lo)
+>            , Under shredLegend "highest"            (T.show (pitch hi))
+>            , Under shredLegend "highStatus"         (indicator hi)
+>            , Under shredLegend "note count"         (T.show (shred ^. shCount))
+>            , Under shredLegend "alternative"        strAlt]
 >           
 >         doPercussion       :: NPInstrumentName → [TabStep]
 >         doPercussion npi                =
 >           [  Row "#stuff"
->            , CaptionL 22 (showGM npi)
->            , CaptionL 22 (T.show (pitch npi))
->            , Blanks 38
->            , CaptionL 15 (T.show (shred ^. shCount)) ]
+>            , Under shredLegend "GMKind"             (showGM npi)
+>            , Under shredLegend "(working range)"    (T.show (fromEnum npi))
+>            , Under shredLegend "note count"         (T.show (shred ^. shCount)) ]
 >
 >         mrange                           =
 >           case gmkind of
@@ -141,15 +157,14 @@ check all the incoming music for instrument range violations ===================
 >                                              then "*in"
 >                                              else "*out!!"
 >
-> songTimeAndNoteCount   :: Song → Text
-> songTimeAndNoteCount (Song _ music shreds nms)                =
->   let
+> songTimeAndNoteCount   :: Song → (Rational, Int)
+> songTimeAndNoteCount (Song _ music shreds nms)
+>                                          = (sec, notes)
+>   where
 >     sec                :: Rational       = if null nms
 >                                              then dur music
 >                                              else maximum (concat nms) ^. smTime
 >     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
->   in
->     T.unwords [formatSeconds (2*sec), "= song time", T.show notes, "= note count"]
 >
 > emitSongTime           :: Double → ZonedTime → ZonedTime → TabSection
 > emitSongTime durS tsStart tsFinish       = runSteps

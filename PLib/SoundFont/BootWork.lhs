@@ -17,7 +17,7 @@ July 20, 2026
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.IntSet ( IntSet )
 > import qualified Data.IntSet             as IntSet
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Text ( Text )
 > import PLib.Repro.Smashing

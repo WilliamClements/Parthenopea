@@ -7,9 +7,7 @@ Boot
 William Clements
 January 21, 2025
 
-> module PLib.SoundFont.Boot (
->           FileSurvey(..)
->         , surveyInstruments ) where
+> module PLib.SoundFont.Boot ( surveyInstruments ) where
 >
 > import qualified Codec.SoundFont         as F
 > import Control.Applicative
@@ -24,7 +22,7 @@ January 21, 2025
 > import qualified Data.IntSet             as IntSet
 > import Data.List 
 > import qualified Data.Map.Lazy           as Lazy
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Ratio ( (%) )

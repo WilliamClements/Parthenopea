@@ -21,7 +21,7 @@ November 6, 2023
 > import Data.Graph (Graph)
 > import qualified Data.Graph              as Graph
 > import Data.List ( iterate' )
-> import Data.Map.Strict (Map)
+> import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.MemoTrie
