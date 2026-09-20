@@ -27,6 +27,7 @@ Types --------------------------------------------------------------------------
 >    JustLeft :: Justification
 >    JustRight :: Justification
 >    JustCenter :: Justification
+>    JustUnblocked :: Justification
 >    deriving (Enum, Eq, Ord, Show)
 >
 > data TabCellStyle                        =
@@ -52,17 +53,19 @@ Types --------------------------------------------------------------------------
 >
 > data TabSection                          =
 >   TabSection {
->     _tiRows            :: [TabRow]
+>     _tiName            :: Text
+>   , _tiRows            :: [TabRow]
 >   , _tiCellMap         :: Map Text (Int, Int)
 >   , _tiCursor          :: Int}
 >   deriving (Eq, Ord, Show)
-> defTab                                   = TabSection [] Map.empty 0
+> defTab                                   = TabSection "" [] Map.empty 0
 
 > data TabStep where
 >   Blanks               :: Int → TabStep
 >   CaptionC             :: Int → Text → TabStep
 >   CaptionL             :: Int → Text → TabStep
 >   CaptionR             :: Int → Text → TabStep
+>   CaptionU             :: Text → TabStep
 >   Recaption            :: TabSection → Text → TabStep
 >   Row                  :: Text → TabStep
 >   Unblocked            :: Text → TabStep
@@ -94,29 +97,31 @@ Logic --------------------------------------------------------------------------
 >     justification                        = cell ^. (cellStyle . cellJust)
 >     rendered                             =
 >       case justification of
+>         JustCenter                       → T.center width        ' ' (cell ^. cellText)
 >         JustLeft                         → T.justifyLeft width   ' ' (cell ^. cellText)
 >         JustRight                        → T.justifyRight width  ' ' (cell ^. cellText)
->         JustCenter                       → T.center width        ' ' (cell ^. cellText)
+>         JustUnblocked                    → cell ^. cellText
 >
-> runSteps               :: [TabStep] → TabSection
-> runSteps                                 = continueSteps defTab  
+> runSteps               :: Text → [TabStep] → TabSection
+> runSteps name                            = continueSteps (defTab & (tiName .~ name))
 >
 > continueSteps          :: TabSection → [TabStep] → TabSection
 > continueSteps tab steps                  = foldl' cook tab steps
 >   where
 >     cook               :: TabSection → TabStep → TabSection
+>     eat                :: TabSection → TabStep → (Int, Int) → TabSection
+>
 >     cook tab step                        =
 >       let
 >         lastRow                          = last $ tab ^. tiRows
->       in
->         eat tab step (length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
+>         cur                              = (length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
+>       in eat tab step cur
 >
->     eat                :: TabSection → TabStep → (Int, Int) → TabSection
+>     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
+>     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n) t (Just cur)
 >     eat tab (CaptionL n t) cur           = addTextItem tab (tcsLeft n) t (Just cur)
 >     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n) t (Just cur)
->     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n) t (Just cur)
->     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
->     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap (Just tItem)
+>     eat tab (CaptionU t) cur             = addTextItem tab (tcsLeft (T.length t)) t (Just cur)
 >     eat tab (Recaption ts tCap) _        = underCaption tab ts tCap Nothing
 >     eat tab (Row tag) _                  =
 >       let
@@ -125,6 +130,7 @@ Logic --------------------------------------------------------------------------
 >         tab & (tiRows %~ flip snoc newRow)
 >             . (tiCursor .~ 0)
 >     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
+>     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap (Just tItem)
 >
 > underCaption           :: TabSection → TabSection → Text → Maybe Text → TabSection
 > underCaption tab tabSrc tCap mtItem      = addCell tab' newCell
@@ -143,7 +149,7 @@ Logic --------------------------------------------------------------------------
 >
 >     tab'
 >       | diff == 0                        = tab
->       | diff < 0                         = error "bad TabSection"
+>       | diff < 0                         = invokeError $ T.unwords [fName, "bad Caption", tCap]
 >       | otherwise                        = addCell tab (tcBlanks diff)
 >
 >     tItem                                = fromMaybe tCap mtItem
@@ -154,8 +160,7 @@ Logic --------------------------------------------------------------------------
 > addTextItem tab style t mspot            = addCell (maybe tab spotTab mspot) newCell
 >   where
 >     spotTab spot                         = tab & (tiCellMap %~ Map.insert t spot)
->     newCell                              =
->       TabCell style t (tab ^. tiCursor)
+>     newCell                              = TabCell style t (tab ^. tiCursor)
 >
 > addCell                :: TabSection → TabCell → TabSection
 > addCell tab cell                         =
@@ -181,6 +186,6 @@ Boilerplate helpers ------------------------------------------------------------
 > tcUnblocked            :: Text → TabCell
 > tcUnblocked t                            = TabCell (tcsLeft $ T.length t) t 0
 >
-> tSep                   :: TabSection     = runSteps [Row "sep"]
+> tSep                   :: TabSection     = runSteps "tSep" [Row "sep"]
 
 The End

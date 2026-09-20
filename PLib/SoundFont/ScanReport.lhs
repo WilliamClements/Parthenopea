@@ -14,6 +14,7 @@ October 5, 2025
 > import Data.Ord ( Down(Down) )
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import Data.Time
 > import qualified Data.Vector.Strict      as VB
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
@@ -24,42 +25,60 @@ October 5, 2025
 Main legends for Scan report ==========================================================================================
 
 > legendSummary          :: TabSection
-> legendSummary                            = runSteps
->   [  Row "#stuff"
+> legendSummary                            = runSteps "summary"
+>   [  Row "#legend"
 >    , CaptionL 16 "count"
 >    , CaptionL 24 "disposition"
 >    , CaptionL 32 "impact"
->    , CaptionL 52 "function"]
+>    , CaptionU "function"]
+>
+> emitHisto              :: ((Disposition, Impact, Text), Int) → [TabStep]
+> emitHisto ((dispo, impact, function), count)
+>                                          = 
+>   [  Row "#stuff"
+>    , Under legendSummary "count"        (T.show count)
+>    , Under legendSummary "disposition"  (T.show dispo)
+>    , Under legendSummary "impact"       (T.show impact)
+>    , Under legendSummary "function"     function]
 >
 > legendScan             :: TabSection
-> legendScan                               = runSteps
->   [  Row "#stuff"
+> legendScan                               = runSteps "scan"
+>   [  Row "#legend"
 >    , CaptionL 24 "disposition"
 >    , CaptionL 32 "impact"
 >    , CaptionL 52 "function"
->    , CaptionL 80 "clue"]
+>    , CaptionU "clue"]
+>
+> procScan               :: Scan → [TabStep]
+> procScan scan                            =
+>   [  Row "#stuff"
+>    , Under legendScan "disposition" (T.show scan.sDisposition)
+>    , Under legendScan "impact"      (T.show scan.sImpact)
+>    , Under legendScan "function"    scan.sFunction
+>    , Under legendScan "clue"        scan.sClue]
 
 executive =============================================================================================================
 
 > writeScanReport        :: Directives → VB.Vector SFFileBoot → ResultDispositions → IO ()
 > writeScanReport dives bootFiles rd
 >                                          = do
+>   tsStarted                              ← getZonedTime
 >   -- output all selections to the report file
->   let esSampleSummary                    = summarize rd.preSampleDispos
+>   let esSampleSummary  :: TabSection     = summarize rd.preSampleDispos
 >   let esInstSummary                      = summarize rd.preInstDispos
 >   let esPreZoneSummary                   = summarize rd.preZoneDispos
->   let esSampleScan                       = procMap rd.preSampleDispos
+>   let esSampleScan     :: [TabSection]   = procMap rd.preSampleDispos
 >   let esInstScan                         = procMap rd.preInstDispos
 >   let esPreZoneScan                      = procMap rd.preZoneDispos
 >
->   let basics           :: [TabSection]  = [esSampleSummary, esInstSummary, esPreZoneSummary]
->   let more             :: [TabSection]  = if verbo.dForScan < (1/3)
->                                             then []
->                                             else esSampleScan ++ esInstScan ++ esPreZoneScan
->
+>   let basics                             = [esSampleSummary, esInstSummary, esPreZoneSummary]
+>   let more                               = if verbo.dForScan < (1/3)
+>                                              then []
+>                                              else esSampleScan ++ esInstScan ++ esPreZoneScan
 >   writeReportByTabSections
 >     dives
 >     reportScanName
+>     tsStarted
 >     (basics ++ more)
 >
 >   where
@@ -73,20 +92,16 @@ executive ======================================================================
 >         histo ss smFold                  = foldr (bump . get) smFold ss
 >         bump dispo                       = Map.insertWith (+) dispo 1
 >         get trip                         = (trip.sDisposition, trip.sImpact, trip.sFunction)
->
->         emitHisto      :: ((Disposition, Impact, Text), Int) → [TabStep]
->         emitHisto ((dispo, impact, function), count)
->                                          = 
->             [  Row "#stuff"
->              , Under legendSummary "count"        (T.show count)
->              , Under legendSummary "disposition"  (T.show dispo)
->              , Under legendSummary "impact"       (T.show impact)
->              , Under legendSummary "function"     function]
 >       in
->         runSteps $ concatMap emitHisto hs
+>         runSteps "summarize" (concatMap emitHisto hs)
 >
 >     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [TabSection]
->     procMap sm                           = singleton $ runSteps $ concat $ Map.mapWithKey procKey sm
+>     procMap sm                           =
+>       let
+>         emitKey        :: [TabSection] → r → [Scan] → [TabSection]
+>         emitKey soFar k ss               = soFar ++ singleton (runSteps "emitKey" (procKey k ss))
+>       in
+>         Map.foldlWithKey emitKey [] sm
 >
 >     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabStep]
 >     procKey k ssIn                       =
@@ -109,13 +124,5 @@ executive ======================================================================
 >         if null ssOut
 >           then []
 >           else prolog ++ concatMap procScan ssIn    
->
->     procScan         :: Scan → [TabStep]
->     procScan scan                      =
->       [  Row "#stuff"
->        , Under legendScan "disposition" (T.show scan.sDisposition)
->        , Under legendScan "impact"      (T.show scan.sImpact)
->        , Under legendScan "function"    scan.sFunction
->        , Under legendScan "clue"        scan.sClue]
 
 The End

@@ -113,12 +113,12 @@ The next layer down is the Runtime
 >                                              else partitionEithers (Map.keys ding)
 >
 > banner                 :: TabSection
-> banner                                   = runSteps
+> banner                                   = runSteps "banner"
 >   [  Row "#legend"
 >    , CaptionL 80 "renderSong"]
 >
 > showSong               :: Text → TabSection
-> showSong name                            = runSteps
+> showSong name                            = runSteps "name"
 >   [  Row "#stuff"
 >    , Under banner "renderSong" name]
 >
@@ -127,12 +127,11 @@ The next layer down is the Runtime
 >                                          = do
 >   tsStart                                ← getZonedTime
 >
->   TIO.putStr $ renderTab banner
 >   TIO.putStr $ renderTab $ showSong name
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
->   let tAll             :: TabSection     = runSteps $ concatMap snd esI ++ concatMap snd esP
+>   let tAll             :: TabSection     = runSteps "renderSong" (concatMap snd esI ++ concatMap snd esP)
 >
 >   TIO.putStr $ renderTab tAll
 >
@@ -151,14 +150,12 @@ The next layer down is the Runtime
 >   where
 >     reMusic                              = do
 >       let (durS, sf)                     = renderSF2 music imap
->       TIO.putStrLn $ T.unwords ["reMusic durS", T.show durS]
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (T.unpack name ++ ".wav") durS sf
 >         else outFile (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
 >       (durS, vecDD)                      ← renderMidi nms imap
->       TIO.putStrLn $ T.unwords ["reMidi durS", T.show durS]
 >       outputVecToWav dives.synthSwitches.normalizingOutput (T.unpack name) vecDD
 >       return durS
 >
@@ -167,7 +164,7 @@ The next layer down is the Runtime
 >   let announce         :: [TabStep]      =
 >         [  Row "#filename"
 >          , Unblocked (T.unwords [T.show wFile, filename])]
->   TIO.putStr $ renderTab $ runSteps announce
+>   TIO.putStr $ renderTab $ runSteps "announce" announce
 >   result                                 ← F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →

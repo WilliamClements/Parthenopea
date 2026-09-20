@@ -54,7 +54,7 @@ unit tests =====================================================================
 >               , resultsPassage, resultEnvelopes, resultDiscrete])
 >           (T.unwords ["one or more unit tests failed"])
 >           True
->   CM.when result                        ((TIO.putStr . renderTab . runSteps) steps)
+>   CM.when result                        ((TIO.putStr . renderTab . runSteps "remark") steps)
 >   where
 >     steps                                =
 >       [  Row "#stuff"
@@ -62,30 +62,32 @@ unit tests =====================================================================
 
 check all the incoming music for instrument range violations ==========================================================
 
-> nameLegend             :: TabSection     = runSteps
+> nameLegend             :: TabSection     = runSteps "ranges"
 >   [  Row "#legend"
->    , CaptionL 75 "name"]
+>    , CaptionL 75 "name"
+>    , Row "#white space"]
 >
-> statsLegend            :: TabSection     = runSteps
+> statsLegend            :: TabSection     = runSteps "stats"
 >    [ Row "#legend"
 >    , CaptionL 15 "songTime"
 >    , CaptionL 15 "noteCount"]
 >
-> shredLegend            :: TabSection     = runSteps
+> shredLegend            :: TabSection     = runSteps "shreds"
 >   [  Row "#legend"
 >    , CaptionL 22 "GMKind"
 >    , CaptionL 22 "(working range)"
 >    , CaptionL 8 "lowest"
 >    , Blanks 3
->    , CaptionL 8 "lowStatus"
+>    , CaptionL 10 "loStatus"
 >    , CaptionR 8 "highest"
 >    , Blanks 3
->    , CaptionL 8 "highStatus"
->    , CaptionL 15 "note count"
+>    , CaptionL 10 "hiStatus"
+>    , CaptionL 15 "noteCount"
 >    , CaptionL 20 "alternative"]
 >
 > writeRangesReport      :: Directives → [Song] → IO ()
 > writeRangesReport dives songs            = do
+>   tsStarted                              ← getZonedTime
 >   let ding             :: Map GMKind Shred
 >                                          = Map.unionsWith combineShreds (map _shreds songs)
 >   let esAll            :: [TabSection]   = concatMap doSong songs
@@ -94,7 +96,7 @@ check all the incoming music for instrument range violations ===================
 >   let esRollup                           = if 1 < length songs
 >                                              then doSong rollup
 >                                              else [defTab]
->   writeReportByTabSections dives reportRangesName ( esAll ++ esRollup )
+>   writeReportByTabSections dives reportRangesName tsStarted ( esAll ++ esRollup )
 >   where
 >     fName                                = "writeRangesReport"
 >
@@ -112,10 +114,19 @@ check all the incoming music for instrument range violations ===================
 >            , Recaption statsLegend "noteCount"
 >            , Row "#stuff"
 >            , Under statsLegend "songTime"           (formatSeconds (2*sec))
->            , Under statsLegend "noteCount"          (T.show notes)]
+>            , Under statsLegend "noteCount"          (T.show notes)
+>            , Row "#stuff"
+>            , Recaption shredLegend "GMKind"
+>            , Recaption shredLegend "(working range)"
+>            , Recaption shredLegend "lowest"
+>            , Recaption shredLegend "loStatus"
+>            , Recaption shredLegend "highest"
+>            , Recaption shredLegend "hiStatus"
+>            , Recaption shredLegend "noteCount"
+>            , Recaption shredLegend "alternative"]
 >         shredSteps                       = concatMap (uncurry doGMKind) (Map.assocs (song ^. shreds))
 >       in
->         [runSteps songSteps, runSteps shredSteps]
+>         [runSteps "song" (songSteps ++ shredSteps)]
 >
 >     doGMKind           :: GMKind → Shred → [TabStep]
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind
@@ -136,10 +147,10 @@ check all the incoming music for instrument range violations ===================
 >            , Under shredLegend "GMKind"             (showGM kind)
 >            , Under shredLegend "(working range)"    (T.show (instrumentPitchRange kind))
 >            , Under shredLegend "lowest"             (T.show (pitch lo))
->            , Under shredLegend "lowStatus"          (indicator lo)
+>            , Under shredLegend "loStatus"           (indicator lo)
 >            , Under shredLegend "highest"            (T.show (pitch hi))
->            , Under shredLegend "highStatus"         (indicator hi)
->            , Under shredLegend "note count"         (T.show (shred ^. shCount))
+>            , Under shredLegend "hiStatus"           (indicator hi)
+>            , Under shredLegend "noteCount"          (T.show (shred ^. shCount))
 >            , Under shredLegend "alternative"        strAlt]
 >           
 >         doPercussion       :: NPInstrumentName → [TabStep]
@@ -147,7 +158,7 @@ check all the incoming music for instrument range violations ===================
 >           [  Row "#stuff"
 >            , Under shredLegend "GMKind"             (showGM npi)
 >            , Under shredLegend "(working range)"    (T.show (fromEnum npi))
->            , Under shredLegend "note count"         (T.show (shred ^. shCount)) ]
+>            , Under shredLegend "noteCount"          (T.show (shred ^. shCount)) ]
 >
 >         mrange                           =
 >           case gmkind of
@@ -167,12 +178,12 @@ check all the incoming music for instrument range violations ===================
 >     notes              :: Int            = Map.foldr ((+) . _shCount) 0 shreds
 >
 > emitSongTime           :: Double → ZonedTime → ZonedTime → TabSection
-> emitSongTime durS tsStart tsFinish       = runSteps
->   [  Row "#song time"
+> emitSongTime durS tsFinish tsStart       = runSteps "song time"
+>   [  Row "#legend"
 >    , CaptionL 15 "song time:"
 >    , CaptionL 15 (formatSeconds $ approx durS)
 >    , CaptionL 15 "render time:"
->    , CaptionL 20 (formatDiffTime tsFinish tsStart)
+>    , CaptionL 20 (formatDiffZonedTime tsFinish tsStart)
 >    , CaptionL 15 "ratio:"
 >    , CaptionL 25 (T.show ratio)
 >    , Row "#white space"]
@@ -184,9 +195,9 @@ check all the incoming music for instrument range violations ===================
 >                                              else delta / durS
 >
 > skipSong               :: TabSection
-> skipSong                                 =
->   runSteps [  Row "#skip"
->               , Unblocked "skipping..."
->               , Row "#white space"]
+> skipSong                                 = runSteps "skip"
+>   [  Row "#skip"
+>    , Unblocked "skipping..."
+>    , Row "#white space"]
 
 The End

@@ -9,13 +9,13 @@ April 16, 2023
 > module PLib.SoundFont.SFSpec where
 >
 > import qualified Codec.SoundFont         as F
+> import Control.Lens
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Char
 > import Data.Int ( Int8, Int16 )
 > import Data.IntSet (IntSet)
 > import qualified Data.IntSet             as IntSet
-> import Data.List
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
@@ -145,49 +145,55 @@ implementing SoundFont spec ====================================================
 >     ssData             :: A.SampleData Int16
 >   , ssM24              :: Maybe (A.SampleData Int8)}
 
-bootstrapping =========================================================================================================
+remark = something written to standard output in a structured way =====================================================
 
 > openingRemarks         :: ZonedTime → TabSection
-> openingRemarks tNow                      =
->   runSteps [  Row "#remarks"
->             , Unblocked $ T.show tNow
->             , Row "#white space"] 
+> openingRemarks tNow                      = runSteps "openingRemarks"
+>   [  Row "#remarks"
+>    , Unblocked $ T.show tNow
+>    , Row "#white space"] 
 >
 > closingRemarks         :: ZonedTime → ZonedTime → TabSection
-> closingRemarks tLater tEarlier           =
->   let
->     str                                  = formatDiffTime tLater tEarlier
->   in
->     runSteps [  Row "#remarks"
->                 , Unblocked "Elapsed: "
->                 , Unblocked str
->                 , Row "#white space"
->                 , Row "#The End"
->                 , Unblocked "The End" ]
+> closingRemarks tLater tEarlier           = runSteps "closingRemarks"
+>   [  Row "#remarks"
+>    , Unblocked "Elapsed: "
+>    , Unblocked (formatDiffZonedTime tLater tEarlier)
+>    , Row "#white space"
+>    , Row "#The End"
+>    , Unblocked "The End" ]
 >
-> writeFileByTabSections    :: Text → [TabSection] -> IO ()
-> writeFileByTabSections path sections        = do
->   mapM_ (appendFile (T.unpack path) . T.unpack . renderTab) (intersperse tSep sections)
+> writeFileByTabSections    :: Directives → Text → [TabSection] -> IO ()
+> writeFileByTabSections dives path sex    = do
+>   mapM_ blast sex
+>   where
+>     blast section                        = do
+>       utcNow                             ← getCurrentTime
 >
-> writeReportByTabSections  :: Directives → Text → [TabSection] → IO ()
-> writeReportByTabSections dives fp tSections = do
->   tsStarted                              ← getZonedTime
->   let prolog                             = runSteps
->           [ Row "#prolog"
->             , Unblocked (T.show tsStarted)
->             , Row "#white space" ]
->   let epilog                             = runSteps
->           [ Row "epilog"
->             , Unblocked (T.show dives)
->             , Row "#white space"
->             , Row "#The End"
->             , Unblocked "The End"]
+>       let buffer                         = renderTab (continueSteps section [Row "#sep"])
+>       let message                        = 
+>             T.unwords ["append", section ^. tiName, T.show $ T.length buffer, "characters at", formatDiffUTCTime utcNow dives.inception]
+>       TIO.putStrLn message
+>       TIO.appendFile (T.unpack path) buffer
 >
->   writeFileByTabSections fp ([prolog] ++ tSections ++ [epilog])
+> writeReportByTabSections  :: Directives → Text → ZonedTime → [TabSection] → IO ()
+> writeReportByTabSections dives path tsStarted tSections
+>                                          = do
+>   let prolog                             = runSteps "prolog"
+>         [  Row "#prolog"
+>          , Unblocked (T.show tsStarted)
+>          , Row "#white space" ]
+>   let epilog                             = runSteps "epilog"
+>         [  Row "epilog"
+>          , Unblocked (T.show dives)
+>          , Row "#white space"
+>          , Row "#white space"
+>          , Unblocked "The End"]
 >
->   let tab                                = runSteps
->         [  Row "#wrote"
->          , Unblocked $ T.unwords ["wrote", fp]]
+>   writeFileByTabSections dives path ([prolog] ++ tSections ++ [epilog])
+>
+>   let tab                                = runSteps "wrote"
+>         [  Row "#remark"
+>          , Unblocked $ T.unwords ["wrote", path]]
 >   TIO.putStr $ renderTab tab
 >
 > goodChar               :: Char → Bool

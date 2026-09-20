@@ -323,15 +323,14 @@ Scoring stuff ==================================================================
 >       in maybe rdFold doOne ch.gmPerGMKey
 >
 >     invisibleGuide     :: TabSection
->     invisibleGuide                       =
->       runSteps
->         [  Row "#guide"
->          , Blanks 3
->          , CaptionL 25 "GM"
->          , Blanks 3
->          , CaptionL 8 "file"
->          , CaptionL 22 "iname"
->          , CaptionL 22 "pname"]
+>     invisibleGuide                       = runSteps "invisibleGuide"
+>       [  Row "#guide"
+>        , Blanks 3
+>        , CaptionL 25 "GM"
+>        , Blanks 3
+>        , CaptionL 8 "file"
+>        , CaptionL 22 "iname"
+>        , CaptionL 22 "pname"]
 >         
 >     kindChoices m k
 >       | isJust pergm                     =

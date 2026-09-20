@@ -89,7 +89,7 @@ library
         pure-fft                   >= 0.2.0,
         random                     >= 1.2.1.3,
         text                       >= 2.1.4,
-        time                       >= 1.12.2,
+        time                       >= 1.14,
         vector                     >= 0.13.2.0,
         
         ghc-prim
@@ -108,6 +108,7 @@ executable PCommand
         Euterpea                   >= 2.0.8,
         Parthenopea,
         text                       >= 2.1.4,
+        time                       >= 1.14,
 
         ghc-prim
 

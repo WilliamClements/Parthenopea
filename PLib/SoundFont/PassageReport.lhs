@@ -14,6 +14,7 @@ October 5, 2025
 > import qualified Control.Monad           as CM
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import Data.Time
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Music.Passage
@@ -26,17 +27,16 @@ October 5, 2025
 Main legend for Passage report ========================================================================================
 
 > legend                 :: TabSection
-> legend                                   =
->   runSteps
->     [  Row "#legend"
->      , Blanks 5
->      , CaptionL 30 "name"
->      , CaptionL 25 "instrument"
->      , CaptionL 14 "duration"
->      , CaptionL 10 "concert"
->      , CaptionL 12 "written"
->      , CaptionL 20 "params"
->      , CaptionL 10 "volume"]
+> legend                                   = runSteps "passage"
+>   [  Row "#legend"
+>    , Blanks 5
+>    , CaptionL 30 "name"
+>    , CaptionL 25 "instrument"
+>    , CaptionL 14 "duration"
+>    , CaptionL 10 "concert"
+>    , CaptionL 12 "written"
+>    , CaptionL 20 "params"
+>    , CaptionL 10 "volume"]
 
 summarize incoming passage ============================================================================================
 
@@ -51,14 +51,15 @@ summarize incoming passage =====================================================
 >            , Unblocked (T.show (mek.mSelfIndex, mek.mParams, mek.mPrimitive))
 >            , Row "#white space"]
 >       in
->         (renderTab . runSteps) steps
+>         (renderTab . runSteps "summarize") steps
 >
 > writePassageReport      :: Directives → [Song] → IO ()
 > writePassageReport dives songs           = do
->   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName (velos ++ esSongs))
+>   tsStarted                              ← getZonedTime
+>   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName tsStarted (velos ++ esSongs))
 >   where
 >     esSongs                              = concatMap reportSong songs ++ [tSep]
->     velos                                = [runSteps $ concatMap describe [PPP .. FFF] ++ [Row "#sep"]]
+>     velos                                = [runSteps "velos" (concatMap describe [PPP .. FFF] ++ [Row "#sep"])]
 >       where
 >         describe       :: StdLoudness → [TabStep]
 >         describe loud                    =
@@ -69,9 +70,9 @@ summarize incoming passage =====================================================
 >              , CaptionL 10 $ T.show (stdVelocity loud)]
 >
 >     reportSong         :: Song → [TabSection]
->     reportSong (Song name music _ _)         =
+>     reportSong (Song name music _ _)     =
 >       let
->         theName                          = runSteps
+>         theName                          = runSteps "each"
 >           [  Row "#each"
 >            , CaptionC 80 name
 >            , Row "#white space"]
@@ -83,7 +84,7 @@ summarize incoming passage =====================================================
 >       let
 >         steps          :: [TabStep]      = concatMap formPNotes (VB.toList vpn)
 >       in
->         [runSteps steps | not (VB.null vpn)]
+>         [runSteps "notes" steps | not (VB.null vpn)]
 >
 > formPNotes              :: PassageNote → [TabStep]
 > formPNotes (PassageNote pc nad dur pWritten)

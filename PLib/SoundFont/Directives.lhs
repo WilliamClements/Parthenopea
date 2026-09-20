@@ -12,12 +12,15 @@ December 12, 2025
 >        , defDirectives
 >        , defSynthSwitches
 >        , Directives(..)
+>        , noScan
 >        , okDirectives
 >        , ReportVerbosity(..)
+>        , scanOnly
 >        , SynthSwitches(..) ) where
 >
 > import Data.Ratio ( (%) )
 > import Data.Text (Text)
+> import Data.Time
 > import PLib.SoundFont.Utility
   
 configuration ("Directives") ==========================================================================================
@@ -36,11 +39,16 @@ configuration ("Directives") ===================================================
 >   && inCanonicalRange rv.dForTournament
 >   where
 >     inCanonicalRange                     = inARange (0::Rational, 1::Rational)
-> allOn, allOff          :: ReportVerbosity
+> allOn, allOff, noScan, scanOnly
+>                        :: ReportVerbosity
 > allOn                                    =
 >   ReportVerbosity 1 1 1 1
 > allOff                                   =
 >   ReportVerbosity 0 0 0 0
+> noScan                                   =
+>   ReportVerbosity 1 1 0 1
+> scanOnly                                 =
+>   ReportVerbosity 0 0 1 0
 >
 > data SynthSwitches                       =
 >   SynthSwitches {
@@ -94,6 +102,7 @@ useLFO
 > data Directives                          =
 >   Directives {
 >     client             :: !Text
+>   , inception          :: !UTCTime
 >
 >   , crossInstrumentPairing
 >                        :: !Bool
@@ -134,6 +143,7 @@ Client to specify Directives overrides, especially "client". ===================
 >     baseDives                            =
 >       Directives
 >         ""
+>         (UTCTime (ModifiedJulianDay 0) 0)
 >         True
 >         True
 >         True

@@ -9,25 +9,19 @@ Jingle-list will be rendered also if named in the plus argument.
 
 > import App.Rosters
 > import qualified Data.Map.Strict         as Map
-> import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
+> import Data.Time
 > import PLib.Music.SirenWork
 > import PLib.SoundFont.Command
 > import PLib.SoundFont.Directives
 > import System.Environment
 >
-> main                   :: IO ()
-> main                                     = do
->   args_                :: [String]       ← getArgs
->   let args             :: [Text]         = map T.pack args_
+> command                :: [Text] → Directives → IO ()
+> command args dives                       = do
 >   either doNormal doError (massage args)
 >   where
->     dives                                =
->       defDirectives
->         {   client                       = "PCommand"
->           , dReportVerbosity             = allOn}
 >     jingleDB                             = makeJingleDB dives
 >
 >     doNormal                             = batchProcessor dives
@@ -49,9 +43,24 @@ Jingle-list will be rendered also if named in the plus argument.
 >         _              → Right badArgs
 >       where
 >         arg0           :: Text           = head args
->         (char0, _)                       = fromJust (T.uncons arg0)
+>         char0          :: Char           = T.head arg0
 >
 >     badArgs                              =
 >       "if any command line arguments are given, there must be exactly one and it must begin with plus (+) character"
 >     badJingleList arg                    =
 >       T.unwords [arg, "not found in", T.show (Map.keys jingleDB)]
+
+Do things we'd rather not talk about
+
+> main                   :: IO ()
+> main                                     = do
+>   args                                   ← getArgs
+>   utc                                    ← getCurrentTime
+>   let dives                              =
+>         defDirectives
+>           {  client                      = "PCommand"
+>            , inception                   = utc
+>            , dReportVerbosity            = allOn}
+>   command (map T.pack args) dives
+
+The End

@@ -105,19 +105,15 @@ time ===========================================================================
 -- Function to format elapsed time between two zoned times
 
 > diffZonedTime          :: ZonedTime → ZonedTime → Double
-> diffZonedTime tLater tEarlier            = 
->   let
->     (tStart, tEnd)                       = (zonedTimeToUTC tEarlier, zonedTimeToUTC tLater)
->   in
->     realToFrac $ nominalDiffTimeToSeconds $ diffUTCTime tEnd tStart
+> diffZonedTime tLater tEarlier            =
+>   realToFrac $ nominalDiffTimeToSeconds $ diffUTCTime (zonedTimeToUTC tLater) (zonedTimeToUTC tEarlier)
 >
-> formatDiffTime         :: ZonedTime → ZonedTime → Text
-> formatDiffTime tsNow tsThen              =
->   let
->     (tStart, tEnd)                       = (zonedTimeToUTC tsThen, zonedTimeToUTC tsNow)
->     utcDiff                              = diffUTCTime tEnd tStart
->   in
->     T.pack $ formatTime defaultTimeLocale "%H:%M:%S%Q" (posixSecondsToUTCTime utcDiff)
+> formatDiffZonedTime    :: ZonedTime → ZonedTime → Text
+> formatDiffZonedTime tsNow tsThen         = formatDiffUTCTime (zonedTimeToUTC tsNow) (zonedTimeToUTC tsThen)
+>
+> formatDiffUTCTime      :: UTCTime → UTCTime → Text
+> formatDiffUTCTime tsNow tsThen           =
+>   T.pack $ formatTime defaultTimeLocale "%H:%M:%S%Q" (posixSecondsToUTCTime (diffUTCTime tsNow tsThen))
 >
 > data SlwRate
 > instance Clock SlwRate where
