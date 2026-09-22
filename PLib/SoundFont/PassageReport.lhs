@@ -28,7 +28,7 @@ Main legend for Passage report =================================================
 
 > legend                 :: TabSection
 > legend                                   = runSteps "passage"
->   [  Row "#legend"
+>   [  Row Clear
 >    , Blanks 5
 >    , CaptionL 30 "name"
 >    , CaptionL 25 "instrument"
@@ -41,29 +41,29 @@ Main legend for Passage report =================================================
 summarize incoming passage ============================================================================================
 
 > summarizeOnePassage     :: VB.Vector MekNote → Text
-> summarizeOnePassage meks                 = T.concat $ map summarize (VB.toList meks)
+> summarizeOnePassage meks                 = T.concat $ VB.toList $ VB.map summarize meks
 >   where
 >     summarize           :: MekNote → Text
 >     summarize mek                        =
 >       let
 >         steps           :: [TabStep]     =
->           [  Row "#tab"
+>           [  Row Clear
 >            , Unblocked (T.show (mek.mSelfIndex, mek.mParams, mek.mPrimitive))
->            , Row "#white space"]
+>            , Row Clear]
 >       in
 >         (renderTab . runSteps "summarize") steps
 >
 > writePassageReport      :: Directives → [Song] → IO ()
 > writePassageReport dives songs           = do
 >   tsStarted                              ← getZonedTime
->   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName tsStarted (velos ++ esSongs))
+>   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName tsStarted (velos : [esSongs]))
 >   where
->     esSongs                              = concatMap reportSong songs ++ [tSep]
->     velos                                = [runSteps "velos" (concatMap describe [PPP .. FFF] ++ [Row "#sep"])]
+>     esSongs                              = concatMap reportSong songs
+>     velos                                = [runSteps "velos" (concatMap describe [PPP .. FFF] ++ [Row Clear])]
 >       where
 >         describe       :: StdLoudness → [TabStep]
 >         describe loud                    =
->             [  Row "#loud"
+>             [  Row Clear
 >              , Blanks 9
 >              , CaptionL 10 $ T.show loud
 >              , CaptionL 4 " = "
@@ -73,9 +73,9 @@ summarize incoming passage =====================================================
 >     reportSong (Song name music _ _)     =
 >       let
 >         theName                          = runSteps "each"
->           [  Row "#each"
+>           [  Row Clear
 >            , CaptionC 80 name
->            , Row "#white space"]
+>            , Row Clear]
 >       in
 >         theName : legend : reportSongPassages reportPassageNotes music
 >
@@ -89,7 +89,7 @@ summarize incoming passage =====================================================
 > formPNotes              :: PassageNote → [TabStep]
 > formPNotes (PassageNote pc nad dur pWritten)
 >                                          =
->     [  Row "#stuff"
+>     [  Row Clear
 >      , linkMaybe "name"         (fmap T.show (nad ^. nadName))
 >      , linkMaybe "instrument"   (fmap T.show (pc ^. pcInst))
 >      , linkTo "duration"        (T.show dur)

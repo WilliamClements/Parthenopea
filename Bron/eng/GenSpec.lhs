@@ -363,9 +363,9 @@ Generator Shredding ============================================================
 >       , -1, -1]                               -- Unused5, ReservedGen
 >
 > allUnits               :: VB.Vector Unit
-> allUnits                                 = VB.update clear changes
+> allUnits                                 = VB.update umake changes
 >   where
->     clear                                = VB.replicate 61 NoUnit
+>     umake                                = VB.replicate 61 NoUnit
 >
 >     makeUpdate         :: Unit → Set GenEnum → [(Int, Unit)]
 >     makeUpdate unit                      = Set.foldl erect []

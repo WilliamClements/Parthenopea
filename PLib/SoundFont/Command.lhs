@@ -114,12 +114,12 @@ The next layer down is the Runtime
 >
 > banner                 :: TabSection
 > banner                                   = runSteps "banner"
->   [  Row "#legend"
+>   [  Row Clear
 >    , CaptionL 80 "renderSong"]
 >
 > showSong               :: Text → TabSection
 > showSong name                            = runSteps "name"
->   [  Row "#stuff"
+>   [  Row Clear
 >    , Under banner "renderSong" name]
 >
 > renderSong             :: SFRuntime → Song → IO ()
@@ -162,7 +162,7 @@ The next layer down is the Runtime
 > openSoundFontFile      :: Int → Text → IO SFFileBoot
 > openSoundFontFile wFile filename         = do
 >   let announce         :: [TabStep]      =
->         [  Row "#filename"
+>         [  Row Clear
 >          , Unblocked (T.unwords [T.show wFile, filename])]
 >   TIO.putStr $ renderTab $ runSteps "announce" announce
 >   result                                 ← F.importFile $ T.unpack filename

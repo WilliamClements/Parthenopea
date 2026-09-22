@@ -10,7 +10,6 @@ September 3, 2026
 > module PLib.SoundFont.TabSection where
 >
 > import Control.Lens
-> import Data.List
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
@@ -45,9 +44,13 @@ Types --------------------------------------------------------------------------
 >   deriving (Eq, Ord, Show)
 > defTabCell                               = TabCell defTabCellStyle T.empty 0
 >
+> data RowSide                             =
+>   Clear | Adjacent
+>   deriving (Enum, Eq, Ord, Show)
+>   
 > data TabRow where
 >   TabRow               :: {
->     _rowTag            :: Text
+>     _rowSide           :: RowSide
 >   , _rowCells          :: VB.Vector TabCell} → TabRow
 >   deriving (Eq, Ord, Show)
 >
@@ -58,7 +61,6 @@ Types --------------------------------------------------------------------------
 >   , _tiCellMap         :: Map Text (Int, Int)
 >   , _tiCursor          :: Int}
 >   deriving (Eq, Ord, Show)
-> defTab                                   = TabSection "" [] Map.empty 0
 
 > data TabStep where
 >   Blanks               :: Int → TabStep
@@ -67,7 +69,7 @@ Types --------------------------------------------------------------------------
 >   CaptionR             :: Int → Text → TabStep
 >   CaptionU             :: Text → TabStep
 >   Recaption            :: TabSection → Text → TabStep
->   Row                  :: Text → TabStep
+>   Row                  :: RowSide → TabStep
 >   Unblocked            :: Text → TabStep
 >   Under                :: TabSection → Text → Text → TabStep
 >   deriving (Eq, Ord, Show)
@@ -81,9 +83,6 @@ Lenses -------------------------------------------------------------------------
 
 Logic -----------------------------------------------------------------------------------------------------------------
 
-> renderTabs             :: [TabSection] → Text
-> renderTabs tabs                          = T.concat $ map renderTab (intersperse tSep tabs)
->
 > renderTab              :: TabSection → Text
 > renderTab tab                            = foldl' renderCell T.empty cells
 >   where
@@ -103,7 +102,17 @@ Logic --------------------------------------------------------------------------
 >         JustUnblocked                    → cell ^. cellText
 >
 > runSteps               :: Text → [TabStep] → TabSection
-> runSteps name                            = continueSteps (defTab & (tiName .~ name))
+> runSteps name steps                      =
+>   let
+>     tab_                                 = TabSection name [] Map.empty 0
+>     tab                                  = continueSteps tab_ steps
+>   in
+>     profess
+>       ((not . null) (tab ^. tiRows))
+>       (T.unwords [fName, "no rows in", name])
+>       tab
+>   where
+>     fName                                = "runSteps"
 >
 > continueSteps          :: TabSection → [TabStep] → TabSection
 > continueSteps tab steps                  = foldl' cook tab steps
@@ -123,9 +132,9 @@ Logic --------------------------------------------------------------------------
 >     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n) t (Just cur)
 >     eat tab (CaptionU t) cur             = addTextItem tab (tcsLeft (T.length t)) t (Just cur)
 >     eat tab (Recaption ts tCap) _        = underCaption tab ts tCap Nothing
->     eat tab (Row tag) _                  =
+>     eat tab (Row side) _                 =
 >       let
->         newRow                           = TabRow tag VB.empty
+>         newRow                           = TabRow side VB.empty
 >       in
 >         tab & (tiRows %~ flip snoc newRow)
 >             . (tiCursor .~ 0)
@@ -185,7 +194,5 @@ Boilerplate helpers ------------------------------------------------------------
 > tcBlanks n                               = TabCell (tcsLeft n) " " 0
 > tcUnblocked            :: Text → TabCell
 > tcUnblocked t                            = TabCell (tcsLeft $ T.length t) t 0
->
-> tSep                   :: TabSection     = runSteps "tSep" [Row "sep"]
 
 The End

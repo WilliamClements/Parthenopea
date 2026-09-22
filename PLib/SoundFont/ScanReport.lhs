@@ -26,7 +26,7 @@ Main legends for Scan report ===================================================
 
 > legendSummary          :: TabSection
 > legendSummary                            = runSteps "summary"
->   [  Row "#legend"
+>   [  Row Clear
 >    , CaptionL 16 "count"
 >    , CaptionL 24 "disposition"
 >    , CaptionL 32 "impact"
@@ -35,7 +35,7 @@ Main legends for Scan report ===================================================
 > emitHisto              :: ((Disposition, Impact, Text), Int) → [TabStep]
 > emitHisto ((dispo, impact, function), count)
 >                                          = 
->   [  Row "#stuff"
+>   [  Row Clear
 >    , Under legendSummary "count"        (T.show count)
 >    , Under legendSummary "disposition"  (T.show dispo)
 >    , Under legendSummary "impact"       (T.show impact)
@@ -43,7 +43,7 @@ Main legends for Scan report ===================================================
 >
 > legendScan             :: TabSection
 > legendScan                               = runSteps "scan"
->   [  Row "#legend"
+>   [  Row Adjacent
 >    , CaptionL 24 "disposition"
 >    , CaptionL 32 "impact"
 >    , CaptionL 52 "function"
@@ -51,7 +51,7 @@ Main legends for Scan report ===================================================
 >
 > procScan               :: Scan → [TabStep]
 > procScan scan                            =
->   [  Row "#stuff"
+>   [  Row Adjacent
 >    , Under legendScan "disposition" (T.show scan.sDisposition)
 >    , Under legendScan "impact"      (T.show scan.sImpact)
 >    , Under legendScan "function"    scan.sFunction
@@ -67,22 +67,23 @@ executive ======================================================================
 >   let esSampleSummary  :: TabSection     = summarize rd.preSampleDispos
 >   let esInstSummary                      = summarize rd.preInstDispos
 >   let esPreZoneSummary                   = summarize rd.preZoneDispos
->   let esSampleScan     :: [TabSection]   = procMap rd.preSampleDispos
->   let esInstScan                         = procMap rd.preInstDispos
->   let esPreZoneScan                      = procMap rd.preZoneDispos
 >
->   let basics                             = [esSampleSummary, esInstSummary, esPreZoneSummary]
->   let more                               = if verbo.dForScan < (1/3)
->                                              then []
->                                              else esSampleScan ++ esInstScan ++ esPreZoneScan
 >   writeReportByTabSections
 >     dives
 >     reportScanName
 >     tsStarted
->     (basics ++ more)
+>     [[esSampleSummary, esInstSummary, esPreZoneSummary], esSampleScan, esInstScan, esPreZoneScan]
 >
 >   where
 >     verbo                                = dives.dReportVerbosity
+>     skipList           :: [Disposition]  = if verbo.dForScan < (1/2)
+>                                              then [Accepted, Modified, NoChange]
+>                                              else []
+>     suppressScans      :: Bool           = verbo.dForScan < (1/3)
+>
+>     esSampleScan       :: [TabSection]   = if suppressScans then [] else procMap rd.preSampleDispos
+>     esInstScan                           = if suppressScans then [] else procMap rd.preInstDispos
+>     esPreZoneScan                        = if suppressScans then [] else procMap rd.preZoneDispos
 >
 >     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → TabSection
 >     summarize sm                         =
@@ -93,28 +94,26 @@ executive ======================================================================
 >         bump dispo                       = Map.insertWith (+) dispo 1
 >         get trip                         = (trip.sDisposition, trip.sImpact, trip.sFunction)
 >       in
->         runSteps "summarize" (concatMap emitHisto hs)
+>         runSteps ("summarize" `T.append` (undefined :: sfcat)) (concatMap emitHisto hs)
 >
 >     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [TabSection]
 >     procMap sm                           =
 >       let
 >         emitKey        :: [TabSection] → r → [Scan] → [TabSection]
->         emitKey soFar k ss               = soFar ++ singleton (runSteps "emitKey" (procKey k ss))
+>         emitKey soFar k ss               =
+>           soFar ++ singleton (runSteps ("emitKey" `T.append` (undefined :: sfcat)) (procKey k ss))
 >       in
 >         Map.foldlWithKey emitKey [] sm
 >
 >     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabStep]
 >     procKey k ssIn                       =
 >       let
->         skipList                         = if verbo.dForScan < (1/2)
->                                              then [Accepted, Modified, NoChange]
->                                              else []
 >         ssOut                            = filter keep ssIn
 >                                              where keep ss = ss.sDisposition `notElem` skipList
 >         sffileBoot                       = bootFiles VB.! wfile k
 >
 >         prolog         :: [TabStep]      = 
->           [  Row "#stuff"
+>           [  Row Adjacent
 >            , Unblocked $ T.show k
 >            , Blanks 5
 >            , Unblocked sffileBoot.zFilename

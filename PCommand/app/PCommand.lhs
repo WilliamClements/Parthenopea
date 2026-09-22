@@ -55,11 +55,11 @@ Do things we'd rather not talk about
 > main                   :: IO ()
 > main                                     = do
 >   args                                   ← getArgs
->   utc                                    ← getCurrentTime
+>   utcNow                                 ← getCurrentTime
 >   let dives                              =
 >         defDirectives
 >           {  client                      = "PCommand"
->            , inception                   = utc
+>            , inception                   = utcNow
 >            , dReportVerbosity            = allOn}
 >   command (map T.pack args) dives
 

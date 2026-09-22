@@ -57,23 +57,24 @@ unit tests =====================================================================
 >   CM.when result                        ((TIO.putStr . renderTab . runSteps "remark") steps)
 >   where
 >     steps                                =
->       [  Row "#stuff"
+>       [  Row Clear
 >        , Unblocked "Unit tests completed successfully"]
 
 check all the incoming music for instrument range violations ==========================================================
 
 > nameLegend             :: TabSection     = runSteps "ranges"
->   [  Row "#legend"
+>   [  Row Clear
 >    , CaptionL 75 "name"
->    , Row "#white space"]
+>    , Row Clear]
 >
 > statsLegend            :: TabSection     = runSteps "stats"
->    [ Row "#legend"
+>    [ Row Clear
+>    , Blanks 5
 >    , CaptionL 15 "songTime"
 >    , CaptionL 15 "noteCount"]
 >
 > shredLegend            :: TabSection     = runSteps "shreds"
->   [  Row "#legend"
+>   [  Row Clear
 >    , CaptionL 22 "GMKind"
 >    , CaptionL 22 "(working range)"
 >    , CaptionL 8 "lowest"
@@ -95,8 +96,8 @@ check all the incoming music for instrument range violations ===================
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
 >   let esRollup                           = if 1 < length songs
 >                                              then doSong rollup
->                                              else [defTab]
->   writeReportByTabSections dives reportRangesName tsStarted ( esAll ++ esRollup )
+>                                              else []
+>   writeReportByTabSections dives reportRangesName tsStarted [esAll, esRollup]
 >   where
 >     fName                                = "writeRangesReport"
 >
@@ -107,15 +108,15 @@ check all the incoming music for instrument range violations ===================
 >         songSteps, shredSteps
 >                        :: [TabStep] 
 >         songSteps                        =
->           [  Row "#stuff"
+>           [  Row Clear
 >            , Under nameLegend "name"                (song ^. songName)
->            , Row "#recaption"
+>            , Row Clear
 >            , Recaption statsLegend "songTime"
 >            , Recaption statsLegend "noteCount"
->            , Row "#stuff"
+>            , Row Clear
 >            , Under statsLegend "songTime"           (formatSeconds (2*sec))
 >            , Under statsLegend "noteCount"          (T.show notes)
->            , Row "#stuff"
+>            , Row Clear
 >            , Recaption shredLegend "GMKind"
 >            , Recaption shredLegend "(working range)"
 >            , Recaption shredLegend "lowest"
@@ -143,7 +144,7 @@ check all the incoming music for instrument range violations ===================
 >                                              else ""  
 >         doInstrument       :: InstrumentName → [TabStep]
 >         doInstrument kind                =
->           [  Row "#stuff"
+>           [  Row Clear
 >            , Under shredLegend "GMKind"             (showGM kind)
 >            , Under shredLegend "(working range)"    (T.show (instrumentPitchRange kind))
 >            , Under shredLegend "lowest"             (T.show (pitch lo))
@@ -155,7 +156,7 @@ check all the incoming music for instrument range violations ===================
 >           
 >         doPercussion       :: NPInstrumentName → [TabStep]
 >         doPercussion npi                =
->           [  Row "#stuff"
+>           [  Row Clear
 >            , Under shredLegend "GMKind"             (showGM npi)
 >            , Under shredLegend "(working range)"    (T.show (fromEnum npi))
 >            , Under shredLegend "noteCount"          (T.show (shred ^. shCount)) ]
@@ -179,14 +180,14 @@ check all the incoming music for instrument range violations ===================
 >
 > emitSongTime           :: Double → ZonedTime → ZonedTime → TabSection
 > emitSongTime durS tsFinish tsStart       = runSteps "song time"
->   [  Row "#legend"
+>   [  Row Clear
 >    , CaptionL 15 "song time:"
 >    , CaptionL 15 (formatSeconds $ approx durS)
 >    , CaptionL 15 "render time:"
 >    , CaptionL 20 (formatDiffZonedTime tsFinish tsStart)
 >    , CaptionL 15 "ratio:"
 >    , CaptionL 25 (T.show ratio)
->    , Row "#white space"]
+>    , Row Clear]
 >   where
 >     delta              :: Double
 >     delta                                = diffZonedTime tsFinish tsStart
@@ -196,8 +197,8 @@ check all the incoming music for instrument range violations ===================
 >
 > skipSong               :: TabSection
 > skipSong                                 = runSteps "skip"
->   [  Row "#skip"
+>   [  Row Clear
 >    , Unblocked "skipping..."
->    , Row "#white space"]
+>    , Row Clear]
 
 The End

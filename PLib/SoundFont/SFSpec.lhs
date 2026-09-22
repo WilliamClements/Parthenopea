@@ -10,6 +10,7 @@ April 16, 2023
 >
 > import qualified Codec.SoundFont         as F
 > import Control.Lens
+> import qualified Control.Monad           as CM
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Char
@@ -20,6 +21,7 @@ April 16, 2023
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time
+> import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.GeneralMidi ( )
 > import PLib.Repro.Smashing
 > import PLib.SoundFont.Directives
@@ -149,50 +151,90 @@ remark = something written to standard output in a structured way ==============
 
 > openingRemarks         :: ZonedTime → TabSection
 > openingRemarks tNow                      = runSteps "openingRemarks"
->   [  Row "#remarks"
+>   [  Row Clear
 >    , Unblocked $ T.show tNow
->    , Row "#white space"] 
+>    , Row Clear] 
 >
 > closingRemarks         :: ZonedTime → ZonedTime → TabSection
 > closingRemarks tLater tEarlier           = runSteps "closingRemarks"
->   [  Row "#remarks"
+>   [  Row Clear
 >    , Unblocked "Elapsed: "
 >    , Unblocked (formatDiffZonedTime tLater tEarlier)
->    , Row "#white space"
->    , Row "#The End"
+>    , Row Clear
+>    , Row Clear
 >    , Unblocked "The End" ]
 >
-> writeFileByTabSections    :: Directives → Text → [TabSection] -> IO ()
-> writeFileByTabSections dives path sex    = do
->   mapM_ blast sex
+> legendRemark              :: TabSection
+> legendRemark                             = runSteps "legendRemark"
+>   [  Row Clear
+>    , CaptionL 10 "name"
+>    , Blanks 3
+>    , CaptionL 10 "length"
+>    , Blanks 3
+>    , CaptionL 12 "deltaTime"]
+>
+> interRemark               :: Text → Int → Text → TabSection
+> interRemark tName nLen tTime             = runSteps "interRemark"
+>   [  Row Clear
+>    , Under legendRemark "name" tName
+>    , Under legendRemark "length" (T.show nLen)
+>    , Under legendRemark "deltaTime" tTime]
+>
+> writeFileByTabSections    :: Directives → Text → [[[TabSection]]] → IO ()
+> writeFileByTabSections dives path groups = do
+>   mapM_ blastGroups groups
 >   where
->     blast section                        = do
->       utcNow                             ← getCurrentTime
+>     blastGroups                           = mapM_ blastGroup 
+>     blastGroup tsex_                      =
+>       let
+>         tsex                              = VB.fromList tsex_
+>         sentinel                          = VB.length tsex - 1
+>       in
+>         VB.ifoldM_ (blastTabSection sentinel) 0 tsex
 >
->       let buffer                         = renderTab (continueSteps section [Row "#sep"])
->       let message                        = 
->             T.unwords ["append", section ^. tiName, T.show $ T.length buffer, "characters at", formatDiffUTCTime utcNow dives.inception]
->       TIO.putStrLn message
->       TIO.appendFile (T.unpack path) buffer
+>     blastTabSection      :: Int → Int → Int → TabSection → IO Int
+>     blastTabSection sentinel heldOver k ts
+>                                          = do
+>       let adjacent                       = Adjacent == last (ts ^. tiRows) ^. rowSide
+>       let buried                         = adjacent && k /= sentinel
+>       let section                        = if buried 
+>                                              then ts
+>                                              else continueSteps ts [Row Clear]
 >
-> writeReportByTabSections  :: Directives → Text → ZonedTime → [TabSection] → IO ()
+>       let buffer                         = renderTab section
+>
+>       TIO.appendFile (T.unpack path) buffer 
+>
+>       let thisLen                        = T.length buffer
+>       let lengthToGo                     = heldOver + thisLen
+> 
+>       CM.unless buried
+>         (do
+>            utcNow                        ← getCurrentTime
+>            TIO.putStr $ renderTab $ interRemark
+>                                       (section ^. tiName)
+>                                       lengthToGo
+>                                       (formatDiffUTCTime utcNow dives.inception))
+>
+>       return $ if buried then lengthToGo else 0
+>
+> writeReportByTabSections  :: Directives → Text → ZonedTime → [[TabSection]] → IO ()
 > writeReportByTabSections dives path tsStarted tSections
 >                                          = do
 >   let prolog                             = runSteps "prolog"
->         [  Row "#prolog"
->          , Unblocked (T.show tsStarted)
->          , Row "#white space" ]
+>         [  Row Clear
+>          , Unblocked (T.show tsStarted)]
 >   let epilog                             = runSteps "epilog"
->         [  Row "epilog"
+>         [  Row Clear
 >          , Unblocked (T.show dives)
->          , Row "#white space"
->          , Row "#white space"
+>          , Row Clear
+>          , Row Clear
 >          , Unblocked "The End"]
 >
->   writeFileByTabSections dives path ([prolog] ++ tSections ++ [epilog])
+>   writeFileByTabSections dives path [[[prolog]], tSections, [[epilog]]]
 >
 >   let tab                                = runSteps "wrote"
->         [  Row "#remark"
+>         [  Row Clear
 >          , Unblocked $ T.unwords ["wrote", path]]
 >   TIO.putStr $ renderTab tab
 >

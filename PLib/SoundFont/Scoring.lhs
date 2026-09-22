@@ -324,7 +324,7 @@ Scoring stuff ==================================================================
 >
 >     invisibleGuide     :: TabSection
 >     invisibleGuide                       = runSteps "invisibleGuide"
->       [  Row "#guide"
+>       [  Row Clear
 >        , Blanks 3
 >        , CaptionL 25 "GM"
 >        , Blanks 3
@@ -354,19 +354,19 @@ Scoring stuff ==================================================================
 >
 >         trueChoice kind (PerGMScored _ _ _ (PerGMKey ifile _ _) szI mszP)
 >                                          =
->           [  Row "#data"
+>           [  Row Clear
 >            , Under invisibleGuide "GM" (showGM kind)
 >            , Under invisibleGuide "file" (T.show ifile)
 >            , Under invisibleGuide "iname" szI
 >            , Under invisibleGuide "pname" (fromMaybe "" mszP)]
 >
 >         falseChoice kind                 =
->           [  Row "#data"
+>           [  Row Clear
 >            , Under invisibleGuide "GM" (showGM kind)
 >            , Under invisibleGuide "file" " not found"]
 >
 >         specialChoice kind               =
->           [  Row "#data"
+>           [  Row Clear
 >            , Under invisibleGuide "GM" (showGM kind)
 >            , Under invisibleGuide "file" "(pseudo-instrument)"]
            
@@ -567,6 +567,7 @@ tournament starts here =========================================================
 
 >
 > class SFKeyType a where
+>   sfcat                :: a → Text
 >   sfkey                :: Int → Word → a
 >   wfile                :: a → Int
 >   wblob                :: a → Word
@@ -575,6 +576,7 @@ tournament starts here =========================================================
 >   dispose              :: a → [Scan] → ResultDispositions → ResultDispositions
 >
 > instance SFKeyType PreSampleKey where
+>   sfcat _                                = "SHdr"                               
 >   sfkey                                  = PreSampleKey
 >   wfile k                                = k.pskwFile
 >   wblob k                                = k.pskwSampleIndex
@@ -584,6 +586,7 @@ tournament starts here =========================================================
 >     rd{preSampleDispos = Lazy.insertWith (flip (++)) presk ss rd.preSampleDispos}
 >
 > instance SFKeyType PerGMKey where
+>   sfcat _                                = "Inst"
 >   sfkey wF wI                            = stdPerGMKey wF (fromIntegral wI)
 >   wfile k                                = k.pgkwFile
 >   wblob k                                = k.pgkwInst
@@ -593,6 +596,7 @@ tournament starts here =========================================================
 >     rd{preInstDispos = Lazy.insertWith (flip (++)) pergm ss rd.preInstDispos}
 >
 > instance SFKeyType PreZoneKey where
+>   sfcat _                                = "Zone"
 >   sfkey _ _                              = invokeError "sfkey not supported for PreZoneKey"
 >   wfile k                                = k.pzkwFile
 >   wblob k                                = k.pzkwInst
