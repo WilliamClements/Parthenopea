@@ -65,7 +65,7 @@ Types --------------------------------------------------------------------------
 > data TabGroup                            =
 >   TabGroup {
 >     _tgName            :: Text
->   , _tgSex             :: [TabSection]}
+>   , _tgTabs            :: [TabSection]}
 >   deriving Show
 
 > data TabStep where
@@ -90,6 +90,9 @@ Lenses -------------------------------------------------------------------------
 
 Logic -----------------------------------------------------------------------------------------------------------------
 
+> renderTabGroup         :: TabGroup → Text
+> renderTabGroup group                     = T.concat $ map renderTab (group ^. tgTabs)
+>
 > renderTab              :: TabSection → Text
 > renderTab tab                            = foldl' renderCell T.empty cells
 >   where

@@ -167,7 +167,6 @@ TODO: adjust loudness output based on "home velocity", which would be passed in 
 > stdBackTable           :: VB.Vector StdLoudness
 > stdBackTable                             = VB.generate qMidiInt128 findIt
 >   where
->     findIt             :: Velocity → StdLoudness
 >     findIt velo                          =
 >       let
 >         bracket                          = VB.findIndex (>= velo) stdTable
@@ -188,15 +187,28 @@ TODO: adjust loudness output based on "home velocity", which would be passed in 
 >           MP   → 52;    SF → 66;   MF   → 80
 >           NF   → 94;   FF → 108;  FFF  → 122
 >
-> stdLoudness            :: Velocity → StdLoudness         
+> stdLoudness            :: Velocity → StdLoudness  
 > stdLoudness velo                         = stdBackTable VB.! velo
 >
+> showDuration           :: Dur → Text
+> showDuration dd
+>   | dd == bn                             = "bn"
+>   | dd == wn                             = "wn"   
+>   | dd == dhn                            = "dhn"
+>   | dd == hn                             = "hn"
+>   | dd == dqn                            = "dqn"
+>   | dd == qn                             = "qn"
+>   | dd == den                            = "den"
+>   | dd == en                             = "en"
+>   | dd == sn                             = "sn"
+>   | otherwise                            = T.show dd
+>   
 > fractionOf             :: StdLoudness → Double → StdLoudness
 > fractionOf x doub                        =
 >   let
->     velo = min (qMidiInt128 - 1) (round $ doub * fromIntegral (stdVelocity x))
+>     velo                                 = round $ doub * fromIntegral (stdVelocity x)
 >   in
->     stdLoudness velo
+>     stdLoudness $ clip (0, qMidiInt128 - 1) velo
 >
 > dim                    :: Rational → Music a → Music a
 > dim amt                                  = phrase [Dyn (Diminuendo amt)]

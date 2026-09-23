@@ -131,6 +131,9 @@ The next layer down is the Runtime
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
+>   let tAll             :: TabGroup       = TabGroup "tAll" (map snd esI ++ map snd esP)
+>
+>   TIO.putStr $ renderTabGroup tAll
 >
 >   -- render song only if all OK
 >   if all fst esI && all fst esP
@@ -139,7 +142,7 @@ The next layer down is the Runtime
 >                                              then reMusic
 >                                              else reMidi
 >       tsFinish                           ← getZonedTime
->       TIO.putStr $ renderTab $ emitSongTime durS tsStart tsFinish
+>       TIO.putStr $ renderTab $ emitSongTime durS tsFinish tsStart
 >       return ()
 >     else
 >       (TIO.putStr . renderTab) skipSong

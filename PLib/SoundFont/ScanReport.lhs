@@ -49,8 +49,8 @@ Main legends for Scan report ===================================================
 >    , CaptionL 52 "function"
 >    , CaptionU "clue"]
 >
-> procScan               :: Scan → [TabStep]
-> procScan scan                            =
+> procScan               :: Scan → TabSection
+> procScan scan                            = runSteps "scan"
 >   [  Row Adjacent
 >    , Under legendScan "disposition" (T.show scan.sDisposition)
 >    , Under legendScan "impact"      (T.show scan.sImpact)
@@ -110,20 +110,18 @@ executive ======================================================================
 >     procMap sm                           =
 >       let
 >         emitKey        :: [TabSection] → r → [Scan] → [TabSection]
->         emitKey soFar k ss               = soFar ++ singleton (runSteps tabName (procKey k ss))
->           where
->             tabName                      = T.unwords ["scan", sfcat k]
+>         emitKey soFar k ss               = soFar ++ procKey k ss
 >       in
 >         Map.foldlWithKey emitKey [] sm
 >
->     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabStep]
+>     procKey            :: ∀ r . (SFKeyType r, Show r) ⇒ r → [Scan] → [TabSection]
 >     procKey k ssIn                       =
 >       let
 >         ssOut                            = filter keep ssIn
 >                                              where keep ss = ss.sDisposition `notElem` skipList
 >         sffileBoot                       = bootFiles VB.! wfile k
 >
->         prolog         :: [TabStep]      = 
+>         prolog         :: TabSection     = runSteps (T.unwords ["scan", sfcat k])
 >           [  Row Adjacent
 >            , Unblocked $ T.show k
 >            , Blanks 5
@@ -133,6 +131,6 @@ executive ======================================================================
 >       in
 >         if null ssOut
 >           then []
->           else prolog ++ concatMap procScan ssIn    
+>           else prolog : map procScan ssIn
 
 The End

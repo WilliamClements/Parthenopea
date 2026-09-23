@@ -101,6 +101,7 @@ Main legend for Tournament report ==============================================
 >            , Recaption legend "resolution"
 >            , Recaption legend "conforms"
 >            , Recaption legend "fuzzy"
+>            , Recaption legend "raw fuzz"
 >            , Row Clear
 >            , Under legend "weighted sum"         "(weights ->)"
 >            , Under legend "stereo"               (T.show 2)

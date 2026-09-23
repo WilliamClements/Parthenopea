@@ -15,6 +15,7 @@ October 8, 2025
 > import Control.SF.SF ( runSF, SF, unfold )
 > import Data.Array.Unboxed
 > import Data.Complex
+> import Data.Fixed
 > import Data.Graph (Graph)
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
@@ -118,8 +119,9 @@ time ===========================================================================
 > formatDeltaTime        :: UTCTime → UTCTime → Text
 > formatDeltaTime utcNow utcThen           =
 >   let
->     secs               :: Double         = roundBy 1000 $ realToFrac $ nominalDiffTimeToSeconds $ diffUTCTime utcNow utcThen
->     mins               :: Text           = T.pack $ formatTime defaultTimeLocale "%H:%M" $ diffUTCTime utcNow utcThen
+>     delta                                = diffUTCTime utcNow utcThen
+>     secs               :: Double         = roundBy 100 $ realToFrac (nominalDiffTimeToSeconds delta) `mod'` 60
+>     mins               :: Text           = T.pack $ formatTime defaultTimeLocale "%H:%M" delta
 >   in
 >     T.unwords [mins, T.show secs]
 >
