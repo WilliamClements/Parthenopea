@@ -3147,7 +3147,7 @@ Igor's Boogie ==================================================================
 >
 >     -- 2 % 1
 >   lead013 = line [a 3 (wn + wn)]
->              -- WOX should be real directives
+>              -- ZOX should be real directives
 >   strum013 = chord [strumP  [Inflect SF] (cs 4 (wn + wn)), strumP [Inflect PP] (a 4 (wn + wn))]
 >   voice013 = chord [ e 4 (wn + wn), a 4 (wn + wn)]
 

@@ -56,20 +56,23 @@ summarize incoming passage =====================================================
 > writePassageReport      :: Directives → [Song] → IO ()
 > writePassageReport dives songs           = do
 >   tsStarted                              ← getZonedTime
->   CM.unless (null esSongs)               (writeReportByTabSections dives reportPassageName tsStarted (velos : [esSongs]))
+>   CM.unless (null esSongs)               
+>     (writeReportByTabSections dives reportPassageName tsStarted (VB.fromList (Right velos : esSongs)))
 >   where
->     esSongs                              = concatMap reportSong songs
->     velos                                = [runSteps "velos" (concatMap describe [PPP .. FFF] ++ [Row Clear])]
+>     esSongs            :: [Either TabSection TabGroup]
+>                                          = map reportSong songs
+>
+>     velos                                = TabGroup "velos" (map describe [PPP .. FFF])
 >       where
->         describe       :: StdLoudness → [TabStep]
->         describe loud                    =
+>         describe       :: StdLoudness → TabSection
+>         describe loud                    = runSteps "velos" 
 >             [  Row Clear
 >              , Blanks 9
 >              , CaptionL 10 $ T.show loud
 >              , CaptionL 4 " = "
 >              , CaptionL 10 $ T.show (stdVelocity loud)]
 >
->     reportSong         :: Song → [TabSection]
+>     reportSong         :: Song → Either TabSection TabGroup
 >     reportSong (Song name music _ _)     =
 >       let
 >         theName                          = runSteps "each"
@@ -77,18 +80,12 @@ summarize incoming passage =====================================================
 >            , CaptionC 80 name
 >            , Row Clear]
 >       in
->         theName : legend : reportSongPassages reportPassageNotes music
+>         Right $ TabGroup name (theName : legend : reportSongPassages reportPassageNotes music)
+>           where reportPassageNotes vpn = map formPNotes (VB.toList vpn)
 >
->     reportPassageNotes :: VB.Vector PassageNote → [TabSection]
->     reportPassageNotes vpn               =
->       let
->         steps          :: [TabStep]      = concatMap formPNotes (VB.toList vpn)
->       in
->         [runSteps "notes" steps | not (VB.null vpn)]
->
-> formPNotes              :: PassageNote → [TabStep]
+> formPNotes              :: PassageNote → TabSection
 > formPNotes (PassageNote pc nad dur pWritten)
->                                          =
+>                                          = runSteps "PNotes"
 >     [  Row Clear
 >      , linkMaybe "name"         (fmap T.show (nad ^. nadName))
 >      , linkMaybe "instrument"   (fmap T.show (pc ^. pcInst))

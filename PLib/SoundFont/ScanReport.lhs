@@ -72,7 +72,13 @@ executive ======================================================================
 >     dives
 >     reportScanName
 >     tsStarted
->     [[esSampleSummary, esInstSummary, esPreZoneSummary], esSampleScan, esInstScan, esPreZoneScan]
+>     (VB.fromList
+>       [  Left esSampleSummary
+>        , Left esInstSummary
+>        , Left esPreZoneSummary
+>        , Right (TabGroup "SHdr" esSampleScan)
+>        , Right (TabGroup "Inst" esInstScan)
+>        , Right (TabGroup "Zone" esPreZoneScan)])
 >
 >   where
 >     verbo                                = dives.dReportVerbosity
@@ -89,19 +95,24 @@ executive ======================================================================
 >     summarize sm                         =
 >       let
 >         hs                               = sortOn (Down . snd) $ Map.toList $ Map.foldr histo Map.empty sm
+>         tk             :: Text           = if Map.null sm
+>                                              then ""
+>                                              else sfcat $ head $ Map.keys sm
+>         tabName                          = T.unwords ["histo", tk]
 >
 >         histo ss smFold                  = foldr (bump . get) smFold ss
 >         bump dispo                       = Map.insertWith (+) dispo 1
 >         get trip                         = (trip.sDisposition, trip.sImpact, trip.sFunction)
 >       in
->         runSteps ("summarize" `T.append` (undefined :: sfcat)) (concatMap emitHisto hs)
+>         runSteps tabName (concatMap emitHisto hs)
 >
 >     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [TabSection]
 >     procMap sm                           =
 >       let
 >         emitKey        :: [TabSection] → r → [Scan] → [TabSection]
->         emitKey soFar k ss               =
->           soFar ++ singleton (runSteps ("emitKey" `T.append` (undefined :: sfcat)) (procKey k ss))
+>         emitKey soFar k ss               = soFar ++ singleton (runSteps tabName (procKey k ss))
+>           where
+>             tabName                      = T.unwords ["scan", sfcat k]
 >       in
 >         Map.foldlWithKey emitKey [] sm
 >

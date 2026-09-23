@@ -27,13 +27,13 @@ Types --------------------------------------------------------------------------
 >    JustRight :: Justification
 >    JustCenter :: Justification
 >    JustUnblocked :: Justification
->    deriving (Enum, Eq, Ord, Show)
+>    deriving (Enum, Show)
 >
 > data TabCellStyle                        =
 >   TabCellStyle {
 >     _cellWidth         :: Int
 >   , _cellJust          :: Justification}
->   deriving (Eq, Ord, Show)
+>   deriving Show
 > defTabCellStyle                          = TabCellStyle 0 JustLeft
 >
 > data TabCell                             =
@@ -41,18 +41,18 @@ Types --------------------------------------------------------------------------
 >     _cellStyle         :: TabCellStyle
 >   , _cellText          :: Text
 >   , _cellStart         :: Int}
->   deriving (Eq, Ord, Show)
+>   deriving Show
 > defTabCell                               = TabCell defTabCellStyle T.empty 0
 >
 > data RowSide                             =
 >   Clear | Adjacent
->   deriving (Enum, Eq, Ord, Show)
+>   deriving Show
 >   
 > data TabRow where
 >   TabRow               :: {
 >     _rowSide           :: RowSide
 >   , _rowCells          :: VB.Vector TabCell} → TabRow
->   deriving (Eq, Ord, Show)
+>   deriving Show
 >
 > data TabSection                          =
 >   TabSection {
@@ -60,7 +60,13 @@ Types --------------------------------------------------------------------------
 >   , _tiRows            :: [TabRow]
 >   , _tiCellMap         :: Map Text (Int, Int)
 >   , _tiCursor          :: Int}
->   deriving (Eq, Ord, Show)
+>   deriving Show
+
+> data TabGroup                            =
+>   TabGroup {
+>     _tgName            :: Text
+>   , _tgSex             :: [TabSection]}
+>   deriving Show
 
 > data TabStep where
 >   Blanks               :: Int → TabStep
@@ -72,7 +78,7 @@ Types --------------------------------------------------------------------------
 >   Row                  :: RowSide → TabStep
 >   Unblocked            :: Text → TabStep
 >   Under                :: TabSection → Text → Text → TabStep
->   deriving (Eq, Ord, Show)
+>   deriving Show
 
 Lenses ----------------------------------------------------------------------------------------------------------------
 
@@ -80,6 +86,7 @@ Lenses -------------------------------------------------------------------------
 > makeLenses ''TabCellStyle
 > makeLenses ''TabRow
 > makeLenses ''TabSection
+> makeLenses ''TabGroup
 
 Logic -----------------------------------------------------------------------------------------------------------------
 
@@ -117,9 +124,6 @@ Logic --------------------------------------------------------------------------
 > continueSteps          :: TabSection → [TabStep] → TabSection
 > continueSteps tab steps                  = foldl' cook tab steps
 >   where
->     cook               :: TabSection → TabStep → TabSection
->     eat                :: TabSection → TabStep → (Int, Int) → TabSection
->
 >     cook tab step                        =
 >       let
 >         lastRow                          = last $ tab ^. tiRows

@@ -98,7 +98,7 @@ FileWork development ===========================================================
 >                , shrinkTaskIf
 >                        :: SFFileBoot → ([InstrumentName], [NPInstrumentName]) → FileWork → FileWork
 >
-> makeFileIterate        :: SFFileBoot → ([InstrumentName], [NPInstrumentName]) → [(String, FileWork → FileWork)]
+> makeFileIterate        :: SFFileBoot → ([InstrumentName], [NPInstrumentName]) → [(Text, FileWork → FileWork)]
 > makeFileIterate sffile rost              =
 >     [  ("preSample",  preSample)
 >      , ("smell",      smell)
@@ -137,11 +137,11 @@ Boot executive function ========================================================
 >                           → IO (VB.Vector SFFileBoot, FileSurvey)
 > surveyInstruments dives rost sfs         = do
 >   (TIO.putStr . renderTab . printRost fName) rost
->   return $ VB.foldl' bootOne (VB.empty, defSurvey) sfs
+>   return $ VB.foldl' bootOneFile (VB.empty, defSurvey) sfs
 >   where
 >     fName                                = "surveyInstruments"
 >
->     bootOne (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
+>     bootOneFile (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
 >                                          =
 >       let
 >         fWork                            = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)

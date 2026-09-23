@@ -115,6 +115,14 @@ time ===========================================================================
 > formatDiffUTCTime tsNow tsThen           =
 >   T.pack $ formatTime defaultTimeLocale "%H:%M:%S%Q" (posixSecondsToUTCTime (diffUTCTime tsNow tsThen))
 >
+> formatDeltaTime        :: UTCTime → UTCTime → Text
+> formatDeltaTime utcNow utcThen           =
+>   let
+>     secs               :: Double         = roundBy 1000 $ realToFrac $ nominalDiffTimeToSeconds $ diffUTCTime utcNow utcThen
+>     mins               :: Text           = T.pack $ formatTime defaultTimeLocale "%H:%M" $ diffUTCTime utcNow utcThen
+>   in
+>     T.unwords [mins, T.show secs]
+>
 > data SlwRate
 > instance Clock SlwRate where
 >   rate _                                 = 441

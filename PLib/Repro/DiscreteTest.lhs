@@ -12,6 +12,7 @@ June 22, 2024
 >
 > import Control.Arrow
 > import Data.Complex ( imagPart, realPart, Complex )
+> import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
 > import Diagrams.Prelude hiding ( fc )
@@ -32,19 +33,19 @@ Feed chart =====================================================================
 > allFilterTypes         :: [ResonanceType]
 > allFilterTypes                           = [minBound..maxBound]
 >
-> checkGrouts            ::  [(Double, Double)] → IO String
+> checkGrouts            ::  [(Double, Double)] → IO Text
 > checkGrouts grouts                       = do
 >   let bummer                             = foldl' check ("checkGrouts", (0, 0)) grouts
->   let outStr                             = unwords ["checkGrouts", fst bummer]
+>   let outStr                             = T.unwords ["checkGrouts", fst bummer]
 >   return outStr
 >   where
->     check              :: (String, (Double, Double)) → (Double, Double) → (String, (Double, Double))
+>     check              :: (Text, (Double, Double)) → (Double, Double) → (Text, (Double, Double))
 >     check (str, (x, y)) (x', y')         = (newStr, (x', y'))
 >       where
->         newStr = str ++ if 0 == x || 0 == y || 0 == x' || 0 == y' || x == x' || y == y' 
+>         newStr         :: Text           = str `T.append` if 0 == x || 0 == y || 0 == x' || 0 == y' || x == x' || y == y' 
 >                           then ""
 >                           else ident (x, y) (x', y')
->     ident (a, b) (c, d)                  = unwords ["ident (", show octaves, show amps, show rate, ")\n"]
+>     ident (a, b) (c, d)                  = T.unwords ["ident (", T.show octaves, T.show amps, T.show rate, ")\n"]
 >       where
 >         octaves                          = c / a / 2
 >         amps                             = toCentibels (d / b)

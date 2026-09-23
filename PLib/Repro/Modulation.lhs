@@ -395,7 +395,7 @@ see source https://karmafx.net/docs/karmafx_digitalfilters.pdf
 >   where
 >     damp                                 = 1 / fromCentibels (lowpassQ lp)
 >     theta c                              = pi * c / rate (undefined :: p)
->     fudge                                = 1.0 -- WOX 1.8 -- WOX
+>     fudge                                = 1.0 -- ZOX 1.8 -- ZOX
 
 see source https://ccrma.stanford.edu/~jos/svf/svf.pdf
 
@@ -415,7 +415,7 @@ see source https://ccrma.stanford.edu/~jos/svf/svf.pdf
 >     outA                                 ⤙ yL
 >   where
 >     theta c                              = pi * c / rate (undefined :: p)
->     fudge                                = 1 -- WOX 1 / fromCentibels (lowpassQ lp)
+>     fudge                                = 1 -- ZOX 1 / fromCentibels (lowpassQ lp)
 
 Miscellaneous =========================================================================================================
 
@@ -448,7 +448,7 @@ Miscellaneous ==================================================================
 >       fb   ← delayLine 0.04              ⤙ sIn + 0.7*fb
 >       fb'  ← delayLine 0.06              ⤙ sIn + 0.7*fb'
 >       fb'' ← delayLine 0.1               ⤙ sIn + 0.7*fb''
->     outA ⤙ (fb + fb' + fb'')                           -- WOX fb/3?
+>     outA ⤙ (fb + fb' + fb'')                           -- ZOX fb/3?
 >
 > sawtooth               :: ∀ p . Clock p ⇒  Double → Signal p () Double
 > sawtooth freq                           = 

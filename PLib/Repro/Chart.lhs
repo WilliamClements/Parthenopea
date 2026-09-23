@@ -99,9 +99,9 @@ Chart ==========================================================================
 >
 > graphSF                :: ∀ p . Clock p ⇒ Double → Double → Double → Signal p () Double → [(Double, Double)]
 > graphSF secs clock startT sf
->   | abs (clock - sr) > epsilon           = error $ T.unpack $ T.unwords [fName, "(clock,sr)=", T.show (clock, sr)]
->   | nPoints >= 2 ^ (22::Int)             = error $ T.unpack $ T.unwords [fName, T.show nPoints, "is too large!"]
->   | abs (nActual - nPoints) > 1          = error $ T.unpack $ T.unwords [fName, "(nPoints, nActual)=", T.show (nPoints, nActual)]
+>   | abs (clock - sr) > epsilon           = invokeError $ T.unwords [fName, "(clock,sr)=", T.show (clock, sr)]
+>   | nPoints >= 2 ^ (22::Int)             = invokeError $ T.unwords [fName, T.show nPoints, "is too large!"]
+>   | abs (nActual - nPoints) > 1          = invokeError $ T.unwords [fName, "(nPoints, nActual)=", T.show (nPoints, nActual)]
 >   | otherwise                            = zip onsets (VU.toList vec)
 >   where
 >     fName              :: Text           = "graphSF"

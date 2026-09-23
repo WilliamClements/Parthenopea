@@ -21,6 +21,7 @@ October 5, 2025
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import Data.Time
+> import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.PassageTest ( passageTests )
@@ -91,17 +92,16 @@ check all the incoming music for instrument range violations ===================
 >   tsStarted                              ← getZonedTime
 >   let ding             :: Map GMKind Shred
 >                                          = Map.unionsWith combineShreds (map _shreds songs)
->   let esAll            :: [TabSection]   = concatMap doSong songs
+>   let esAll            :: [Either TabSection TabGroup]
+>                                          = map doSong songs
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
->   let esRollup                           = if 1 < length songs
->                                              then doSong rollup
->                                              else []
->   writeReportByTabSections dives reportRangesName tsStarted [esAll, esRollup]
+>   let esRollup                           = ([doSong rollup | 1 < length songs])
+>   writeReportByTabSections dives reportRangesName tsStarted (VB.fromList (esAll ++ esRollup))
 >   where
 >     fName                                = "writeRangesReport"
 >
->     doSong             :: Song → [TabSection]
+>     doSong             :: Song → Either TabSection TabGroup
 >     doSong song                          =
 >       let
 >         (sec, notes)                     = songTimeAndNoteCount song
@@ -127,7 +127,7 @@ check all the incoming music for instrument range violations ===================
 >            , Recaption shredLegend "alternative"]
 >         shredSteps                       = concatMap (uncurry doGMKind) (Map.assocs (song ^. shreds))
 >       in
->         [runSteps "song" (songSteps ++ shredSteps)]
+>         Left $ runSteps "song" (songSteps ++ shredSteps)
 >
 >     doGMKind           :: GMKind → Shred → [TabStep]
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind

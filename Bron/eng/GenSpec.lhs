@@ -144,7 +144,7 @@ The per-file diagnostic data (GenSum) includes:
 > openSoundFontFile      :: Int → Text → IO SF2
 > openSoundFontFile wFile filename         = do
 >   TIO.putStrLn filename
->   result                                 ← F.importFile $ T.unpack filename
+>   result                                 ← fmap T.pack $ F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →
 >       error $ unwords ["openSoundFontFile", "decoding error", s, show filename]

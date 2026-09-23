@@ -167,11 +167,12 @@ remark = something written to standard output in a structured way ==============
 > legendRemark              :: TabSection
 > legendRemark                             = runSteps "legendRemark"
 >   [  Row Clear
->    , CaptionL 10 "name"
 >    , Blanks 3
->    , CaptionL 10 "length"
+>    , CaptionL 20 "name"
 >    , Blanks 3
->    , CaptionL 12 "deltaTime"]
+>    , CaptionL 12 "length"
+>    , Blanks 3
+>    , CaptionL 15 "deltaTime"]
 >
 > interRemark               :: Text → Int → Text → TabSection
 > interRemark tName nLen tTime             = runSteps "interRemark"
@@ -180,58 +181,53 @@ remark = something written to standard output in a structured way ==============
 >    , Under legendRemark "length" (T.show nLen)
 >    , Under legendRemark "deltaTime" tTime]
 >
-> writeFileByTabSections    :: Directives → Text → [[[TabSection]]] → IO ()
-> writeFileByTabSections dives path groups = do
->   mapM_ blastGroups groups
+> writeFileByTabSections    :: Directives → Text → VB.Vector (Either TabSection TabGroup) → IO ()
+> writeFileByTabSections dives path items = do
+>   mapM_ blastItem items
 >   where
->     blastGroups                           = mapM_ blastGroup 
->     blastGroup tsex_                      =
->       let
->         tsex                              = VB.fromList tsex_
->         sentinel                          = VB.length tsex - 1
->       in
->         VB.ifoldM_ (blastTabSection sentinel) 0 tsex
+>     blastItem eor                        = do
+>       either blastTab blastGroup eor
+>       TIO.appendFile (T.unpack path) "\n" 
 >
->     blastTabSection      :: Int → Int → Int → TabSection → IO Int
->     blastTabSection sentinel heldOver k ts
->                                          = do
->       let adjacent                       = Adjacent == last (ts ^. tiRows) ^. rowSide
->       let buried                         = adjacent && k /= sentinel
->       let section                        = if buried 
->                                              then ts
->                                              else continueSteps ts [Row Clear]
+>     blastTab tab                         = do
+>       let buffer                         = renderTab tab
+>       TIO.appendFile (T.unpack path) buffer
+>       remarkProgress tab (T.length buffer)
 >
->       let buffer                         = renderTab section
+>     blastGroup tg                        = do
+>       let tabs                           = VB.fromList (tg ^. tgSex)
+>       nLen                               ← CM.foldM blastGroupTab 0 tabs
+>       CM.unless (VB.null tabs) (remarkProgress (VB.last tabs) nLen)
 >
+>     blastGroupTab heldOver tab           = do
+>       let buffer                         = renderTab tab
 >       TIO.appendFile (T.unpack path) buffer 
->
 >       let thisLen                        = T.length buffer
 >       let lengthToGo                     = heldOver + thisLen
-> 
->       CM.unless buried
->         (do
->            utcNow                        ← getCurrentTime
->            TIO.putStr $ renderTab $ interRemark
->                                       (section ^. tiName)
->                                       lengthToGo
->                                       (formatDiffUTCTime utcNow dives.inception))
+>       return lengthToGo
 >
->       return $ if buried then lengthToGo else 0
+>     remarkProgress tab nLen              = do
+>        utcNow                            ← getCurrentTime
+>        let inter                         = interRemark (tab ^. tiName) nLen (formatDeltaTime utcNow dives.inception)
+>        TIO.putStr $ renderTab inter
 >
-> writeReportByTabSections  :: Directives → Text → ZonedTime → [[TabSection]] → IO ()
-> writeReportByTabSections dives path tsStarted tSections
+> writeReportByTabSections  :: Directives → Text → ZonedTime → VB.Vector (Either TabSection TabGroup) → IO ()
+> writeReportByTabSections dives path tsStarted items
 >                                          = do
->   let prolog                             = runSteps "prolog"
+>   let prolog_                            = runSteps "prolog"
 >         [  Row Clear
 >          , Unblocked (T.show tsStarted)]
->   let epilog                             = runSteps "epilog"
+>   let epilog_                            = runSteps "epilog"
 >         [  Row Clear
 >          , Unblocked (T.show dives)
 >          , Row Clear
 >          , Row Clear
 >          , Unblocked "The End"]
 >
->   writeFileByTabSections dives path [[[prolog]], tSections, [[epilog]]]
+>   let prolog                             = VB.singleton (Left prolog_)
+>   let epilog                             = VB.singleton (Left epilog_)
+>
+>   writeFileByTabSections dives path (prolog VB.++ items VB.++ epilog)
 >
 >   let tab                                = runSteps "wrote"
 >         [  Row Clear

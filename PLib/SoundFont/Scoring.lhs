@@ -252,8 +252,8 @@ use "matching as" cache ========================================================
 >   GMChoices {
 >     gmFound          :: Bool
 >   , gmPerGMKey       :: Maybe PerGMKey
->   , gmTabSteps       :: [TabStep]}
->   deriving (Eq, Ord)
+>   , gmTab            :: TabSection}
+>   deriving Show
 
 Scoring stuff =========================================================================================================
 
@@ -353,19 +353,19 @@ Scoring stuff ==================================================================
 >         pergm                            = mscored >>= (Just . pPerGMKey)
 >
 >         trueChoice kind (PerGMScored _ _ _ (PerGMKey ifile _ _) szI mszP)
->                                          =
+>                                          = runSteps "trueChoice"
 >           [  Row Clear
 >            , Under invisibleGuide "GM" (showGM kind)
 >            , Under invisibleGuide "file" (T.show ifile)
 >            , Under invisibleGuide "iname" szI
 >            , Under invisibleGuide "pname" (fromMaybe "" mszP)]
 >
->         falseChoice kind                 =
+>         falseChoice kind                 = runSteps "falseChoice"
 >           [  Row Clear
 >            , Under invisibleGuide "GM" (showGM kind)
 >            , Under invisibleGuide "file" " not found"]
 >
->         specialChoice kind               =
+>         specialChoice kind               = runSteps "specialChoice"
 >           [  Row Clear
 >            , Under invisibleGuide "GM" (showGM kind)
 >            , Under invisibleGuide "file" "(pseudo-instrument)"]

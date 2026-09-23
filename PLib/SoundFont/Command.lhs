@@ -131,11 +131,8 @@ The next layer down is the Runtime
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
->   let tAll             :: TabSection     = runSteps "renderSong" (concatMap snd esI ++ concatMap snd esP)
 >
->   TIO.putStr $ renderTab tAll
->
->     -- render song only if all OK
+>   -- render song only if all OK
 >   if all fst esI && all fst esP
 >     then do
 >       durS             :: Double         ← if null nms
@@ -156,15 +153,15 @@ The next layer down is the Runtime
 >       return durS
 >     reMidi                               = do
 >       (durS, vecDD)                      ← renderMidi nms imap
->       outputVecToWav dives.synthSwitches.normalizingOutput (T.unpack name) vecDD
+>       outputVecToWav dives.synthSwitches.normalizingOutput name vecDD
 >       return durS
 >
 > openSoundFontFile      :: Int → Text → IO SFFileBoot
 > openSoundFontFile wFile filename         = do
->   let announce         :: [TabStep]      =
+>   let announce         :: TabSection     = runSteps "announce" 
 >         [  Row Clear
 >          , Unblocked (T.unwords [T.show wFile, filename])]
->   TIO.putStr $ renderTab $ runSteps "announce" announce
+>   TIO.putStr $ renderTab announce
 >   result                                 ← F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →

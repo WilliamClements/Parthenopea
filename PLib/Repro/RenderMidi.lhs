@@ -22,6 +22,7 @@ July 7, 2026
 > import qualified Data.IntSet             as IntSet
 > import Data.Maybe
 > import Data.List
+> import Data.Text (Text)
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
@@ -125,10 +126,7 @@ Play Midi file directly to WAV =================================================
 > extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
 > extractNoteMsgs midi                     = do
 >   let ses              :: [[SimpleMsg]]  = midiToEvents midi
->   -- TIO.putStrLn $ unwords ["\n", "ses", show ses]
 >   let nms              :: [[NoteMsg]]    = map (mapMaybe simpleAssign) ses
->   -- TIO.putStrLn $ unwords ["\n", "nms", show nms]
->
 >   return nms
 >
 > extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
@@ -157,7 +155,7 @@ Play Midi file directly to WAV =================================================
 >   CM.when (null nevts)                   (error "empty song dataset")
 >
 >   let
->     sr                 :: Double         = 44_100 -- WOX unhardcode
+>     sr                 :: Double         = 44_100 -- ZOX unhardcode
 >     durAll             :: Double         = fst (last nevts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
@@ -198,7 +196,7 @@ Play Midi file directly to WAV =================================================
 >
 >   return (durAll, completed)
 >
-> outputVecToWav         :: Bool → String → VU.Vector (Double, Double) → IO ()
+> outputVecToWav         :: Bool → Text → VU.Vector (Double, Double) → IO ()
 > outputVecToWav donorm name vecDD         = do
 >   let maxabs           :: Double         = VU.foldl' inabs 0 vecDD
 >                                              where inabs fore aft = max fore (uncurry max aft)
@@ -210,7 +208,7 @@ Play Midi file directly to WAV =================================================
 >   let aud = Audio { sampleRate           = 44_100,
 >                     channelNumber        = 2,
 >                     sampleData           = vectorToUArray vecI }
->   W.exportFile (name ++ ".wav") aud
+>   W.exportFile (T.unpack (name `T.append` ".wav")) aud
 >   where
 >     vectorToUArray     :: ∀ e . (VU.Unbox e, UA.IArray UA.UArray e) ⇒ VU.Vector e → UA.UArray Int e
 >     vectorToUArray vec                   =

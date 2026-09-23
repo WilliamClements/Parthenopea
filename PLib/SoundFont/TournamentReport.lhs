@@ -44,7 +44,7 @@ Main legend for Tournament report ==============================================
 >    , CaptionU "raw fuzz"]
 >
 > empiricals             :: PerGMScored → TabSection
-> empiricals scored                        = runSteps "empiricals" 
+> empiricals scored                        = runSteps (either showGM showGM scored.pKind)
 >   [  Row Adjacent
 >    , Under legend "file"                 (T.show scored.pPerGMKey.pgkwFile)
 >    , Under legend "inst"                 scored.szI
@@ -70,23 +70,27 @@ Main legend for Tournament report ==============================================
 >   -- output all selections to the report file
 >   writeReportByTabSections dives reportTournamentName tsStarted sections
 >   where
->     sections                             = [[filesTab], concat esI, [filesTab], concat esP] -- WOX no concat!
+>     
+>     sections           :: VB.Vector (Either TabSection TabGroup)
+>     sections                             = VB.fromList $
+>       [Right filesTab] ++ esI ++ esP
 >
->     filesTab           :: TabSection     =
->       let
->         emitF          :: SFFileBoot → [TabStep]
->         emitF sffile                     =
+>     filesTab           :: TabGroup       = TabGroup "files" tabs
+>       where
+>         tabs                             = map emitF (VB.toList vBootFiles)
+>
+>         emitF          :: SFFileBoot → TabSection
+>         emitF sffile                     = runSteps "each"
 >           [  Row Clear
 >            , CaptionL 7 (T.show sffile.zWordFBoot)
 >            , CaptionL 74 (T.show sffile.zFilename)]
->       in
->         runSteps "filesTab" (concatMap emitF (VB.toList vBootFiles))
 >
->     esI                                  = map (uncurry doOneKind) (Map.toList pContI)
->     esP                                  = map (uncurry doOneKind) (Map.toList pContP)
+>     esI, esP           :: [Either TabSection TabGroup]
+>     esI                                  = map (Right . uncurry doOneKind) (Map.toList pContI)
+>     esP                                  = map (Right . uncurry doOneKind) (Map.toList pContP)
 >
->     doOneKind          :: ∀ a. (Ord a, Show a, SFScorable a) ⇒ a → [PerGMScored] → [TabSection]
->     doOneKind kind contestants           = whatKind : ex
+>     doOneKind          :: ∀ a. (Ord a, Show a, SFScorable a) ⇒ a → [PerGMScored] → TabGroup
+>     doOneKind kind contestants           = TabGroup (T.show kind) (whatKind : ex)
 >       where
 >         whatKind                         = runSteps "whatKind"
 >           [  Row Clear
@@ -110,12 +114,12 @@ emit standard output text detailing what choices we made for rendering GM items 
 > printChoices           :: (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)
 >                           → [InstrumentName]
 >                           → [NPInstrumentName]
->                           → ([(Bool, [TabStep])], [(Bool, [TabStep])])
+>                           → ([(Bool, TabSection)], [(Bool, TabSection)])
 > printChoices (choicesI, choicesP) is ps  = (map (extract choicesI) is, map (extract choicesP) ps)
 >   where
->     extract            :: ∀ a. (Ord a) ⇒ Map a GMChoices → a → (Bool, [TabStep])
->     extract choices kind                 = (found, steps)
->                                              where GMChoices found _ steps = choices Map.! kind
+>     extract            :: ∀ a. (Ord a) ⇒ Map a GMChoices → a → (Bool, TabSection)
+>     extract choices kind                 = (found, tab)
+>                                              where GMChoices found _ tab = choices Map.! kind
 >
 > printRost              :: Text → ([InstrumentName], [NPInstrumentName]) → TabSection
 > printRost fName rost                     = runSteps "rost" steps
