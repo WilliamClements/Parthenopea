@@ -12,10 +12,9 @@ December 12, 2025
 >        , defDirectives
 >        , defSynthSwitches
 >        , Directives(..)
->        , noScan
+>        , lowScan
 >        , okDirectives
 >        , ReportVerbosity(..)
->        , scanOnly
 >        , SynthSwitches(..) ) where
 >
 > import Data.Ratio ( (%) )
@@ -39,16 +38,13 @@ configuration ("Directives") ===================================================
 >   && inCanonicalRange rv.dForTournament
 >   where
 >     inCanonicalRange                     = inARange (0::Rational, 1::Rational)
-> allOn, allOff, noScan, scanOnly
->                        :: ReportVerbosity
+> allOn, allOff, lowScan :: ReportVerbosity
 > allOn                                    =
 >   ReportVerbosity 1 1 1 1
 > allOff                                   =
 >   ReportVerbosity 0 0 0 0
-> noScan                                   =
->   ReportVerbosity 1 1 0 1
-> scanOnly                                 =
->   ReportVerbosity 0 0 1 0
+> lowScan                                  =
+>   ReportVerbosity 1 1 (1 % 10) 1
 >
 > data SynthSwitches                       =
 >   SynthSwitches {

@@ -73,9 +73,9 @@ Main legend for Tournament report ==============================================
 >     
 >     sections           :: VB.Vector (Either TabSection TabGroup)
 >     sections                             = VB.fromList $
->       [Right filesTab] ++ esI ++ esP
+>       [Right filesGroup] ++ esI ++ esP
 >
->     filesTab           :: TabGroup       = TabGroup "files" tabs
+>     filesGroup                           = TabGroup "files" tabs
 >       where
 >         tabs                             = map emitF (VB.toList vBootFiles)
 >
@@ -90,7 +90,7 @@ Main legend for Tournament report ==============================================
 >     esP                                  = map (Right . uncurry doOneKind) (Map.toList pContP)
 >
 >     doOneKind          :: ∀ a. (Ord a, Show a, SFScorable a) ⇒ a → [PerGMScored] → TabGroup
->     doOneKind kind contestants           = TabGroup (T.show kind) (whatKind : ex)
+>     doOneKind kind contestants           = TabGroup (showGM kind) (whatKind : ex)
 >       where
 >         whatKind                         = runSteps "whatKind"
 >           [  Row Clear

@@ -152,7 +152,7 @@ Play Midi file directly to WAV =================================================
 >                           → IO (Double, VU.Vector (Double, Double))
 > renderMidi nms imap                      = do
 >   nevts                                  ← extractNoteEvts nms imap
->   CM.when (null nevts)                   (error "empty song dataset")
+>   CM.when (null nevts)                   (invokeError "empty song dataset")
 >
 >   let
 >     sr                 :: Double         = 44_100 -- ZOX unhardcode

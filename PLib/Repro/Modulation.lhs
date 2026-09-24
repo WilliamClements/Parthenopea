@@ -27,6 +27,7 @@ November 6, 2023
 > import Data.MemoTrie
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import qualified Data.Vector.Unboxed     as VU
 > import Data.Word ( Word64 )
 > import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.BasicSigFuns
@@ -851,7 +852,7 @@ breakUp returns a list of integers approximating divisions of a floating point r
 >   in
 >     map (round . oper . (+ ymin) . (* delta) . fromIntegral) ([0..nDivs] :: [Int])
 
-Control Functions
+Control Functions =====================================================================================================
 
 The use of following functions requires that their input is normalized between 0 and 1
 (And you can count on the output being likewise normalized!)
@@ -859,36 +860,35 @@ The use of following functions requires that their input is normalized between 0
 > controlLinear          :: Double → Double
 > controlLinear                            = id
 >
-> quarterCircleTable     :: Array Int Double
->                                            -- TODO: use Table or unboxed Vector
-> quarterCircleTable                       =
->   array (0, qTableSize1024 - 1) [(x, calc x) | x ← [0..(qTableSize1024 - 1)]]
->   where
->     calc               :: Int → Double
->     calc i                               =
->       let
->         cD             :: Double         = fromIntegral i / tableSize1024
->       in
->         1 - sqrt (1 - cD*cD)
->
-> qTableSize1024         :: Int
-> qTableSize1024                           = 1024
-> tableSize1024          :: Double
-> tableSize1024                            = fromIntegral qTableSize1024
->
 > controlConcave, controlConvex
 >                        :: Double → Double
 > controlConcave doub
 >   | doub >= 1                            = 1
->   | otherwise                            = quarterCircleTable ! truncate (doub * tableSize1024)
+>   | otherwise                            = quarterCircleTable VU.! truncate (doub * tableSize1024)
 > controlConvex doub
 >   | (1 - doub) >= 1                      = 0
->   | otherwise                            = 1 - (quarterCircleTable ! truncate ((1 - doub) * tableSize1024))
+>   | otherwise                            = 1 - (quarterCircleTable VU.! truncate ((1 - doub) * tableSize1024))
 >
 > controlSwitch          :: (Ord a1, Fractional a1, Num a2) ⇒ a1 → a2
 > controlSwitch doub                       = if doub < 0.5
 >                                              then 0
 >                                              else 1
+
+Control Functions helper - the quarter circle table! ==================================================================
+
+> quarterCircleTable     :: VU.Vector Double
+> quarterCircleTable                       = VU.unfoldrExactN qTableSize1024 nextTick 0
+>   where
+>     nextTick nevts                       =
+>       let
+>         cD             :: Double         = fromIntegral nevts / tableSize1024
+>       in
+>         (1 - sqrt (1 - cD*cD), nevts + 1)
+>
+> qTableSize1024         :: Int
+> qTableSize1024                           = 1024
+> tableSize1024          :: Double
+> tableSize1024                            = fromIntegral qTableSize1024
 >
 > class Coeff a where
 >   azero                :: a

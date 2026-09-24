@@ -187,29 +187,32 @@ remark = something written to standard output in a structured way ==============
 >   where
 >     blastItem eor                        = do
 >       either blastTab blastGroup eor
->       TIO.appendFile (T.unpack path) "\n" 
+>       append "\n" 
 >
 >     blastTab tab                         = do
 >       let buffer                         = renderTab tab
->       TIO.appendFile (T.unpack path) buffer
->       remarkProgress tab (T.length buffer)
+>       append buffer
+>       remarkProgress (tab ^. tiName) (T.length buffer)
 >
 >     blastGroup tg                        = do
 >       let tabs                           = VB.fromList (tg ^. tgTabs)
 >       nLen                               ← CM.foldM blastGroupTab 0 tabs
->       CM.unless (VB.null tabs) (remarkProgress (VB.last tabs) nLen)
+>       CM.unless (VB.null tabs) (remarkProgress (tg ^. tgName) nLen)
 >
 >     blastGroupTab heldOver tab           = do
 >       let buffer                         = renderTab tab
->       TIO.appendFile (T.unpack path) buffer 
+>       append buffer 
 >       let thisLen                        = T.length buffer
 >       let lengthToGo                     = heldOver + thisLen
 >       return lengthToGo
 >
->     remarkProgress tab nLen              = do
+>     remarkProgress     :: Text → Int → IO ()
+>     remarkProgress tName nLen            = do
 >        utcNow                            ← getCurrentTime
->        let inter                         = interRemark (tab ^. tiName) nLen (formatDeltaTime utcNow dives.inception)
+>        let inter                         = interRemark tName nLen (formatDeltaTime utcNow dives.inception)
 >        TIO.putStr $ renderTab inter
+>
+>     append                               = TIO.appendFile (T.unpack path)
 >
 > writeReportByTabSections  :: Directives → Text → ZonedTime → VB.Vector (Either TabSection TabGroup) → IO ()
 > writeReportByTabSections dives path tsStarted items
@@ -227,12 +230,9 @@ remark = something written to standard output in a structured way ==============
 >   let prolog                             = VB.singleton (Left prolog_)
 >   let epilog                             = VB.singleton (Left epilog_)
 >
+>   TIO.putStrLn $ T.unwords ["writing", path]
 >   writeFileByTabSections dives path (prolog VB.++ items VB.++ epilog)
->
->   let tab                                = runSteps "wrote"
->         [  Row Clear
->          , Unblocked $ T.unwords ["wrote", path]]
->   TIO.putStr $ renderTab tab
+>   TIO.putStrLn $ T.unwords ["wrote", path]
 >
 > goodChar               :: Char → Bool
 > goodChar cN                              = isAscii cN && not (isControl cN)

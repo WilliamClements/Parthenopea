@@ -93,21 +93,23 @@ check all the incoming music for instrument range violations ===================
 >   let ding             :: Map GMKind Shred
 >                                          = Map.unionsWith combineShreds (map _shreds songs)
 >   let esAll            :: [Either TabSection TabGroup]
->                                          = map doSong songs
+>                                          = concatMap doSong songs
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
->   let esRollup                           = ([doSong rollup | 1 < length songs])
+>   let esRollup                           = if 1 < length songs
+>                                              then doSong rollup
+>                                              else []
 >   writeReportByTabSections dives reportRangesName tsStarted (VB.fromList (esAll ++ esRollup))
 >   where
 >     fName                                = "writeRangesReport"
 >
->     doSong             :: Song → Either TabSection TabGroup
+>     doSong             :: Song → [Either TabSection TabGroup]
 >     doSong song                          =
 >       let
 >         (sec, notes)                     = songTimeAndNoteCount song
->         songSteps, shredSteps
->                        :: [TabStep] 
->         songSteps                        =
+>         songTab        :: TabSection
+>         shredTabs      :: [TabSection]
+>         songTab                          = runSteps "songTab"
 >           [  Row Clear
 >            , Under nameLegend "name"                (song ^. songName)
 >            , Row Clear
@@ -125,11 +127,11 @@ check all the incoming music for instrument range violations ===================
 >            , Recaption shredLegend "hiStatus"
 >            , Recaption shredLegend "noteCount"
 >            , Recaption shredLegend "alternative"]
->         shredSteps                       = concatMap (uncurry doGMKind) (Map.assocs (song ^. shreds))
+>         shredTabs                        = map (uncurry doGMKind) (Map.assocs (song ^. shreds))
 >       in
->         Left $ runSteps "song" (songSteps ++ shredSteps)
+>         [Left songTab, Right (TabGroup "shredGroup" shredTabs)]
 >
->     doGMKind           :: GMKind → Shred → [TabStep]
+>     doGMKind           :: GMKind → Shred → TabSection
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind
 >       where
 >         lo                               = fst (shred ^. shLowNote)
@@ -142,8 +144,7 @@ check all the incoming music for instrument range violations ===================
 >         strAlt                           = if isLeft gmkind && (alt /= this) 
 >                                              then T.show alt
 >                                              else ""  
->         doInstrument       :: InstrumentName → [TabStep]
->         doInstrument kind                =
+>         doInstrument kind                = runSteps "doInstrument"
 >           [  Row Clear
 >            , Under shredLegend "GMKind"             (showGM kind)
 >            , Under shredLegend "(working range)"    (T.show (instrumentPitchRange kind))
@@ -154,10 +155,9 @@ check all the incoming music for instrument range violations ===================
 >            , Under shredLegend "noteCount"          (T.show (shred ^. shCount))
 >            , Under shredLegend "alternative"        strAlt]
 >           
->         doPercussion       :: NPInstrumentName → [TabStep]
->         doPercussion npi                =
+>         doPercussion npi                = runSteps "doInstrument"
 >           [  Row Clear
->            , Under shredLegend "GMKind"             (showGM npi)
+>            , Under shredLegend "GMKind"             (showNPI npi)
 >            , Under shredLegend "(working range)"    (T.show (fromEnum npi))
 >            , Under shredLegend "noteCount"          (T.show (shred ^. shCount)) ]
 >

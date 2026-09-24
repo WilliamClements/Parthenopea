@@ -32,9 +32,9 @@ Main legends for Scan report ===================================================
 >    , CaptionL 32 "impact"
 >    , CaptionU "function"]
 >
-> emitHisto              :: ((Disposition, Impact, Text), Int) → [TabStep]
-> emitHisto ((dispo, impact, function), count)
->                                          = 
+> emitHisto              :: Text → ((Disposition, Impact, Text), Int) → TabSection
+> emitHisto tabName ((dispo, impact, function), count)
+>                                          = runSteps tabName
 >   [  Row Clear
 >    , Under legendSummary "count"        (T.show count)
 >    , Under legendSummary "disposition"  (T.show dispo)
@@ -64,7 +64,7 @@ executive ======================================================================
 >                                          = do
 >   tsStarted                              ← getZonedTime
 >   -- output all selections to the report file
->   let esSampleSummary  :: TabSection     = summarize rd.preSampleDispos
+>   let esSampleSummary  :: [TabSection]   = summarize rd.preSampleDispos
 >   let esInstSummary                      = summarize rd.preInstDispos
 >   let esPreZoneSummary                   = summarize rd.preZoneDispos
 >
@@ -73,12 +73,12 @@ executive ======================================================================
 >     reportScanName
 >     tsStarted
 >     (VB.fromList
->       [  Left esSampleSummary
->        , Left esInstSummary
->        , Left esPreZoneSummary
->        , Right (TabGroup "SHdr" esSampleScan)
->        , Right (TabGroup "Inst" esInstScan)
->        , Right (TabGroup "Zone" esPreZoneScan)])
+>       [  Right (TabGroup "Shdr summary" esSampleSummary)
+>        , Right (TabGroup "Inst summary" esInstSummary)
+>        , Right (TabGroup "Zone summary" esPreZoneSummary)
+>        , Right (TabGroup "SHdr scan" esSampleScan)
+>        , Right (TabGroup "Inst scan" esInstScan)
+>        , Right (TabGroup "Zone scan" esPreZoneScan)])
 >
 >   where
 >     verbo                                = dives.dReportVerbosity
@@ -91,7 +91,7 @@ executive ======================================================================
 >     esInstScan                           = if suppressScans then [] else procMap rd.preInstDispos
 >     esPreZoneScan                        = if suppressScans then [] else procMap rd.preZoneDispos
 >
->     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → TabSection
+>     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → [TabSection]
 >     summarize sm                         =
 >       let
 >         hs                               = sortOn (Down . snd) $ Map.toList $ Map.foldr histo Map.empty sm
@@ -104,7 +104,7 @@ executive ======================================================================
 >         bump dispo                       = Map.insertWith (+) dispo 1
 >         get trip                         = (trip.sDisposition, trip.sImpact, trip.sFunction)
 >       in
->         runSteps tabName (concatMap emitHisto hs)
+>         map (emitHisto tabName) hs
 >
 >     procMap            :: ∀ r . (SFKeyType r, Show r) ⇒ Map r [Scan] → [TabSection]
 >     procMap sm                           =
