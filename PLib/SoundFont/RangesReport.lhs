@@ -63,6 +63,23 @@ unit tests =====================================================================
 
 check all the incoming music for instrument range violations ==========================================================
 
+Main legends for Ranges report ========================================================================================
+
+*Example* entry from Ranges report ====================================================================================
+
+Horace                                                                     
+     songTime       noteCount      
+     00:08:28       10840          
+GMKind                (working range)       lowest     loStatus   highest   hiStatus  noteCount      alternative         
+
+AcousticGrandPiano    Just ((A,0),(C,8))    (C,2)      *in          (G,5)   *in       3570           Cello               
+BrightAcousticPiano   Just ((A,0),(C,8))    (Gs,3)     *in          (F,6)   *in       876            SopranoSax          
+AcousticBass          Just ((E,1),(C,8))    (C,1)      *out!!       (C,2)   *in       1014           Contrabass          
+Trumpet               Just ((E,3),(C,6))    (Fs,3)     *in         (Cs,5)   *in       444            Banjo               
+TenorSax              Just ((Af,2),(F,5))   (Fs,3)     *in         (Cs,5)   *in       440            Banjo               
+BassDrum1(p36)        36                                                              716            
+LowFloorTom(p41)      41                                                              34             
+
 > nameLegend             :: TabSection     = runSteps "ranges"
 >   [  Row Clear
 >    , CaptionL 75 "name"

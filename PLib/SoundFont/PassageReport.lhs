@@ -40,6 +40,17 @@ Main legend for Passage report =================================================
 >    , CaptionL 30 "params"
 >    , CaptionL 10 "volume"]
 
+*Example* entry from Passage report ===================================================================================
+
+                                     opus131                                    
+
+     name                          instrument               duration      concert   written     params                        volume    
+     "p1.0000"                     Violin                   qn            (Gs,4)                [40.0,43.33]                  Just 42   
+                                                            hn            (C,5)                 [43.33,47.04,49.26,50.0]      Just 47   
+                                                            hn            (Cs,5)                [50.0,53.11,62.44,78.0]       Just 61   
+                                                            dhn           (A,4)                 [78.0,95.5,92.0,67.5]         Just 83   
+                                                            qn            (Gs,4)                [67.5,57.78,51.94,50.0]       Just 57   
+
 summarize incoming passage ============================================================================================
 
 > summarizeOnePassage     :: VB.Vector MekNote → Text

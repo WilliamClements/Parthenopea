@@ -24,6 +24,30 @@ October 5, 2025
 
 Main legends for Scan report ==========================================================================================
 
+*Example* summaries for Scan report  ==================================================================================
+
+026-09-25 08:22:08.9117838 Eastern Daylight Time
+
+6869            Modified                Adopted                         adoptTaskIf
+2893            Accepted                ToProgram                       preSampleTaskIf
+5               Violated                BadSampleLimits                 preSampleTaskIf
+
+687             Accepted                ToProgram                       instrumentTaskIf
+685             Modified                Captured                        captureTaskIf
+658             Accepted                ToCache                         perITaskIf
+127             NoChange                NoAbsorption                    reorger 
+25              Modified                Winner                          establishWinners
+24              Dropped                 Absorbed                        reorger 
+4               Modified                Absorbing                       reorger 
+3               Dropped                 NoZones                         cleanTaskIf
+2               Violated                BadZones                        captureTaskIf
+
+6869            Accepted                ToCache                         perITaskIf
+1634            Modified                Paired                          pairTaskIf
+99              Violated                BadStereoPartner                vetActions
+9               Dropped                 Orphaned                        captureTaskIf
+1               Violated                BadAppliedLimits                captureTaskIf
+
 > legendSummary          :: TabSection
 > legendSummary                            = runSteps "summary"
 >   [  Row Clear
@@ -40,7 +64,16 @@ Main legends for Scan report ===================================================
 >    , Under legendSummary "disposition"  (T.show dispo)
 >    , Under legendSummary "impact"       (T.show impact)
 >    , Under legendSummary "function"     function]
->
+
+*Example* scans for Scan report =======================================================================================
+
+PreSampleKey {pskwFile = 0, pskwSampleIndex = 0}     AspartameGM.sf2     "Brass_79E"
+Accepted                ToProgram                       preSampleTaskIf                                mono
+Modified                Adopted                         adoptTaskIf                                    Trumpet/Brass
+PreSampleKey {pskwFile = 0, pskwSampleIndex = 1}     AspartameGM.sf2     "Brass_55E"
+Accepted                ToProgram                       preSampleTaskIf                                mono
+Modified                Adopted                         adoptTaskIf                                    Trumpet/Brass
+
 > legendScan             :: TabSection
 > legendScan                               = runSteps "scan"
 >   [  Row Adjacent
@@ -68,17 +101,21 @@ executive ======================================================================
 >   let esInstSummary                      = summarize rd.preInstDispos
 >   let esPreZoneSummary                   = summarize rd.preZoneDispos
 >
+>   let summaryEors                        =
+>         [  Right (TabGroup "Shdr summary" esSampleSummary)
+>          , Right (TabGroup "Inst summary" esInstSummary)
+>          , Right (TabGroup "Zone summary" esPreZoneSummary)]
+>   let scanEors                           =
+>         [  Right (TabGroup "SHdr scan" esSampleScan)
+>          , Right (TabGroup "Inst scan" esInstScan)
+>          , Right (TabGroup "Zone scan" esPreZoneScan)]
+>   let eors                               = if suppressScans then summaryEors else summaryEors ++ scanEors
+>
 >   writeReportByTabSections
 >     dives
 >     reportScanName
 >     tsStarted
->     (VB.fromList
->       [  Right (TabGroup "Shdr summary" esSampleSummary)
->        , Right (TabGroup "Inst summary" esInstSummary)
->        , Right (TabGroup "Zone summary" esPreZoneSummary)
->        , Right (TabGroup "SHdr scan" esSampleScan)
->        , Right (TabGroup "Inst scan" esInstScan)
->        , Right (TabGroup "Zone scan" esPreZoneScan)])
+>     (VB.fromList eors)
 >
 >   where
 >     verbo                                = dives.dReportVerbosity
@@ -87,9 +124,9 @@ executive ======================================================================
 >                                              else []
 >     suppressScans      :: Bool           = verbo.dForScan < (1/3)
 >
->     esSampleScan       :: [TabSection]   = if suppressScans then [] else procMap rd.preSampleDispos
->     esInstScan                           = if suppressScans then [] else procMap rd.preInstDispos
->     esPreZoneScan                        = if suppressScans then [] else procMap rd.preZoneDispos
+>     esSampleScan       :: [TabSection]   = procMap rd.preSampleDispos
+>     esInstScan                           = procMap rd.preInstDispos
+>     esPreZoneScan                        = procMap rd.preZoneDispos
 >
 >     summarize          :: ∀ r . (SFKeyType r) ⇒ Map r [Scan] → [TabSection]
 >     summarize sm                         =
