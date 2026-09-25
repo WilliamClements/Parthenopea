@@ -156,7 +156,7 @@ Play Midi file directly to WAV =================================================
 >
 >   let
 >     sr                 :: Double         = 44_100 -- ZOX unhardcode
->     durAll             :: Double         = fst (last nevts)
+>     durAll                               = fst (last nevts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
 >     nextTick           :: RenderSeed → ((Double, Double), RenderSeed)
@@ -164,7 +164,7 @@ Play Midi file directly to WAV =================================================
 >       where
 >        fencePost       :: Double         = fromIntegral curT / sr
 >        (go, evts')                       = span ((<= fencePost) . fst) evts
->        m'                                = tickMap curT m go
+>        m'                                = remapForTick curT m go
 >        seed'                             = RenderSeed (curT + 1) evts' m'
 > 
 >     addPoint           :: Int → (Double, Double) → RenderBlock → (Double, Double)
@@ -175,17 +175,16 @@ Play Midi file directly to WAV =================================================
 >         doStereo iv                      = if dt >= numPoints then sIn else mix sIn (iv VU.! dt)
 >         doMono iv                        = mix sIn (iv VU.! dt, iv VU.! dt)
 >
->     tickMap            :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
->     tickMap myTick                       = foldl' mod
+>     remapForTick       :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
+>     remapForTick myTick                  = foldl' mod
 >       where
 >         mod m (_, NoteOn nid dur sf)     =
 >           let
+>             numPoints                    = truncate $ sr * fromRational dur
+>             evec                         = Right $ toVector (fromRational dur) sf
 >             rb                           = RenderBlock 2 numPoints myTick evec
 >           in
 >             IntMap.insert nid rb m
->           where
->             numPoints                    = truncate $ sr * fromRational dur
->             evec                         = Right $ toVector (fromRational dur) sf
 >         mod m (_, NoteOff nid)           = IntMap.delete nid m
 >
 >   TIO.putStrLn $ T.unwords ["numTicks", T.show numTicksAll]
@@ -198,8 +197,9 @@ Play Midi file directly to WAV =================================================
 >
 > outputVecToWav         :: Bool → Text → VU.Vector (Double, Double) → IO ()
 > outputVecToWav donorm name vecDD         = do
->   let maxabs           :: Double         = VU.foldl' inabs 0 vecDD
->                                              where inabs fore aft = max fore (uncurry max aft)
+>   let
+>     maxabs           :: Double           = VU.foldl' inabs 0 vecDD
+>       where inabs accum sample           = max accum (uncurry max (sample & both %~ abs))
 >   let fact                               = if not donorm
 >                                              then 0.999
 >                                              else 0.999 / maxabs

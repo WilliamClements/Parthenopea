@@ -155,7 +155,7 @@ check all the incoming music for instrument range violations ===================
 >            , Under shredLegend "noteCount"          (T.show (shred ^. shCount))
 >            , Under shredLegend "alternative"        strAlt]
 >           
->         doPercussion npi                = runSteps "doInstrument"
+>         doPercussion npi                = runSteps "doPercussion"
 >           [  Row Clear
 >            , Under shredLegend "GMKind"             (showNPI npi)
 >            , Under shredLegend "(working range)"    (T.show (fromEnum npi))

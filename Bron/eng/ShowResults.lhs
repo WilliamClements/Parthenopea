@@ -9,7 +9,7 @@ May 28, 2026
 >         showResults ) where
 >
 > import Control.Lens hiding ( element )
-> import Control.Monad                     as CM
+> import qualified Control.Monad           as CM
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List

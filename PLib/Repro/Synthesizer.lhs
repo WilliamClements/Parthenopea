@@ -58,39 +58,44 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     else pumpStereo
 >   where
 >     fName              :: Text           = "eutSynthesize"
->     trace_ES           :: Text           =
->       T.unwords [fName, "numPoints", T.show numPoints
->                    , "freqRatio",  T.show freqRatio
->                    , "sr",         T.show sr
->                    , "deltaCalc",  T.show deltaCalc] 
+>     trace_ES                             =
+>       T.unwords [fName, "numPoints",  T.show num
+>                       , "freqRatio",  T.show freqRatio
+>                       , "sr",         T.show sr
+>                       , "deltaCalc",  T.show deltaCalc] 
 >
 >     reconR                               = fromJust mreconR
 >     (m8nL, m8nR)                         = (reconL.rM8n, reconR.rM8n)
 >
->     numPoints          :: Double         = fromIntegral (reconL.rApplied.rEnd - reconL.rApplied.rStart)
->     secsSampled        :: Double         = numPoints * freqRatio / sr
->     secsScored         :: Double         = 1 * fromRational dur
->     looping            :: Bool           = secsScored > secsSampled
+>     num, tSampled, tScored
+>                        :: Double
+>     num                                  = fromIntegral (reconL.rApplied.rEnd - reconL.rApplied.rStart)
+>     tSampled                             = num * freqRatio / sr
+>     tScored                              = 1 * fromRational dur
+>
+>     looping            :: Bool           = tScored > tSampled
 >                                            && (reconL.rSampleMode /= A.NoLoop)
 >                                            && sw.useLoopSwitching
 >     secsToPlay         :: Double         = if looping
->                                              then secsScored
->                                              else min secsSampled secsScored
+>                                              then tScored
+>                                              else min tSampled tScored
 >     tf                                   =
 >       TimeFrame
->         secsSampled
->         secsScored
+>         tSampled
+>         tScored
 >         secsToPlay
 >         looping
 >
->     freqRatio          :: Double         =
+>     freqRatio, rateRatio, freqFactor, deltaCalc
+>                        :: Double
+>     freqRatio                            =
 >       case reconL.rTuning of
 >         0                                → 1
 >         100                              → apToHz reconL.rRootKey / apToHz noon.noteOnKey
 >         _                                → microtoneRatio (reconL.rRootKey - noon.noteOnKey) reconL.rTuning
->     rateRatio          :: Double         = rate (undefined::p) / sr
->     freqFactor         :: Double         = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
->     deltaCalc          :: Double         = 1 / (numPoints * freqFactor)
+>     rateRatio                            = rate (undefined::p) / sr
+>     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
+>     deltaCalc                            = 1 / (num * freqFactor)
 >
 >     pumpMono           :: Signal p () Double
 >     eutSplit           :: Signal p Double (Double, Double)

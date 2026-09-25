@@ -95,7 +95,7 @@ cache SoundFont data that is only needed for Runtime ===========================
   
 "actions" =============================================================================================================
            map FileIndex into [InstIndex] so we can tell:
-             1. which SoundFont files are actually needed
+             1. which SoundFont files are actually needed any more
              2. what instruments need to be preserved from each file
 
 >     makeActions        :: (Map InstrumentName GMChoices, Map NPInstrumentName GMChoices)

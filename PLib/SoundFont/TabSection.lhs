@@ -34,7 +34,6 @@ Types --------------------------------------------------------------------------
 >     _cellWidth         :: Int
 >   , _cellJust          :: Justification}
 >   deriving Show
-> defTabCellStyle                          = TabCellStyle 0 JustLeft
 >
 > data TabCell                             =
 >   TabCell {
@@ -42,7 +41,6 @@ Types --------------------------------------------------------------------------
 >   , _cellText          :: Text
 >   , _cellStart         :: Int}
 >   deriving Show
-> defTabCell                               = TabCell defTabCellStyle T.empty 0
 >
 > data RowSide                             =
 >   Clear | Adjacent
@@ -94,22 +92,21 @@ Logic --------------------------------------------------------------------------
 > renderTabGroup group                     = T.concat $ map renderTab (group ^. tgTabs)
 >
 > renderTab              :: TabSection → Text
-> renderTab tab                            = foldl' renderCell T.empty cells
+> renderTab tab                            = VB.foldl' renderCell T.empty cells
 >   where
 >     cells                                = VB.concat (map addReturn (tab ^. tiRows))
 >     addReturn row                        = VB.snoc (row ^. rowCells) tcReturn 
 >
 > renderCell             :: Text → TabCell → Text
-> renderCell tSoFar cell                   = tSoFar `T.append` rendered
+> renderCell tSoFar (TabCell (TabCellStyle width justification) content _)
+>                                          = tSoFar `T.append` rendered
 >   where
->     width                                = cell ^. (cellStyle . cellWidth)
->     justification                        = cell ^. (cellStyle . cellJust)
 >     rendered                             =
 >       case justification of
->         JustCenter                       → T.center width        ' ' (cell ^. cellText)
->         JustLeft                         → T.justifyLeft width   ' ' (cell ^. cellText)
->         JustRight                        → T.justifyRight width  ' ' (cell ^. cellText)
->         JustUnblocked                    → cell ^. cellText
+>         JustCenter                       → T.center width        ' ' content
+>         JustLeft                         → T.justifyLeft width   ' ' content
+>         JustRight                        → T.justifyRight width  ' ' content
+>         JustUnblocked                    →                           content
 >
 > runSteps               :: Text → [TabStep] → TabSection
 > runSteps name steps                      =

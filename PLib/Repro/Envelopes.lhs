@@ -16,7 +16,7 @@ Apr 26, 2025
 > import Data.Maybe ( isJust, isNothing, fromJust )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
-> import Euterpea.IO.Audio.BasicSigFuns ( envLineSeg )
+> import Euterpea.IO.Audio.BasicSigFuns
 > import Euterpea.IO.Audio.Types ( Clock(..), Signal )
 > import PLib.Music.SirenWork
 > import PLib.Repro.EnvelopesWork
@@ -78,14 +78,14 @@ Create a straight-line envelope generator with following phases:
 >     segs                                 =
 >       let
 >         amps                             =
->           [0,            0,                1,           1,         fSusLevel,        fSusLevel,      0,         0]
+>           [0,            0,                1,           1,            fSusLevel,        fSusLevel,      0,         0]
 >         deltaTs                          =
->           [   r ^. fDelayT,  r ^. fAttackT,   r ^. fHoldT,   r ^. fDecayT,  r ^. fSustainT,   releaseT,     1]
+>           [  r ^. fDelayT,  r ^. fAttackT,   r ^. fHoldT,   r ^. fDecayT,  r ^. fSustainT,   releaseT,     1]
 >       in
 >         Segments amps deltaTs
 >
 >     releaseT
->       | secs < (7 * minDeltaT)           = error $ unwords [fName, "Note too short:", show secs]
+>       | secs < (7 * minDeltaT)           = invokeError $ T.unwords [fName, "Note too short:", T.show secs]
 >       | secs < (7 * minDeltaT) + minUseful
 >                                          = minDeltaT
 >       | secs < (7 * minDeltaT + 2 * minUseful)

@@ -196,15 +196,13 @@ remark = something written to standard output in a structured way ==============
 >
 >     blastGroup tg                        = do
 >       let tabs                           = VB.fromList (tg ^. tgTabs)
->       nLen                               ← CM.foldM blastGroupTab 0 tabs
+>       nLen                               ← VB.foldM' blastGroupTab 0 tabs
 >       CM.unless (VB.null tabs) (remarkProgress (tg ^. tgName) nLen)
 >
 >     blastGroupTab heldOver tab           = do
 >       let buffer                         = renderTab tab
 >       append buffer 
->       let thisLen                        = T.length buffer
->       let lengthToGo                     = heldOver + thisLen
->       return lengthToGo
+>       return $ heldOver + T.length buffer
 >
 >     remarkProgress     :: Text → Int → IO ()
 >     remarkProgress tName nLen            = do

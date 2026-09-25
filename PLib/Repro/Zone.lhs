@@ -163,7 +163,8 @@ February 15, 2026
 > accessPreZone          :: Text → LazyI PreZone → Int → PreZone
 > accessPreZones         :: Text → LazyI PreZone → IntSet → LazyI PreZone
 > accessPreZone tag pzdb bix                =
->   fromJust $ (bix `LazyI.lookup` pzdb) <|> error (T.unpack $ T.unwords ["accessPreZone", tag, "Nothing at bix", T.show bix])
+>   fromJust $ (bix `LazyI.lookup` pzdb)
+>              <|> invokeError (T.unwords ["accessPreZone", tag, "Nothing at bix", T.show bix])
 > accessPreZones tag pzdb                  = LazyI.fromSet (accessPreZone tag pzdb)
 >
 > wordS, wordI, wordB    :: PreZone → Int
@@ -211,7 +212,6 @@ February 15, 2026
 >                        :: [PreZone] → Bool
 >
 > isStereoInst zs                          = isJust $ find isStereoPZ zs
->       
 >
 > is24BitInst _                            = True -- was isJust $ ssM24 arrays       
 >
