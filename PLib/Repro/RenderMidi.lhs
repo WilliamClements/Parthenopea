@@ -42,8 +42,8 @@ Play Midi file directly to WAV =================================================
 > simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg (t*2) p v i n
 > simpleAssign (T (_, _))                  = Nothing
 >
-> pairNoteMsgs           :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
-> pairNoteMsgs imap _nms                   = if null _nms || IntSet.null ons || IntSet.null offs
+> enmateNoteMsgs         :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
+> enmateNoteMsgs imap _nms                 = if null _nms || IntSet.null ons || IntSet.null offs
 >                                               then []
 >                                               else matchOffs
 >   where
@@ -130,14 +130,14 @@ Play Midi file directly to WAV =================================================
 >   return nms
 >
 > extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
-> extractNoteEvts nms imap                 = return $ sortOn fst $ concatMap (pairNoteMsgs imap) nms
+> extractNoteEvts nms imap                 = return $ sortOn fst $ concatMap (enmateNoteMsgs imap) nms
 >
 > data RenderBlock                         =
 >   RenderBlock {
 >     _rbNumChannels     :: Int -- should always be one or two
 >   , _rbNumPoints       :: Int -- the size of the sample = duration of the note in ticks
 >   , _rbMyTick          :: Int -- the tick at which this note was started
->   , _rbSamples         :: Either (VU.Vector Double) (VU.Vector (Double, Double))}
+>   , _rbSample          :: Either (VU.Vector Double) (VU.Vector (Double, Double))}
 >   deriving Show
 > data RenderSeed                          =
 >   RenderSeed {
@@ -180,9 +180,12 @@ Play Midi file directly to WAV =================================================
 >       where
 >         mod m (_, NoteOn nid dur sf)     =
 >           let
->             numPoints                    = truncate $ sr * fromRational dur
->             evec                         = Right $ toVector (fromRational dur) sf
->             rb                           = RenderBlock 2 numPoints myTick evec
+>             rb                           =
+>               RenderBlock
+>                 2 
+>                 (truncate $ sr * fromRational dur) 
+>                 myTick 
+>                 (Right $ toVector (fromRational dur) sf)
 >           in
 >             IntMap.insert nid rb m
 >         mod m (_, NoteOff nid)           = IntMap.delete nid m
@@ -191,9 +194,9 @@ Play Midi file directly to WAV =================================================
 >
 >   let
 >     seed                                 = RenderSeed 0 nevts IntMap.empty
->     completed                            = VU.unfoldrExactN numTicksAll nextTick seed
+>     theAudio                             = VU.unfoldrExactN numTicksAll nextTick seed
 >
->   return (durAll, completed)
+>   return (durAll, theAudio)
 >
 > outputVecToWav         :: Bool → Text → VU.Vector (Double, Double) → IO ()
 > outputVecToWav donorm name vecDD         = do

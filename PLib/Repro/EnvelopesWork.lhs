@@ -5,7 +5,28 @@ EnvelopesWork
 William Clements
 July 31, 2026
 
-> module PLib.Repro.EnvelopesWork where
+> module PLib.Repro.EnvelopesWork (
+>          eePostT
+>        , eeReleaseT
+>        , eeTargetT
+>        , EnvelopeExtras(..)
+>        , fAttackT
+>        , fDecayT
+>        , fDelayT
+>        , FEnvelope(..)
+>        , fExtras
+>        , fiDone
+>        , fiFun
+>        , fHoldT
+>        , fiEnvWork
+>        , FIterate(..)
+>        , fModTriple
+>        , fSustainLevel
+>        , fSustainT
+>        , tfLooping
+>        , tfSecsScored
+>        , tfSecsToPlay
+>        , TimeFrame(..) ) where
 >
 > import Control.Lens hiding ( element, strict )
 > import PLib.SoundFont.Utility

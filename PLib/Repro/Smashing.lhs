@@ -7,8 +7,8 @@ Smashing
 William Clements
 February 10, 2025
 
-> module PLib.Repro.Smashing (
->          allCellsEqualTo
+> module PLib.Repro.Smashing
+>       (  allCellsEqualTo
 >        , getLeafCells
 >        , lookupCell
 >        , Smashing(..)

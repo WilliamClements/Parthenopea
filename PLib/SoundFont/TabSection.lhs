@@ -7,7 +7,17 @@ TabSection
 William Clements
 September 3, 2026
 
-> module PLib.SoundFont.TabSection where
+> module PLib.SoundFont.TabSection
+>        (  renderTabGroup
+>         , renderTab
+>         , runSteps
+>         , RowSide(..)
+>         , TabSection(..)
+>         , TabGroup(..)
+>         , TabStep(..)
+>         , tgName
+>         , tgTabs
+>         , tiName ) where
 >
 > import Control.Lens
 > import Data.Map.Strict ( Map )
@@ -23,10 +33,10 @@ Provide tabular output services ================================================
 Types -----------------------------------------------------------------------------------------------------------------
 
 > data Justification where
->    JustLeft :: Justification
->    JustRight :: Justification
->    JustCenter :: Justification
->    JustUnblocked :: Justification
+>    JustLeft            :: Justification
+>    JustRight           :: Justification
+>    JustCenter          :: Justification
+>    JustUnblocked       :: Justification
 >    deriving (Enum, Show)
 >
 > data TabCellStyle                        =
