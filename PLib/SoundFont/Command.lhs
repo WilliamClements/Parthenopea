@@ -131,7 +131,7 @@ The next layer down is the Runtime
 >
 >   let (is, ps)                           = partitionEithers $ Map.keys shreds
 >   let (esI, esP)                         = printChoices choices is ps
->   let tAll             :: TabGroup       = TabGroup "tAll" (map snd esI ++ map snd esP)
+>   let tAll             :: TabGroup       = TabGroup "tAll" (VB.fromList (map snd esI ++ map snd esP))
 >
 >   TIO.putStr $ renderTabGroup tAll
 >
@@ -149,14 +149,16 @@ The next layer down is the Runtime
 >   return ()
 >   where
 >     reMusic                              = do
+>       specTimeStamp dives "reMusic"
+>
 >       let (durS, sf)                     = renderSF2 music imap
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (T.unpack name ++ ".wav") durS sf
 >         else outFile (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
->       (durS, vecDD)                      ← renderMidi nms imap
->       outputVecToWav dives.synthSwitches.normalizingOutput name vecDD
+>       (durS, vecDD)                      ← renderMidi dives nms imap
+>       outputVecToWav dives name vecDD
 >       return durS
 >
 > openSoundFontFile      :: Int → Text → IO SFFileBoot

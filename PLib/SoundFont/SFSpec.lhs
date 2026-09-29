@@ -149,6 +149,12 @@ implementing SoundFont spec ====================================================
 
 remark = something written to standard output in a structured way =====================================================
 
+> specTimeStamp          :: Directives → Text → IO ()
+> specTimeStamp dives msg                  =
+>   do
+>     utcNow                               ← getCurrentTime
+>     TIO.putStrLn $ T.unwords [msg, formatDeltaTime utcNow dives.inception]
+>
 > openingRemarks         :: ZonedTime → TabSection
 > openingRemarks tNow                      = runSteps "openingRemarks"
 >   [  Row Clear
@@ -174,8 +180,14 @@ remark = something written to standard output in a structured way ==============
 >    , Blanks 3
 >    , CaptionL 15 "deltaTime"]
 >
-> interRemark               :: Text → Int → Text → TabSection
-> interRemark tName nLen tTime             = runSteps "interRemark"
+> interTabRemark               :: Text → Int → TabSection
+> interTabRemark tName nLen                   = runSteps "tab"
+>   [  Row Clear
+>    , Under legendRemark "name" tName
+>    , Under legendRemark "length" (T.show nLen)]
+>
+> interWriteRemark               :: Text → Int → Text → TabSection
+> interWriteRemark tName nLen tTime             = runSteps "interRemark"
 >   [  Row Clear
 >    , Under legendRemark "name" tName
 >    , Under legendRemark "length" (T.show nLen)
@@ -183,35 +195,48 @@ remark = something written to standard output in a structured way ==============
 >
 > writeFileByTabSections    :: Directives → Text → VB.Vector (Either TabSection TabGroup) → IO ()
 > writeFileByTabSections dives path items = do
->   mapM_ blastItem items
+>   lastLot                               ← VB.foldM blastItem (0, T.empty) items
+>   forceFlush lastLot
+>   return ()
 >   where
->     blastItem eor                        = do
->       either blastTab blastGroup eor
->       append "\n" 
+>     blastItem bufferIn eor              = do
+>       bufferOut                         ← either (blastTab bufferIn) (blastGroup bufferIn) eor
+>       emit "\n" bufferOut 
 >
->     blastTab tab                         = do
+>     blastTab bufferIn tab                = do
 >       let buffer                         = renderTab tab
->       append buffer
->       remarkProgress (tab ^. tiName) (T.length buffer)
+>       tabProgress (tab ^. tiName) (T.length buffer)
+>       emit buffer bufferIn
 >
->     blastGroup tg                        = do
->       let tabs                           = VB.fromList (tg ^. tgTabs)
->       nLen                               ← VB.foldM' blastGroupTab 0 tabs
->       CM.unless (VB.null tabs) (remarkProgress (tg ^. tgName) nLen)
+>     blastGroup bufferIn tg               = do
+>       let buffer                         = renderTabGroup tg
+>       tabProgress (tg ^. tgName) (T.length buffer)
+>       emit buffer bufferIn
 >
->     blastGroupTab heldOver tab           = do
->       let buffer                         = renderTab tab
->       append buffer 
->       return $ heldOver + T.length buffer
->
->     remarkProgress     :: Text → Int → IO ()
->     remarkProgress tName nLen            = do
->        utcNow                            ← getCurrentTime
->        let inter                         = interRemark tName nLen (formatDeltaTime utcNow dives.inception)
+>     tabProgress tName nLen               = do
+>        let inter                         = interTabRemark tName nLen
 >        TIO.putStr $ renderTab inter
 >
->     append                               = TIO.appendFile (T.unpack path)
+>     writeProgress tName nLen             = do
+>       utcNow                             ← getCurrentTime
+>       let inter                          = interWriteRemark tName nLen (formatDeltaTime utcNow dives.inception)
+>       TIO.putStr $ renderTab inter
 >
+>     emit new (count, old)                = do
+>       flush (count + T.length new, old `T.append` new)      
+>
+>     flush (count, buffer)                = do
+>       if count >= 524_888
+>         then forceFlush (count, buffer)
+>         else return (count, buffer)
+>
+>     forceFlush (count, buffer)           = do
+>       CM.when (count > 0)
+>               (do
+>                  TIO.appendFile (T.unpack path) buffer
+>                  writeProgress "flush" count)
+>       return (0, T.empty)
+>           
 > writeReportByTabSections  :: Directives → Text → ZonedTime → VB.Vector (Either TabSection TabGroup) → IO ()
 > writeReportByTabSections dives path tsStarted items
 >                                          = do

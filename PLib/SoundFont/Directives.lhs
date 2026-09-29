@@ -100,6 +100,7 @@ useLFO
 >     client             :: !Text
 >   , inception          :: !UTCTime
 >
+>   , lotSize            :: Int
 >   , crossInstrumentPairing
 >                        :: !Bool
 >   , doAbsorption       :: !Bool
@@ -140,6 +141,7 @@ Client to specify Directives overrides, especially "client". ===================
 >       Directives
 >         ""
 >         (UTCTime (ModifiedJulianDay 0) 0)
+>         100
 >         True
 >         True
 >         True
@@ -164,6 +166,8 @@ Client to specify Directives overrides, especially "client". ===================
 >   && okSwitches dives.synthSwitches
 >   && inARange (1 % 10, 10 % 1) dives.proConRatio     -- higher ratio attenuates the con component
 >   && inARange (1 % 10,      1) dives.absorbThreshold -- lower threshold results in more absorptions permitted
+>   && dives.lotSize > 2
+>   && dives.lotSize < 1000 
 >
 > okSwitches             :: SynthSwitches → Bool
 > okSwitches sw                            =

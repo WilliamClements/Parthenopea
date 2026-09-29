@@ -54,9 +54,9 @@ Main legend for Passage report =================================================
 summarize incoming passage ============================================================================================
 
 > summarizeOnePassage     :: VB.Vector MekNote → Text
-> summarizeOnePassage meks                 = T.concat $ VB.toList $ VB.map summarize meks
+> summarizeOnePassage                      = VB.foldl' summarize T.empty
 >   where
->     summarize mek                        = (renderTab . runSteps "summarize")
+>     summarize soFar mek                  = soFar `T.append` (renderTab . runSteps "summarize")
 >       [  Row Clear
 >        , Unblocked (T.show (mek.mSelfIndex, mek.mParams, mek.mPrimitive))
 >        , Row Clear]
@@ -80,7 +80,7 @@ summarize incoming passage =====================================================
 >       in
 >         if null theResult
 >           then Nothing
->           else Just $ TabGroup name (theName : legend : theResult)
+>           else Just $ TabGroup name (VB.fromList (theName : legend : theResult))
 >     velos                                =
 >       let
 >         describe       :: StdLoudness → TabSection
@@ -91,7 +91,7 @@ summarize incoming passage =====================================================
 >              , CaptionL 4 " = "
 >              , CaptionL 10 $ T.show (stdVelocity loud)]
 >       in
->         TabGroup "velos" (map describe [PPP .. FFF]) 
+>         TabGroup "velos" (VB.fromList (map describe [PPP .. FFF])) 
 >     emitPNotes (PassageNote pc nad dur pWritten)
 >                                          =
 >       let

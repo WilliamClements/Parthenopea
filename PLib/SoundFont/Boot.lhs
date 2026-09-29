@@ -157,7 +157,7 @@ Boot executive function ========================================================
 >         (vFiles `VB.snoc` sffile{zPreZonesBoot = pzdb}, survey)
 
 pre-sample task =======================================================================================================
-          critique all Sample records in the file
+          open and critique all Sample records in the file
 
 > preSampleTaskIf sffile _ fWork           = fWork & (fwPreSamples .~ preSamplesOut)
 >                                                  . (fwRd .~ rdOut)
@@ -354,16 +354,17 @@ produce judgements and process them ============================================
 >                 doNormal pz              =
 >                   let
 >                     bz                   = buildZone sfzoneIn (Just pz) bix
+>                     pzdbIn'              = LazyI.insert (wordB pz) pz{pzSFZone = bz} pzdbIn
 >                   in
->                     (zrecsIn', LazyI.insert (wordB pz) pz{pzSFZone = bz} pzdbIn, sfzoneIn, rdIn) 
+>                     (zrecsIn', pzdbIn', sfzoneIn, rdIn) 
 >
 >                 doError (k, ssZone)      =
 >                   let
 >                     bz                   = buildZone defZone Nothing bix
 >                   in
 >                     if hasImpact GlobalZone ssZone
->                       then (zrecsIn', pzdbIn, bz, rdIn)
->                       else (zrecsIn', pzdbIn, sfzoneIn, dispose k ssZone rdIn)
+>                       then (zrecsIn'   , pzdbIn   , bz         , rdIn)
+>                       else (zrecsIn'   , pzdbIn   , sfzoneIn   , dispose k ssZone rdIn)
 >
 >     judgePreZone       :: PerGMKey → Word → Either PreZone (PreZoneKey, [Scan])
 >     judgePreZone pergm bix

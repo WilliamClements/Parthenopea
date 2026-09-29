@@ -102,13 +102,13 @@ executive ======================================================================
 >   let esPreZoneSummary                   = summarize rd.preZoneDispos
 >
 >   let summaryEors                        =
->         [  Right (TabGroup "Shdr summary" esSampleSummary)
->          , Right (TabGroup "Inst summary" esInstSummary)
->          , Right (TabGroup "Zone summary" esPreZoneSummary)]
+>         [  Right (TabGroup "Shdr summary" (VB.fromList esSampleSummary))
+>          , Right (TabGroup "Inst summary" (VB.fromList esInstSummary))
+>          , Right (TabGroup "Zone summary" (VB.fromList esPreZoneSummary))]
 >   let scanEors                           =
->         [  Right (TabGroup "SHdr scan" esSampleScan)
->          , Right (TabGroup "Inst scan" esInstScan)
->          , Right (TabGroup "Zone scan" esPreZoneScan)]
+>         [  Right (TabGroup "SHdr scan" (VB.fromList esSampleScan))
+>          , Right (TabGroup "Inst scan" (VB.fromList esInstScan))
+>          , Right (TabGroup "Zone scan" (VB.fromList esPreZoneScan))]
 >   let eors                               = if suppressScans then summaryEors else summaryEors ++ scanEors
 >
 >   writeReportByTabSections

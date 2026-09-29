@@ -92,7 +92,7 @@ AcousticGrandPiano
 >
 >     filesGroup                           = TabGroup "files" tabs
 >       where
->         tabs                             = map emitF (VB.toList vBootFiles)
+>         tabs                             = VB.map emitF vBootFiles
 >
 >         emitF          :: SFFileBoot → TabSection
 >         emitF sffile                     = runSteps "each"
@@ -105,7 +105,7 @@ AcousticGrandPiano
 >     esP                                  = map (Right . uncurry doOneKind) (Map.toList pContP)
 >
 >     doOneKind          :: ∀ a. (Ord a, Show a, SFScorable a) ⇒ a → [PerGMScored] → TabGroup
->     doOneKind kind contestants           = TabGroup (showGM kind) (whatKind : ex)
+>     doOneKind kind contestants           = TabGroup (showGM kind) (VB.cons whatKind ex)
 >       where
 >         whatKind                         = runSteps "whatKind"
 >           [  Row Clear
@@ -123,7 +123,7 @@ AcousticGrandPiano
 >            , Under legend "resolution"           (T.show (3 % 2))
 >            , Under legend "conforms"             (T.show 3)
 >            , Under legend "fuzzy"                (T.show 3)]
->         ex                               = map empiricals contestants
+>         ex                               = VB.map empiricals (VB.fromList contestants)
 
 emit standard output text detailing what choices we made for rendering GM items =======================================
 

@@ -126,7 +126,7 @@ LowFloorTom(p41)      41                                                        
 >         (sec, notes)                     = songTimeAndNoteCount song
 >         songTab        :: TabSection
 >         shredTabs      :: [TabSection]
->         songTab                          = runSteps "songTab"
+>         songTab                          = runSteps (song ^. songName)
 >           [  Row Clear
 >            , Under nameLegend "name"                (song ^. songName)
 >            , Row Clear
@@ -146,7 +146,7 @@ LowFloorTom(p41)      41                                                        
 >            , Recaption shredLegend "alternative"]
 >         shredTabs                        = map (uncurry doGMKind) (Map.assocs (song ^. shreds))
 >       in
->         [Left songTab, Right (TabGroup "shredGroup" shredTabs)]
+>         [Left songTab, Right (TabGroup "shred" (VB.fromList shredTabs))]
 >
 >     doGMKind           :: GMKind → Shred → TabSection
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind

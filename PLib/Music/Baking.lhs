@@ -115,19 +115,15 @@ accessed in end time order.
 >     retireInn, tryUrn, acceptUrn, skipUrn
 >                        -- target  urns     inns      old      new
 >                        :: Bake → [Bake] → [Bake] → Baking → Baking
->
 >     retireInn _                          = build
->
 >     tryUrn urn urns inns baking
 >       | skipThreshold >= length inns     = acceptUrn urn urns inns baking
 >       | otherwise                        = skipUrn   urn urns inns baking
->
 >     acceptUrn urn urns inns baking       =
 >       profess
 >         (checkUrnOk urn)
 >         "checkUrnOk rejected"
 >         (build urns (sortOn bOnset (urn:inns)) (acceptSection urn baking))
->                 
 >     skipUrn urn urns inns baking         = build urns inns (skipSection urn baking)
 >               
 >     skipSection        :: Bake → Baking → Baking
@@ -204,7 +200,7 @@ accessed in end time order.
 >           instrument inst $ makeInstFill fillBeats rng dXp sweep (fractionOf (stdLoudness vol) 0.60)
 >
 > makePercFill           :: Directives → NPInstrumentName → Rational → StdLoudness → Dur → Music1
-> makePercFill dives npi beats loud durP  = bandPart (makeNonPitched loud) m
+> makePercFill dives npi beats loud durP   = bandPart (makeNonPitched loud) m
 >   where
 >     m                                    =
 >       if dives.skipGlissandi

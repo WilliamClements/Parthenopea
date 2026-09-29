@@ -120,7 +120,7 @@ time ===========================================================================
 > formatDeltaTime utcNow utcThen           =
 >   let
 >     delta                                = diffUTCTime utcNow utcThen
->     secs               :: Double         = roundBy 100 $ realToFrac (nominalDiffTimeToSeconds delta) `mod'` 60
+>     secs               :: Double         = roundBy 100 $ realToFrac $ nominalDiffTimeToSeconds delta `mod'` 60
 >     mins               :: Text           = T.pack $ formatTime defaultTimeLocale "%H:%M" delta
 >   in
 >     T.unwords [mins, T.show secs]
@@ -313,7 +313,9 @@ Convenience
 >                                              else T.drop 1 fpRev'
 >   in
 >     if T.null fp
->       then invokeError "cannot remove extension from missing path"
+>       then invokeError $ T.unwords [fName, "missing path"]
 >       else T.reverse fpRev''
+>   where
+>     fName                                = "removeExtension"
 
 The End

@@ -327,7 +327,7 @@ Model the topology of given MekNote sequence, using SelfIndex to identify nodes 
 >             Mark _                       → False
 >             _                            → True
 
-We want to play with time as x and velocity as y. The Overall function applied to time values drives the sequence of
+We want to play with time as x and "velocity" as y. The Overall function applied to time values drives the sequence of
 velocities to be produced.
 
 For one note, "blend" its Overall with the previous one, producing four velocities.

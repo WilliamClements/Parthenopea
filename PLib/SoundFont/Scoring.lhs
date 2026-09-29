@@ -372,6 +372,7 @@ Scoring stuff ==================================================================
            
 
 tournament starts here ================================================================================================
+    for each SoundFont Instrument, identify which GM instruments/percussion it and its Zones could provide
 
 > proposeCandidates      :: Directives
 >                           → ([InstrumentName], [NPInstrumentName]) 

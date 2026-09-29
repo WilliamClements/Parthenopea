@@ -73,7 +73,7 @@ Types --------------------------------------------------------------------------
 > data TabGroup                            =
 >   TabGroup {
 >     _tgName            :: Text
->   , _tgTabs            :: [TabSection]}
+>   , _tgTabs            :: VB.Vector TabSection}
 >   deriving Show
 
 > data TabStep where
@@ -99,7 +99,8 @@ Lenses -------------------------------------------------------------------------
 Logic -----------------------------------------------------------------------------------------------------------------
 
 > renderTabGroup         :: TabGroup → Text
-> renderTabGroup group                     = T.concat $ map renderTab (group ^. tgTabs)
+> renderTabGroup group                     = VB.foldl' combo T.empty (group ^. tgTabs)
+>                                              where combo soFar tab = soFar `T.append` renderTab tab
 >
 > renderTab              :: TabSection → Text
 > renderTab tab                            = VB.foldl' renderCell T.empty cells

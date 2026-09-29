@@ -24,7 +24,9 @@ Envelopes-related tests ========================================================
 >                                            , testLongNoteEnvelope
 >                                            , testShortNoteEnvelope]
 >
-> testDe1Envelope                          = chartEnvelope "slwde1" defTimeFrame de1Envelope slwRate
+> testDe1Envelope                          = do
+>   print de1Envelope
+>   chartEnvelope "ctrde1" defTimeFrame de1Envelope ctrRate
 >
 > testDe2Envelope                          = chartEnvelope "slwde2" defTimeFrame de2Envelope slwRate
 >
@@ -44,12 +46,12 @@ Envelopes-related tests ========================================================
 > de1Envelope                              = 
 >   FEnvelope
 >     Nothing
->     1.0
+>     0.8
 >     Nothing
 >     minDeltaT
 >     (2*minUseful)
->     (2*minUseful)
->     (2*minUseful)
+>     (4*minUseful)
+>     (4*minUseful)
 >     (2*minUseful)
 > de2Envelope                              = 
 >   FEnvelope

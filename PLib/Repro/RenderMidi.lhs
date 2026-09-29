@@ -31,24 +31,31 @@ July 7, 2026
 > import Euterpea.Music
 > import PLib.Music.SirenWork
 > import PLib.Repro.Render2
+> import PLib.SoundFont.Directives
+> import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
 
 Play Midi file directly to WAV ========================================================================================
 
 > type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
 > data NoteEvt a                           = NoteOn NoteId Dur a | NoteOff NoteId
-
-> simpleAssign           :: SimpleMsg → Maybe NoteMsg
-> simpleAssign (SE (t, p, v, i, n))        = Just $ NoteMsg (t*2) p v i n
-> simpleAssign (T (_, _))                  = Nothing
+>
+> extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
+> extractNoteMsgs midi                     = do
+>   let sms              :: [[SimpleMsg]]  = midiToSimpleMsgs midi
+>   let nms              :: [[NoteMsg]]    = map (mapMaybe simpleAssign) sms
+>   return nms
+>   where
+>     simpleAssign (SE (t, p, v, i, n))    = Just $ NoteMsg (t*2) p v i n
+>     simpleAssign (T (_, _))              = Nothing
 >
 > enmateNoteMsgs         :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
-> enmateNoteMsgs imap _nms                 = if null _nms || IntSet.null ons || IntSet.null offs
+> enmateNoteMsgs imap nms                  = if null nms || IntSet.null ons || IntSet.null offs
 >                                               then []
 >                                               else matchOffs
 >   where
 >     vNM                :: VB.Vector NoteMsg
->                                          = VB.fromList _nms
+>                                          = VB.fromList nms
 >     nMsgs              :: Int            = VB.length vNM
 >     ons, offs          :: IntSet
 >     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, nMsgs - 1))
@@ -91,8 +98,8 @@ Play Midi file directly to WAV =================================================
 >               then []
 >               else [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
 >
-> midiToEvents           :: M.Midi → [[SimpleMsg]]
-> midiToEvents m                           = distributeTempos $ map (map (applyTimeDiv $ M.timeDiv m)) ts
+> midiToSimpleMsgs       :: M.Midi → [[SimpleMsg]]
+> midiToSimpleMsgs m                       = distributeTempos $ map (map (applyTimeDiv $ M.timeDiv m)) ts
 >   where
 >     ts                                   = map (simplifyTrack 0 . addTrackTicks 0) (M.tracks m)
 >
@@ -123,12 +130,6 @@ Play Midi file directly to WAV =================================================
 >          M.TicksPerBeat td               → t / (fromIntegral td * 4)
 >          M.TicksPerSecond fps tpf        → t / fromIntegral (fps * tpf)
 >
-> extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
-> extractNoteMsgs midi                     = do
->   let ses              :: [[SimpleMsg]]  = midiToEvents midi
->   let nms              :: [[NoteMsg]]    = map (mapMaybe simpleAssign) ses
->   return nms
->
 > extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
 > extractNoteEvts nms imap                 = return $ sortOn fst $ concatMap (enmateNoteMsgs imap) nms
 >
@@ -147,10 +148,13 @@ Play Midi file directly to WAV =================================================
 > makeLenses ''RenderBlock
 > makeLenses ''RenderSeed
 >
-> renderMidi             :: [[NoteMsg]]
+> renderMidi             :: Directives
+>                           → [[NoteMsg]]
 >                           → [(InstrumentName, Instr (Stereo AudRate))]
 >                           → IO (Double, VU.Vector (Double, Double))
-> renderMidi nms imap                      = do
+> renderMidi dives nms imap                = do
+>   specTimeStamp dives "renderMidi"
+>
 >   nevts                                  ← extractNoteEvts nms imap
 >   CM.when (null nevts)                   (invokeError "empty song dataset")
 >
@@ -198,8 +202,11 @@ Play Midi file directly to WAV =================================================
 >
 >   return (durAll, theAudio)
 >
-> outputVecToWav         :: Bool → Text → VU.Vector (Double, Double) → IO ()
-> outputVecToWav donorm name vecDD         = do
+> outputVecToWav         :: Directives → Text → VU.Vector (Double, Double) → IO ()
+> outputVecToWav dives name vecDD          = do
+>   specTimeStamp dives "outputVecToWav"
+>
+>   let donorm                             = dives.synthSwitches.normalizingOutput
 >   let
 >     maxabs           :: Double           = VU.foldl' inabs 0 vecDD
 >       where inabs accum sample           = max accum (uncurry max (sample & both %~ abs))
