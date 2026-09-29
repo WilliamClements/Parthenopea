@@ -149,15 +149,13 @@ The next layer down is the Runtime
 >   return ()
 >   where
 >     reMusic                              = do
->       specTimeStamp dives "reMusic"
->
 >       let (durS, sf)                     = renderSF2 music imap
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (T.unpack name ++ ".wav") durS sf
 >         else outFile (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
->       (durS, vecDD)                      ← renderMidi dives nms imap
+>       (durS, vecDD)                      ← renderMidi nms imap
 >       outputVecToWav dives name vecDD
 >       return durS
 >

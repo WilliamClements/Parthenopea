@@ -117,8 +117,8 @@ Garden an instrument collection ================================================
 > makeLenses ''Pairing
 > makeLenses ''PairsSurvey
 >
-> reduceFileWork         :: FileWork → FileSurvey
-> reduceFileWork fWork                     =
+> reduceFileWork         :: FileWork → IO FileSurvey
+> reduceFileWork fWork                     = return $
 >   FileSurvey
 >     (fWork ^. fwPreZones)
 >     (fWork ^. fwPerInstruments)

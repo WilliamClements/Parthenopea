@@ -32,7 +32,6 @@ July 7, 2026
 > import PLib.Music.SirenWork
 > import PLib.Repro.Render2
 > import PLib.SoundFont.Directives
-> import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
 
 Play Midi file directly to WAV ========================================================================================
@@ -148,13 +147,10 @@ Play Midi file directly to WAV =================================================
 > makeLenses ''RenderBlock
 > makeLenses ''RenderSeed
 >
-> renderMidi             :: Directives
->                           → [[NoteMsg]]
+> renderMidi             :: [[NoteMsg]]
 >                           → [(InstrumentName, Instr (Stereo AudRate))]
 >                           → IO (Double, VU.Vector (Double, Double))
-> renderMidi dives nms imap                = do
->   specTimeStamp dives "renderMidi"
->
+> renderMidi nms imap                      = do
 >   nevts                                  ← extractNoteEvts nms imap
 >   CM.when (null nevts)                   (invokeError "empty song dataset")
 >
@@ -204,8 +200,6 @@ Play Midi file directly to WAV =================================================
 >
 > outputVecToWav         :: Directives → Text → VU.Vector (Double, Double) → IO ()
 > outputVecToWav dives name vecDD          = do
->   specTimeStamp dives "outputVecToWav"
->
 >   let donorm                             = dives.synthSwitches.normalizingOutput
 >   let
 >     maxabs           :: Double           = VU.foldl' inabs 0 vecDD

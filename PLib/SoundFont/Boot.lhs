@@ -137,24 +137,23 @@ Boot executive function ========================================================
 >                           → IO (VB.Vector SFFileBoot, FileSurvey)
 > surveyInstruments dives rost sfs         = do
 >   (TIO.putStr . renderTab . printRost fName) rost
->   return $ VB.foldl' bootOneFile (VB.empty, defSurvey) sfs
+>   VB.foldM bootOneFile (VB.empty, defSurvey) sfs
 >   where
 >     fName                                = "surveyInstruments"
 >
 >     bootOneFile (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
->                                          =
->       let
->         fWork                            = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)
->                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn             
->         FileSurvey pzdb cacheOut matchesOut rdOut
->                                          = reduceFileWork fWork
->         survey                           = FileSurvey
+>                                          = do
+>       FileSurvey pzdb cacheOut matchesOut rdOut
+>                                          ← reduceFileWork fWork
+>       let survey                         = FileSurvey
 >                                              IntMap.empty
 >                                              (Map.union cacheIn cacheOut)
 >                                              (combineMatches matchesIn matchesOut)
 >                                              (combinerd rdIn rdOut)
->       in
->         (vFiles `VB.snoc` sffile{zPreZonesBoot = pzdb}, survey)
+>       return (vFiles `VB.snoc` sffile{zPreZonesBoot = pzdb}, survey)
+>       where
+>         fWork                            = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)
+>                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn             
 
 pre-sample task =======================================================================================================
           open and critique all Sample records in the file

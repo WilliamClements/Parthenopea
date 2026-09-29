@@ -153,7 +153,7 @@ remark = something written to standard output in a structured way ==============
 > specTimeStamp dives msg                  =
 >   do
 >     utcNow                               ← getCurrentTime
->     TIO.putStrLn $ T.unwords [msg, formatDeltaTime utcNow dives.inception]
+>     TIO.putStrLn $ T.unwords [msg, "Delta:", formatDiffUTCTime utcNow dives.inception]
 >
 > openingRemarks         :: ZonedTime → TabSection
 > openingRemarks tNow                      = runSteps "openingRemarks"
@@ -213,15 +213,6 @@ remark = something written to standard output in a structured way ==============
 >       tabProgress (tg ^. tgName) (T.length buffer)
 >       emit buffer bufferIn
 >
->     tabProgress tName nLen               = do
->        let inter                         = interTabRemark tName nLen
->        TIO.putStr $ renderTab inter
->
->     writeProgress tName nLen             = do
->       utcNow                             ← getCurrentTime
->       let inter                          = interWriteRemark tName nLen (formatDeltaTime utcNow dives.inception)
->       TIO.putStr $ renderTab inter
->
 >     emit new (count, old)                = do
 >       flush (count + T.length new, old `T.append` new)      
 >
@@ -236,6 +227,15 @@ remark = something written to standard output in a structured way ==============
 >                  TIO.appendFile (T.unpack path) buffer
 >                  writeProgress "flush" count)
 >       return (0, T.empty)
+>
+>     tabProgress tName nLen               = do
+>        let inter                         = interTabRemark tName nLen
+>        TIO.putStr $ renderTab inter
+>
+>     writeProgress tName nLen             = do
+>       utcNow                             ← getCurrentTime
+>       let inter                          = interWriteRemark tName nLen (formatDiffUTCTime utcNow dives.inception)
+>       TIO.putStr $ renderTab inter
 >           
 > writeReportByTabSections  :: Directives → Text → ZonedTime → VB.Vector (Either TabSection TabGroup) → IO ()
 > writeReportByTabSections dives path tsStarted items
