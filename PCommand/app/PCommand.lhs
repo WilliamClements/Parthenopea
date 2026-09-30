@@ -60,7 +60,7 @@ Do things we'd rather not talk about
 >         defDirectives
 >           {  client                      = "PCommand"
 >            , inception                   = utcNow
->            , dReportVerbosity            = lowScan}
+>            , dReportVerbosity            = allOn}
 >   command (map T.pack args) dives
 
 The End

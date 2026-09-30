@@ -202,7 +202,7 @@ Play Midi file directly to WAV =================================================
 > outputVecToWav dives name vecDD          = do
 >   let donorm                             = dives.synthSwitches.normalizingOutput
 >   let
->     maxabs           :: Double           = VU.foldl' inabs 0 vecDD
+>     maxabs             :: Double         = VU.foldl' inabs 0 vecDD
 >       where inabs accum sample           = max accum (uncurry max (sample & both %~ abs))
 >   let fact                               = if not donorm
 >                                              then 0.999
@@ -217,19 +217,19 @@ Play Midi file directly to WAV =================================================
 >     vectorToUArray     :: ∀ e . (VU.Unbox e, UA.IArray UA.UArray e) ⇒ VU.Vector e → UA.UArray Int e
 >     vectorToUArray vec                   =
 >       let
->         len = VU.length vec
+>         len                              = VU.length vec
 >       in
 >         UA.array (0, len - 1) [ (i, vec VU.! i) | i ← [0 .. len - 1] ]
 >
->     collapseVector :: Double → VU.Vector (Double, Double) → VU.Vector Int32
->     collapseVector fact vec          =
+>     collapseVector     :: Double → VU.Vector (Double, Double) → VU.Vector Int32
+>     collapseVector fact vec              =
 >       let
->         nextTick n                   = (v, n + 1)
+>         nextTick n                       = (v, n + 1)
 >           where
->             (aL, aR)                 = vec VU.! (n `div` 2)
->             v          :: Int32      = if even n
->                                          then (fromSample . (*fact)) aL
->                                          else (fromSample . (*fact)) aR
+>             (aL, aR)                     = vec VU.! (n `div` 2)
+>             v          :: Int32          = if even n
+>                                              then (fromSample . (*fact)) aL
+>                                              else (fromSample . (*fact)) aR
 >       in
 >         VU.unfoldrExactN (2 * VU.length vec) nextTick 0
 
