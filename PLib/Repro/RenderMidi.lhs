@@ -37,7 +37,9 @@ July 7, 2026
 Play Midi file directly to WAV ========================================================================================
 
 > type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
-> data NoteEvt a                           = NoteOn NoteId Dur a | NoteOff NoteId
+> data NoteEvt a                           =   NoteStarted NoteId (Double, a)
+>                                            | NoteReleased NoteId
+>                                            | NoteDead NoteId
 >
 > extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
 > extractNoteMsgs midi                     = do
@@ -48,10 +50,14 @@ Play Midi file directly to WAV =================================================
 >     simpleAssign (SE (t, p, v, i, n))    = Just $ NoteMsg (t*2) p v i n
 >     simpleAssign (T (_, _))              = Nothing
 >
-> enmateNoteMsgs         :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
-> enmateNoteMsgs imap nms                  = if null nms || IntSet.null ons || IntSet.null offs
->                                               then []
->                                               else matchOffs
+> extractNoteEvts        :: [(InstrumentName, Instr (Stereo AudRate))] → [[NoteMsg]] → IO [Evt RSF]
+> extractNoteEvts imap nms                 = return $ sortOn fst $ concatMap (advanceNoteMsgs imap) nms
+>
+> advanceNoteMsgs        :: [(InstrumentName, Instr (Stereo AudRate))] → [NoteMsg] → [Evt RSF]
+> advanceNoteMsgs imap nms                 =
+>   if null nms || IntSet.null ons || IntSet.null offs
+>     then []
+>     else fst $ foldl' (uncurry accumer) ([], offs) (zip [0..] (IntSet.toList ons))
 >   where
 >     vNM                :: VB.Vector NoteMsg
 >                                          = VB.fromList nms
@@ -60,42 +66,49 @@ Play Midi file directly to WAV =================================================
 >     (ons, offs)                          = IntSet.partition isOn (IntSet.fromRange (0, nMsgs - 1))
 >                                              where isOn ix = On == (vNM VB.! ix) ^. smOnOff
 >
->     matchOffs          :: [Evt RSF]
->     matchOffs                            = fst $ foldl' accumer ([], offs) (zip [0..] (IntSet.toList ons))
->       where
->         accumer        :: ([Evt RSF], IntSet) → (NoteId, Int) → ([Evt RSF], IntSet)
->         accumer (acc, avail) (nId, on)   =
->           let
->             (adds, avail')               = matcher avail nId on
->           in
->             (acc ++ adds, avail')
->         matcher        :: IntSet → NoteId → Int → ([Evt RSF], IntSet)
->         matcher avail nId on             =
->           let
->             consume off                  = (thumbs nId (vNM VB.! on) (vNM VB.! off), IntSet.delete off avail)
->             cands                        = IntSet.filter matches avail
+>     accumer            :: [Evt RSF] → IntSet → (NoteId, Int) → ([Evt RSF], IntSet)
+>     accumer soFar avail (nId, on)         =
+>       let
+>         (adds, avail')                   = matcher avail nId on
+>       in
+>         (soFar ++ adds, avail')
+>
+>     matcher            :: IntSet → NoteId → Int → ([Evt RSF], IntSet)
+>     matcher avail nId on                 =
+>       let
+>         consume off                      = (spewNoteEvts nId (vNM VB.! on) (vNM VB.! off), IntSet.delete off avail)
+>         cands                            = IntSet.filter matches avail
 >                                              where matches off = confirm (vNM VB.! on) (vNM VB.! off)
->             cand                         = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
->           in
->             maybe ([], avail) consume cand
->         confirm        :: NoteMsg → NoteMsg → Bool
->         confirm (NoteMsg t1 p1 _ i1 onoff1) (NoteMsg t2 p2 _ i2 onoff2)
->                                          =     t1 <= t2
->                                             && i1 == i2 && p1 == p2
->                                             && onoff1 == On && onoff2 == Off
->         thumbs         :: NoteId → NoteMsg → NoteMsg → [Evt RSF]
->         thumbs nId (NoteMsg time1 pitch velo instId _) (NoteMsg time2 _ _ _ _)
+>         cand                             = if IntSet.null cands then Nothing else Just $ IntSet.findMin cands
+>       in
+>         maybe ([], avail) consume cand
+>
+>     confirm (NoteMsg t1 p1 _ i1 onoff1) (NoteMsg t2 p2 _ i2 onoff2)
 >                                          =
->           let
->             inst       :: InstrumentName = if instId < 0
+>          t1 <= t2 && i1 == i2 && p1 == p2 && onoff1 == On && onoff2 == Off
+>
+>     spewNoteEvts nId (NoteMsg time1_ pitch velo instId _) (NoteMsg time2_ _ _ _ _)
+>                                          =
+>       let
+>         fName                            = "spewNoteEvts"
+>
+>         (time1, time2)                   = (time1_, time2_) & both %~ fromRational
+>         inst           :: InstrumentName = if instId < 0
 >                                              then Percussion
 >                                              else toEnum instId
->             rsf        :: RSF            = lookupInstr inst imap (time2 - time1) pitch velo []
->             tooShort   :: Bool           = (fromRational (time2 - time1) < (7 * minDeltaT))
->           in
->             if tooShort
->               then []
->               else [(fromRational time1, NoteOn nId (time2 - time1) rsf), (fromRational time2, NoteOff nId)]
+>         (lifetime, rsf)                  = lookupInstr inst imap (time2_ - time1_) pitch velo []
+>         time3                            = time1 + lifetime
+>
+>         started, released, dead
+>                        :: Evt RSF
+>         started                          = (time1, NoteStarted  nId   (lifetime, rsf))
+>         released                         = (time2, NoteReleased nId)
+>         dead                             = (time3, NoteDead     nId)
+>       in
+>         profess
+>           (lifetime > (7 * minDeltaT))
+>           (T.unwords [fName, "lifetime", T.show (time1, time2, time3), "is too short"])
+>           [started, released, dead]
 >
 > midiToSimpleMsgs       :: M.Midi → [[SimpleMsg]]
 > midiToSimpleMsgs m                       = distributeTempos $ map (map (applyTimeDiv $ M.timeDiv m)) ts
@@ -129,12 +142,9 @@ Play Midi file directly to WAV =================================================
 >          M.TicksPerBeat td               → t / (fromIntegral td * 4)
 >          M.TicksPerSecond fps tpf        → t / fromIntegral (fps * tpf)
 >
-> extractNoteEvts        :: [[NoteMsg]] → [(InstrumentName, Instr (Stereo AudRate))] → IO [Evt RSF]
-> extractNoteEvts nms imap                 = return $ sortOn fst $ concatMap (enmateNoteMsgs imap) nms
->
 > data RenderBlock                         =
 >   RenderBlock {
->     _rbNumChannels     :: Int -- should always be one or two
+>     _rbNumChannels     :: Int -- should always be two; maybe support one later for efficiency
 >   , _rbNumPoints       :: Int -- the size of the sample = duration of the note in ticks
 >   , _rbMyTick          :: Int -- the tick at which this note was started
 >   , _rbSample          :: Either (VU.Vector Double) (VU.Vector (Double, Double))}
@@ -147,15 +157,15 @@ Play Midi file directly to WAV =================================================
 > makeLenses ''RenderBlock
 > makeLenses ''RenderSeed
 >
-> renderMidi             :: [[NoteMsg]]
->                           → [(InstrumentName, Instr (Stereo AudRate))]
+> renderMidi             :: [(InstrumentName, Instr (Stereo AudRate))]
+>                           → [[NoteMsg]]
 >                           → IO (Double, VU.Vector (Double, Double))
-> renderMidi nms imap                      = do
->   nevts                                  ← extractNoteEvts nms imap
+> renderMidi imap nms                      = do
+>   nevts                                  ← extractNoteEvts imap nms
 >   CM.when (null nevts)                   (invokeError "empty song dataset")
 >
 >   let
->     sr                 :: Double         = 44_100 -- ZOX unhardcode
+>     sr                 :: Double         = fromIntegral stdSampleRate44_100
 >     durAll                               = fst (last nevts)
 >     numTicksAll        :: Int            = truncate $ sr * durAll
 >
@@ -163,8 +173,10 @@ Play Midi file directly to WAV =================================================
 >     nextTick (RenderSeed curT evts m)    = (IntMap.foldl' (addPoint curT) zero m', seed')
 >       where
 >        fencePost       :: Double         = fromIntegral curT / sr
+>        go, evts'       :: [Evt RSF]
 >        (go, evts')                       = span ((<= fencePost) . fst) evts
->        m'                                = remapForTick curT m go
+>        m'              :: IntMap RenderBlock
+>                                          = remapForTick curT m go
 >        seed'                             = RenderSeed (curT + 1) evts' m'
 > 
 >     addPoint           :: Int → (Double, Double) → RenderBlock → (Double, Double)
@@ -178,17 +190,19 @@ Play Midi file directly to WAV =================================================
 >     remapForTick       :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
 >     remapForTick myTick                  = foldl' mod
 >       where
->         mod m (_, NoteOn nid dur sf)     =
+>         mod m (_, NoteStarted nid (lifetime, sf))
+>                                          =
 >           let
 >             rb                           =
 >               RenderBlock
 >                 2 
->                 (truncate $ sr * fromRational dur) 
+>                 (truncate $ sr * lifetime) 
 >                 myTick 
->                 (Right $ toVector (fromRational dur) sf)
+>                 (Right $ toVector lifetime sf)
 >           in
 >             IntMap.insert nid rb m
->         mod m (_, NoteOff nid)           = IntMap.delete nid m
+>         mod m (_, NoteDead nid)           = IntMap.delete nid m
+>         mod m (_, NoteReleased _)         = m
 >
 >   TIO.putStrLn $ T.unwords ["numTicks", T.show numTicksAll]
 >
@@ -209,7 +223,7 @@ Play Midi file directly to WAV =================================================
 >                                              else 0.999 / maxabs
 >   let vecI             :: VU.Vector Int32
 >                                          = collapseVector fact vecDD
->   let aud = Audio { sampleRate           = 44_100,
+>   let aud = Audio { sampleRate           = fromIntegral stdSampleRate44_100,
 >                     channelNumber        = 2,
 >                     sampleData           = vectorToUArray vecI }
 >   W.exportFile (T.unpack (name `T.append` ".wav")) aud

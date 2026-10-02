@@ -28,7 +28,7 @@ December 12, 2022
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
 > import PLib.Music.SirenWork
-> import PLib.Repro.RenderMidi hiding ( NoteOn )
+> import PLib.Repro.RenderMidi
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.TabSection
 > import PLib.SoundFont.Utility
@@ -675,9 +675,7 @@ examine song for instrument and percussion usage ===============================
 >
 > captureSong           :: Song → IO Song
 > captureSong (Song name music _ nms)      = do
->   let ding                               = if null nms
->                                              then shredMusic music
->                                              else shredMidi nms
+>   let ding                               = if null nms then shredMusic music else shredMidi nms
 >   return $ Song name music ding nms
 >   where
 >     shredMusic m                         =

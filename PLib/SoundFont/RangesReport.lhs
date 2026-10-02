@@ -109,23 +109,21 @@ LowFloorTom(p41)      41                                                        
 >   tsStarted                              ← getZonedTime
 >   let ding             :: Map GMKind Shred
 >                                          = Map.unionsWith combineShreds (map _shreds songs)
->   let esAll            :: [Either TabSection TabGroup]
->                                          = concatMap doSong songs
+>   let esSongs          :: [Either TabSection TabGroup]
+>                                          = map doSong songs
 >   let rollup                             =
 >         Song "rollup" (foldr ((:+:) . _songMusic) (rest 0) songs) ding []
->   let esRollup                           = if 1 < length songs
->                                              then doSong rollup
->                                              else []
->   writeReportByTabSections dives reportRangesName tsStarted (VB.fromList (esAll ++ esRollup))
+>   let esRollup                           = ([doSong rollup | 1 < length songs])
+>   writeReportByTabSections dives reportRangesName tsStarted (VB.fromList (esSongs ++ esRollup))
 >   where
 >     fName                                = "writeRangesReport"
 >
->     doSong             :: Song → [Either TabSection TabGroup]
+>     doSong             :: Song → Either TabSection TabGroup
 >     doSong song                          =
 >       let
 >         (sec, notes)                     = songTimeAndNoteCount song
 >         songTab        :: TabSection
->         shredTabs      :: [TabSection]
+>         shredTabs      :: VB.Vector TabSection
 >         songTab                          = runSteps (song ^. songName)
 >           [  Row Clear
 >            , Under nameLegend "name"                (song ^. songName)
@@ -144,9 +142,9 @@ LowFloorTom(p41)      41                                                        
 >            , Recaption shredLegend "hiStatus"
 >            , Recaption shredLegend "noteCount"
 >            , Recaption shredLegend "alternative"]
->         shredTabs                        = map (uncurry doGMKind) (Map.assocs (song ^. shreds))
+>         shredTabs                        = VB.fromList $ map (uncurry doGMKind) (Map.assocs (song ^. shreds))
 >       in
->         [Left songTab, Right (TabGroup "shred" (VB.fromList shredTabs))]
+>         Right (TabGroup "shred" (VB.cons songTab shredTabs))
 >
 >     doGMKind           :: GMKind → Shred → TabSection
 >     doGMKind gmkind shred                = either doInstrument doPercussion gmkind

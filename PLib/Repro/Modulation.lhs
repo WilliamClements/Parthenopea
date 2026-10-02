@@ -523,7 +523,7 @@ Type declarations ==============================================================
 >   , ksLen              :: Int} deriving (Eq, Generic, Ord, Show)
 >
 > defKernelSpec          :: Bool → KernelSpec
-> defKernelSpec bFast                      = KernelSpec 13_500 0 44_100 bFast 300
+> defKernelSpec bFast                      = KernelSpec 13_500 0 (fromIntegral stdSampleRate44_100) bFast 300
 >
 > instance HasTrie KernelSpec where
 >   newtype (KernelSpec :->: b)            = KernelSpecTrie { unKernelSpecTrie :: Reg KernelSpec :->: b } 

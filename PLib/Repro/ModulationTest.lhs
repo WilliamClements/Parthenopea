@@ -271,7 +271,7 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >                     ks                   = KernelSpec
 >                                              (toAbsoluteCents bs.bench_fc)
 >                                              (round currentQ)
->                                              44_100
+>                                              (fromIntegral stdSampleRate44_100)
 >                                              True
 >                                              256
 >
@@ -307,7 +307,7 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >                     ks                   = KernelSpec
 >                                              (toAbsoluteCents bs.bench_fc)
 >                                              (round currentQ)
->                                              44_100
+>                                              (fromIntegral stdSampleRate44_100)
 >                                              True
 >                                              256
 >                     m8n                  = defModulation{mLowpass = Lowpass bs.bench_rt ks}

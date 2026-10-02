@@ -286,7 +286,9 @@ Constants
 > theE                                     = 2.718_281_828_459_045_235_360_287_471_352_7 -- just kiddin'
 > epsilon                                  = 1e-8                                        -- a generous little epsilon
 > upsilon                                  = 1e10                                        -- a scrawny  big    upsilon
->    
+>
+> stdSampleRate44_100                      = 44_100
+>
 > theE', theJ            :: Complex Double
 > theE' = theE :+ 0
 > theJ = 0 :+ 1

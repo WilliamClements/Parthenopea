@@ -67,7 +67,7 @@ Feed chart =====================================================================
 >     targetQ                              = 240
 >
 >     dataLen                              = 65_536
->     sampleRate                           = 44_100
+>     sampleRate                           = fromIntegral stdSampleRate44_100
 >
 >     freakSpan                            = [10..19_990] -- [middleFreakShow - 900 .. middleFreakShow  + 900]
 >
@@ -118,7 +118,7 @@ Feed chart =====================================================================
 >   KernelSpec
 >     (toAbsoluteCents 999)
 >     120 -- Q in centibels
->     44_100
+>     (fromIntegral stdSampleRate44_100)
 >     True
 >     4_096
 >

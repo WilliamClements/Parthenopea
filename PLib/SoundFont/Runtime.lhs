@@ -29,12 +29,12 @@ February 1, 2025
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Basics ( outA )
-> import Euterpea.IO.Audio.Render ( Instr )
 > import Euterpea.IO.Audio.Types ( AudRate, Stereo, Clock, Signal )
 > import Euterpea.Music
 > import PLib.Debug
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
+> import PLib.Repro.Render2
 > import PLib.Repro.Smashing
 > import PLib.Repro.Synthesizer ( eutSynthesize )
 > import PLib.Repro.Zone
@@ -179,9 +179,13 @@ define signal functions and instrument maps to support rendering ===============
 >     assignInstrument   :: ∀ p . Clock p ⇒ PerGMKey → Instr (Stereo p)
 >     assignInstrument pergm durI pch vol params
 >                                          =
->       proc _ → do
->         (zL, zR)                         ← instrumentSF runt pergm durI pch vol params ⤙ ()
->         outA                             ⤙ (zL, zR)
+>       let
+>         (dTime, isf)                     = instrumentSF runt pergm durI pch vol params
+>         sf                               =
+>           proc _ → do
+>             (zL, zR)                     ← isf ⤙ ()
+>             outA                         ⤙ (zL, zR)
+>       in (dTime, sf)
 >
 >     assignPercussion   :: ∀ p . Clock p ⇒ Instr (Stereo p)
 >     assignPercussion pDur pch vol ps     = assignInstrument pergm pDur pch vol ps
@@ -201,22 +205,16 @@ define signal functions and instrument maps to support rendering ===============
 >                           → AbsPitch
 >                           → Volume
 >                           → [Double]
->                           → Signal p () (Double, Double)
+>                           → (Double, Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
 >   | traceIf trace_ISF False              = undefined
->   | otherwise                            = eutSynthesize
->                                              sw
->                                              (reconX, mreconX)
->                                              noon
->                                              (VB.fromList ps)
->                                              reconX.rSampleRate
->                                              durI
->                                              sffile.zSampleDB 
+>   | otherwise                            = (fromRational durI, sf)
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
 >       T.unwords [fName_, T.show (pergm.pgkwFile, pergm.pgkwInst), T.show (pchIn, volIn)]
 >
+>     sf                                   = eutSynthesize sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
 >     dives                                = runt.zDirectives
 >     sw                                   = dives.synthSwitches
 >

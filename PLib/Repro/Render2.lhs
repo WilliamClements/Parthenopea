@@ -29,7 +29,7 @@ Every instrument is a function that takes a duration, absolute
 pitch, volume, and a list of parameters (Doubles).  What the function 
 actually returns is implementation independent.
 
-> type Instr a                             = Dur → AbsPitch → Volume → [Double] → a
+> type Instr a                             = Dur → AbsPitch → Volume → [Double] → (Double, a)
 > 
 > type InstrMap a                          = [(InstrumentName, Instr a)]
 > 
@@ -58,9 +58,9 @@ Turn an Event into a NoteOn and a matching NoteOff with the same NodeId.
 >                                          =
 >   let
 >     instr                                = lookupInstr eInst imap
->     tOn                                  = fromRational eTime
->     tDur                                 = fromRational eDur :: Double
->     sf                                   = instr eDur ePitch eVol eParams
+>     tOn                :: Double         = fromRational eTime
+>     tDur                                 = fromRational eDur
+>     (_, sf)                              = instr eDur ePitch eVol eParams -- WOX can use lifetime info?
 >   in
 >     [(tOn, NoteOn nid sf), (tOn + tDur, NoteOff nid)]
 
@@ -69,8 +69,8 @@ For each note, generate a unique id to tag the NoteOn and NoteOffs.
 The tag is used as the key to the collection of signal functions
 for efficient insertion/removal.
 
-> toEvtSF                :: Clock p ⇒ [MEvent] → InstrMap a → Signal p () [Evt a]
-> toEvtSF pf imap                          = 
+> toEvtSF                :: Clock p ⇒ InstrMap a → [MEvent] → Signal p () [Evt a]
+> toEvtSF imap pf                          = 
 >   let
 >     evts                                 = sortBy (comparing fst) $ concat $ zipWith (eventToEvtPair imap) pf [0..]
 >         -- Sort all NoteOn/NoteOff events by timestamp.
@@ -117,15 +117,15 @@ needs to use runSF to run all the signal functions in the collection.
 >     outA                                 ⤙ aall
 > 
 > renderSF2              :: ∀ p a b. (Clock p, ToMusic1 a, AudioSample b, Show b) ⇒ 
->                           Music a 
->                           → InstrMap (Signal p () b) 
+>                           InstrMap (Signal p () b)
+>                           → Music a 
 >                           → (Double, Signal p () b)
 >      -- ^ Duration of the music in seconds, 
 >      -- and a signal function that plays the music.
 > 
-> renderSF2 m im                           = 
+> renderSF2 im m                           = 
 >   let (pf, d)                            = perform1Dur $ toMusic1 m
->       allsf                              = pSwitch IntMap.empty (toEvtSF pf im) modSF
+>       allsf                              = pSwitch IntMap.empty (toEvtSF im pf) modSF
 >   in (fromRational d, allsf)
 
 The End

@@ -180,7 +180,7 @@ Convolution details ============================================================
 >
 >     cdsigIR            :: DiscreteSig (Complex Double)
 >     cdsigIR                              =
->       memoizedComputeFR lp.lowpassKs{ksLen = VU.length (dsigVec cdsigIn), ksSr = 44_100}
+>       memoizedComputeFR lp.lowpassKs{ksLen = VU.length (dsigVec cdsigIn), ksSr = fromIntegral stdSampleRate44_100}
 >
 >     x1, x2, x3         :: VU.Vector (Complex Double)
 >     x1                                   = dsigVec cdsigIn
@@ -220,7 +220,8 @@ Convolution details ============================================================
 >       fromRawVector ("toFreak " `T.append` dsigTag dsigIn) (VU.fromList cdubsIn)
 >
 >     cdsigFR            :: DiscreteSig (Complex Double)
->     cdsigFR                              = memoizedComputeFR lp.lowpassKs{ksLen = length cdubsIn, ksSr = 44_100}
+>     cdsigFR                              =
+>       memoizedComputeFR lp.lowpassKs{ksLen = length cdubsIn, ksSr = fromIntegral stdSampleRate44_100}
 >
 >     tags                                 = (dsigTag cdsigIn, dsigTag cdsigFR)
 >     vecs                                 = (dsigVec cdsigIn, dsigVec cdsigFR)

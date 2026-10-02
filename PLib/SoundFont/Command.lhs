@@ -20,7 +20,7 @@ June 16, 2025
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
-> import Data.Time ( getZonedTime )
+> import Data.Time ( getCurrentTime, getZonedTime )
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.Audio.IO ( outFile, outFileNorm )
 > import PLib.Music.Siren
@@ -100,7 +100,7 @@ The next layer down is the Runtime
 > renderSongs dives songs sf2s             = do
 >   let ding                               = Map.unionsWith combineShreds (map _shreds songs)
 >   let rost                               = identifyRoster ding songs
->   extraction                             ← CM.zipWithM openSoundFontFile [0..] sf2s
+>   extraction                             ← CM.zipWithM (openSoundFontFile dives) [0..] sf2s
 >   CM.unless (null extraction)
 >     (do
 >       let vFilesBoot                     = VB.fromList extraction
@@ -149,23 +149,31 @@ The next layer down is the Runtime
 >   return ()
 >   where
 >     reMusic                              = do
->       let (durS, sf)                     = renderSF2 music imap
+>       let (durS, sf)                     = renderSF2 imap music
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (T.unpack name ++ ".wav") durS sf
 >         else outFile (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
->       (durS, vecDD)                      ← renderMidi nms imap
+>       (durS, vecDD)                      ← renderMidi imap nms
 >       outputVecToWav dives name vecDD
 >       return durS
 >
-> openSoundFontFile      :: Int → Text → IO SFFileBoot
-> openSoundFontFile wFile filename         = do
+> announceLegend         :: TabSection     = runSteps "announceLegend"
+>   [  Row Clear
+>    , CaptionL 10 "file#"
+>    , CaptionL 24 "delta"
+>    , CaptionL 80 "filename"]
+> openSoundFontFile      :: Directives → Int → Text → IO SFFileBoot
+> openSoundFontFile dives wFile filename   = do
+>   result                                 ← F.importFile $ T.unpack filename
+>   utcNow                                 ← getCurrentTime
 >   let announce         :: TabSection     = runSteps "announce" 
 >         [  Row Clear
->          , Unblocked (T.unwords [T.show wFile, filename])]
+>          , Under announceLegend "file#"    (T.show wFile)
+>          , Under announceLegend "delta"    (formatDiffUTCTime utcNow dives.inception)
+>          , Under announceLegend "filename" filename]
 >   TIO.putStr $ renderTab announce
->   result                                 ← F.importFile $ T.unpack filename
 >   case result of
 >     Left s                               →
 >       invokeError $ T.unwords ["openSoundFontFile", "decoding error", T.pack s, T.show filename]

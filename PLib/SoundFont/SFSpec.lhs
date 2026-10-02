@@ -194,13 +194,13 @@ remark = something written to standard output in a structured way ==============
 >    , Under legendRemark "deltaTime" tTime]
 >
 > writeFileByTabSections    :: Directives → Text → VB.Vector (Either TabSection TabGroup) → IO ()
-> writeFileByTabSections dives path items = do
->   lastLot                               ← VB.foldM blastItem (0, T.empty) items
+> writeFileByTabSections dives path eors   = do
+>   lastLot                                ← VB.foldM blastItem (0, T.empty) eors
 >   forceFlush lastLot
 >   return ()
 >   where
->     blastItem bufferIn eor              = do
->       bufferOut                         ← either (blastTab bufferIn) (blastGroup bufferIn) eor
+>     blastItem bufferIn eor               = do
+>       bufferOut                          ← either (blastTab bufferIn) (blastGroup bufferIn) eor
 >       emit "\n" bufferOut 
 >
 >     blastTab bufferIn tab                = do
@@ -217,7 +217,7 @@ remark = something written to standard output in a structured way ==============
 >       flush (count + T.length new, old `T.append` new)      
 >
 >     flush (count, buffer)                = do
->       if count >= 524_888
+>       if count >= 524_288
 >         then forceFlush (count, buffer)
 >         else return (count, buffer)
 >

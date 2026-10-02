@@ -97,8 +97,8 @@ AcousticGrandPiano
 >         emitF          :: SFFileBoot → TabSection
 >         emitF sffile                     = runSteps "each"
 >           [  Row Clear
->            , CaptionL 7 (T.show sffile.zWordFBoot)
->            , CaptionL 74 (T.show sffile.zFilename)]
+>            , CaptionL 8 (T.show sffile.zWordFBoot)
+>            , CaptionL 80 (T.show sffile.zFilename)]
 >
 >     esI, esP           :: [Either TabSection TabGroup]
 >     esI                                  = map (Right . uncurry doOneKind) (Map.toList pContI)
