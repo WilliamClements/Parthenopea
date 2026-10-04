@@ -67,7 +67,7 @@ d...If cross False, absorption True, cross pairing only accomplished implicitly 
 (Mostly ignoring dispo contribution as it is unproblematic)
 
    *preSample*    caches file's Sample Headers
-   *smell*        creates sample-level Partner map, based on preSampleCache
+   *smell*        creates SHdr-level stereo Partner map, based on preSampleCache
    *instrument*   creates the zrec collection (IntMap InstZoneRecord) based on file's Instrument data
    *capture*      creates pzdb, based on file's Zone data
    *escrow*       creates owners map

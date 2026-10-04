@@ -49,13 +49,13 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → Double
 >                           → Dur
 >                           → SampleArrays
->                           → Signal p () (Double, Double)
+>                           → (Double, Signal p () (Double, Double))
 > eutSynthesize sw (reconL, mreconR) noon sweeps sr dur samplea
 >   | traceIf trace_ES False               = undefined
 >   | otherwise                            =
 >   if isNothing mreconR
->     then eutSplit <<< pumpMono
->     else pumpStereo
+>     then (revisedDur, eutSplit <<< pumpMono)
+>     else (revisedDur, pumpStereo)
 >   where
 >     fName              :: Text           = "eutSynthesize"
 >     trace_ES                             =
@@ -63,6 +63,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                       , "freqRatio",  T.show freqRatio
 >                       , "sr",         T.show sr
 >                       , "deltaCalc",  T.show deltaCalc] 
+>
+>     revisedDur          :: Double        = fromRational dur
 >
 >     reconR                               = fromJust mreconR
 >     (m8nL, m8nR)                         = (reconL.rM8n, reconR.rM8n)

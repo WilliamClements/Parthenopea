@@ -208,13 +208,13 @@ define signal functions and instrument maps to support rendering ===============
 >                           → (Double, Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
 >   | traceIf trace_ISF False              = undefined
->   | otherwise                            = (fromRational durI, sf)
+>   | otherwise                            =
+>   eutSynthesize sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
 >       T.unwords [fName_, T.show (pergm.pgkwFile, pergm.pgkwInst), T.show (pchIn, volIn)]
 >
->     sf                                   = eutSynthesize sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
 >     dives                                = runt.zDirectives
 >     sw                                   = dives.synthSwitches
 >

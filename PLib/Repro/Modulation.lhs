@@ -457,15 +457,18 @@ Miscellaneous ==================================================================
 >     osc sawtoothTable 0 ⤙ freq
 
 Controller Curves =====================================================================================================
+  controlDenormal is at the top of the food chain. It evaluates any Mapping, projecting result into a given range.
 
 > controlDenormal        :: Mapping → (Double, Double) → Double → Double
 > controlDenormal ping (lo, hi) dIn        = if ping.msBiPolar
 >                                              then controlBiPolar ping dNorm
 >                                              else controlUniPolar ping dNorm
 >   where
+>     fName                                = "controlDenormal"
+>     msg                                  = T.unwords [fName, "invalid range", T.show (lo, hi)]
+>
 >     scale                                = profess (lo < hi) msg (hi - lo)
 >     dNorm                                = (dIn - lo) / scale
->     msg                                  = T.unwords ["invalid range in controlDenormal", T.show (lo, hi)]
 >
 > controlUniPolar        :: Mapping → Double → Double
 > controlUniPolar ping dIn                 = if ping.msMax2Min
