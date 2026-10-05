@@ -39,6 +39,11 @@ October 8, 2025
 > qMidiInt128                              = 128
 > qMidiDouble128         :: Double
 > qMidiDouble128                           = 128
+>
+> data EnvType where
+>   VolumeEnv            :: EnvType
+>   ModulationEnv        :: EnvType
+>   deriving (Enum, Eq, Show)
 
 error wrappers ========================================================================================================
   "crash file + line number" will not be shown by default, so consider documenting more in the Text

@@ -11,6 +11,8 @@ Oct 2, 2026
 >
 > import Control.Lens hiding ( element )
 > import Data.Maybe
+> import qualified Data.Text               as T
+> import PLib.Debug
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Utility
 
@@ -64,33 +66,29 @@ Create a straight-line envelope generator with following phases:
 >
 > data DevEnv where
 >   DevEnv               ::
->     {  _deSustain      :: Double
+>     {  _deEnvType      :: EnvType
+>      , _deSustain      :: Double
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
->      , _deTime         :: Double}  → DevEnv
+>      , _deResult       :: Double}  → DevEnv
 >   deriving Show
+> initDevEnv             :: EnvType → DevEnv
+> initDevEnv et                           = DevEnv et 0 defDeltas defDecayers 0
 >
 > makeLenses ''Decayer
 > makeLenses ''Decayers
 > makeLenses ''DevEnv
 > makeLenses ''FixedDeltas
->
-> sumFixedDeltas         :: FixedDeltas → Double
-> sumFixedDeltas fd                        = fd ^. ftDelay + fd ^. ftAttack + fd ^. ftHold
->
-> sumDecayers            :: Decayers → Double
-> sumDecayers ds                           = fromMaybe 0 (ds ^. (dsDecay . dyDelta)) + fromMaybe 0 (ds ^. (dsRelease . dyDelta))
->
-> calcDecayerDelta       :: Double → Decayer → Decayer
-> calcDecayerDelta attn dyIn               = dyIn & (dyDelta ?~ (dyIn ^. dyTime) / (attn * 100))
->
-> computeDropDeadTime    :: PreZone → (Double, DevEnv)
-> computeDropDeadTime pz                   = (eval deFinal, deFinal)
+
+Executive =============================================================================================================
+
+> makeDevEnv             :: PreZone → EnvType → DevEnv
+> makeDevEnv pz envType                    = deFinal & deResult .~ result
 >   where
->     sfzone                               = pzSFZone pz
+>     result                               = eval deFinal
 >
->     deInit                               = DevEnv 0 defDeltas defDecayers 0
->     apply de fun                         = fun de
+>     deInit                               = initDevEnv envType
+>
 >     deFinal                              =
 >       foldl'
 >         apply
@@ -99,15 +97,16 @@ Create a straight-line envelope generator with following phases:
 >          , initFixed
 >          , initDecayers
 >          , calcDecayerDeltas]
+>       where apply de fun = fun de
 >
->     initLevel deIn                       = deIn & (deSustain .~ fromTithe sfzone.zSustainVolEnv True)
+>     initLevel deIn                       = deIn & (deSustain .~ fromTithe pz.pzSFZone.zSustainVolEnv True)
 >
->     initFixed deIn                       = deIn & (deFixed . ftDelay .~ fromTimecents sfzone.zDelayVolEnv)
->                                                 . (deFixed . ftAttack .~ fromTimecents sfzone.zAttackVolEnv)
->                                                 . (deFixed . ftHold .~ fromTimecents sfzone.zHoldVolEnv)
+>     initFixed deIn                       = deIn & (deFixed . ftDelay .~ fromTimecents                 (whichDelay (deIn ^. deEnvType)))
+>                                                 . (deFixed . ftAttack .~ fromTimecents                (whichAttack (deIn ^. deEnvType)))
+>                                                 . (deFixed . ftHold .~ fromTimecents                  (whichHold (deIn ^. deEnvType)))
 >
->     initDecayers deIn                    = deIn & (deDecayers . dsDecay . dyTime .~ fromTimecents sfzone.zDecayVolEnv)
->                                                 . (deDecayers . dsRelease . dyTime .~ fromTimecents sfzone.zReleaseVolEnv)
+>     initDecayers deIn                    = deIn & (deDecayers . dsDecay . dyTime .~ fromTimecents     (whichDecay (deIn ^. deEnvType)))
+>                                                 . (deDecayers . dsRelease . dyTime .~ fromTimecents   (whichRelease (deIn ^. deEnvType)))
 >
 >     calcDecayerDeltas deIn               =
 >       let
@@ -117,6 +116,30 @@ Create a straight-line envelope generator with following phases:
 >              . (deDecayers . dsRelease %~ calcDecayerDelta attn)
 >
 >     eval deIn                            = sumFixedDeltas (deIn ^. deFixed) + sumDecayers (deIn ^. deDecayers)
+>
+>     sumFixedDeltas fd                    = fd ^. ftDelay  +  fd ^. ftAttack  +  fd ^. ftHold
+>     sumDecayers ds                       = fromMaybe 0 (ds ^. (dsDecay . dyDelta)) + fromMaybe 0 (ds ^. (dsRelease . dyDelta))
+>     calcDecayerDelta attn dyIn           = dyIn & (dyDelta ?~ (dyIn ^. dyTime) / (attn * 100))
+>
+>     whichDelay envType
+>       | envType == VolumeEnv             = pz.pzSFZone.zDelayVolEnv
+>       | otherwise                        = pz.pzSFZone.zDelayModEnv
+>
+>     whichAttack envType
+>       | envType == VolumeEnv             = pz.pzSFZone.zAttackVolEnv
+>       | otherwise                        = pz.pzSFZone.zAttackModEnv
+>
+>     whichHold envType
+>       | envType == VolumeEnv             = pz.pzSFZone.zHoldVolEnv
+>       | otherwise                        = pz.pzSFZone.zHoldModEnv
+>
+>     whichDecay envType
+>       | envType == VolumeEnv             = pz.pzSFZone.zDecayVolEnv
+>       | otherwise                        = pz.pzSFZone.zDecayModEnv
+>
+>     whichRelease envType
+>       | envType == VolumeEnv             = pz.pzSFZone.zReleaseVolEnv
+>       | otherwise                        = pz.pzSFZone.zReleaseModEnv
 
 If zReleaseVolEnv says it will take x seconds to fall 100 db, then it will take x/y/100 seconds to fall y db. 
 
