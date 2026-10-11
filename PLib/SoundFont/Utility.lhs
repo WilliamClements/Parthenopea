@@ -196,9 +196,9 @@ Returns the amplitude ratio
 
 Returns the amplitude ratio (based on input 10ths of a percent) 
 
-> fromTithe              :: Maybe Int → Bool → Double
-> fromTithe iS isVol                       =
->   if isVol
+> fromTithe              :: Maybe Int → EnvType → Double
+> fromTithe iS envType                       =
+>   if envType == VolumeEnv
 >     then 1 / fromCentibels jS
 >     else (1000 - jS) / 1000
 >   where

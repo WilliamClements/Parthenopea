@@ -7,7 +7,7 @@ Synthesizer
 William Clements
 May 14, 2023
 
-> module PLib.Repro.Synthesizer ( eutSynthesize, vetAsDiscreteSig ) where
+> module PLib.Repro.Synthesizer ( doSweepingEnvelope, eutBridge, eutSynthesize ) where
 >
 > import Control.Arrow
 > import Control.Arrow.Operations ( ArrowCircuit(delay) )
@@ -15,24 +15,20 @@ May 14, 2023
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Int ( Int16, Int32 )
-> import Data.List
 > import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
-> import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Basics ( outA, apToHz )
 > import Euterpea.IO.Audio.BasicSigFuns
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music ( Dur, AbsPitch )
 > import PLib.Debug
 > import PLib.Music.Siren
-> import PLib.Repro.Discrete
-> import PLib.Repro.DiscreteWork
-> import PLib.Repro.Envelopes
-> import PLib.Repro.EnvelopesWork
+> import PLib.Music.SirenWork
 > import PLib.Repro.Modulation
 > import PLib.Repro.Zone
+> import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
@@ -41,7 +37,7 @@ Signal function-based synth ====================================================
 
 Each Midi note, fully specified, comes here to be synthesized.
 
-> eutSynthesize          :: ∀ p . Clock p ⇒
+> eutBridge              :: ∀ p . Clock p ⇒
 >                           SynthSwitches
 >                           → (Recon, Maybe Recon)
 >                           → NoteOn
@@ -50,42 +46,63 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → Dur
 >                           → SampleArrays
 >                           → (Double, Signal p () (Double, Double))
-> eutSynthesize sw (reconL, mreconR) noon sweeps sr dur samplea
->   | traceIf trace_ES False               = undefined
+> eutBridge sw (reconL, mreconR) noon sweeps sr dur samplea
+>   | traceNow trace_EB False              = undefined
+>   | otherwise                            = (dropTime, sf)
+>   where
+>     fName              :: Text           = "eutBridge"
+>     trace_EB                             = T.unwords [fName, T.show dur]
+>
+>     keyUpT             :: Double         = fromRational dur
+>     hump                                 = humpDevEnvs keyUpT (reconL, mreconR)
+>
+>     dropTime           :: Double         = maximum [  keyUpT
+>                                                     , maybe 0 _deDropT (hump ^. _1 .  _1)
+>                                                     , maybe 0 _deDropT (hump ^. _1 .  _2)
+>                                                     , maybe 0 _deDropT (hump ^. _2 .  _1)
+>                                                     , maybe 0 _deDropT (hump ^. _2 .  _2) ]
+>
+>     reconL'            :: Recon
+>     mreconR'           :: Maybe Recon
+>     (reconL', mreconR') = applyHump hump (reconL, mreconR)
+>
+>     sf                 :: Signal p () (Double, Double)
+>     sf                 = eutSynthesize sw (reconL', mreconR') noon sweeps sr keyUpT dropTime samplea
+>
+> eutSynthesize          :: ∀ p . Clock p ⇒
+>                           SynthSwitches
+>                           → (Recon, Maybe Recon)
+>                           → NoteOn
+>                           → VB.Vector Double
+>                           → Double
+>                           → Double
+>                           → Double
+>                           → SampleArrays
+>                           → Signal p () (Double, Double)
+> eutSynthesize sw (reconL, mreconR) noon sweeps sr keyUpT dropTime samplea
+>   | traceNow trace_ES False              = undefined
 >   | otherwise                            =
 >   if isNothing mreconR
->     then (revisedDur, eutSplit <<< pumpMono)
->     else (revisedDur, pumpStereo)
+>     then eutSplit <<< pumpMono
+>     else pumpStereo
 >   where
 >     fName              :: Text           = "eutSynthesize"
 >     trace_ES                             =
->       T.unwords [fName, "numPoints",  T.show num
->                       , "freqRatio",  T.show freqRatio
->                       , "sr",         T.show sr
->                       , "deltaCalc",  T.show deltaCalc] 
+>       T.unwords [fName, "numPoints=" <>  T.show numPoints
+>                       , "freqRatio=" <>  T.show freqRatio
+>                       , "sr="        <>  T.show sr
+>                       , "deltaCalc=" <>  T.show deltaCalc
+>                       , "keyUpT="    <>  T.show keyUpT
+>                       , "dropTime="  <>  T.show dropTime] 
 >
->     revisedDur          :: Double        = fromRational dur
+>     numPoints          :: Double         = fromIntegral (reconL.rApplied.rEnd - reconL.rApplied.rStart)
 >
->     reconR                               = fromJust mreconR
->     (m8nL, m8nR)                         = (reconL.rM8n, reconR.rM8n)
->
->     num, tSampled, tScored
->                        :: Double
->     num                                  = fromIntegral (reconL.rApplied.rEnd - reconL.rApplied.rStart)
->     tSampled                             = num * freqRatio / sr
->     tScored                              = 1 * fromRational dur
->
->     looping            :: Bool           = tScored > tSampled
+>     looping            :: Bool           = dropTime > (numPoints * freqRatio / sr)
 >                                            && (reconL.rSampleMode /= A.NoLoop)
 >                                            && sw.useLoopSwitching
->     secsToPlay         :: Double         = if looping
->                                              then tScored
->                                              else min tSampled tScored
 >     tf                                   =
 >       TimeFrame
->         tSampled
->         tScored
->         secsToPlay
+>         dropTime
 >         looping
 >
 >     freqRatio, rateRatio, freqFactor, deltaCalc
@@ -97,7 +114,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         _                                → microtoneRatio (reconL.rRootKey - noon.noteOnKey) reconL.rTuning
 >     rateRatio                            = rate (undefined::p) / sr
 >     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
->     deltaCalc                            = 1 / (num * freqFactor)
+>     deltaCalc                            = 1 / (numPoints * freqFactor)
 >
 >     pumpMono           :: Signal p () Double
 >     eutSplit           :: Signal p Double (Double, Double)
@@ -111,16 +128,19 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     pumpMono                             =
 >       eutDriver
 >         >>> pumpMonoSample
->         >>> eutModulate         sw tf m8nL noon
+>         >>> eutModulate         reconL noon
 >         >>> eutEffectsMono      sw (deJust fName reconL.rEffects)
->         >>> eutAmplify          sw tf reconL.rM8n reconL.rVolEnv sweeps noon
+>         >>> eutAmplify          tf reconL sweeps noon
 >
->     pumpStereo                           = 
->       eutDriver
->         >>> pumpStereoSample
->         >>> modulateStereo
->         >>> eutEffectsStereo    sw (deJust fName reconL.rEffects) (deJust fName reconR.rEffects)
->         >>> ampStereo 
+>     pumpStereo                           =
+>       let
+>         reconR                           = deJust fName mreconR
+>       in
+>         eutDriver
+>           >>> pumpStereoSample
+>           >>> modulateStereo
+>           >>> eutEffectsStereo    sw (deJust fName reconL.rEffects) (deJust fName reconR.rEffects)
+>           >>> ampStereo 
 >     {-# SCC pumpStereo #-}
 >
 >     eutSplit                             =
@@ -141,29 +161,33 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                                              where frac = snd . properFraction
 >
 >         procDriver calcPhase             = proc () → do
->           modSig                         ← eutModSignals sw tf reconL.rM8n ToPitch     ⤙ ()
+>           modSig                         ← eutModSignals reconL ToPitch                          ⤙ ()
 >           let delta                      =
 >                 deltaCalc * evaluateModSignals "procDriver" reconL.rM8n ToPitch noon modSig
 >           rec
 >             let phase                    = calcPhase next
->             next           ← delay 0     ⤙ phase + delta                           
->           outA                           ⤙ phase
+>             next                         ← delay 0                                               ⤙ phase + delta                           
+>           outA                                                                                   ⤙ phase
 >     {-# SCC eutDriver #-}
 >
 >     modulateStereo                       =
->       proc (sL, sR) → do
->         mL                               ← eutModulate sw tf m8nL noon                 ⤙ sL
->         mR                               ← eutModulate sw tf m8nR noon                 ⤙ sR
->         outA                                                                           ⤙ (mL, mR)
+>       let
+>         reconR                           = deJust fName mreconR
+>       in
+>         proc (sL, sR) → do
+>           mL                             ← eutModulate reconL noon                            ⤙ sL
+>           mR                             ← eutModulate reconR noon                            ⤙ sR
+>           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC modulateStereo #-}
 >
 >     ampStereo                            =
->       proc (tL, tR) → do
->         mL                               ← eutAmplify sw tf reconL.rM8n reconL.rVolEnv sweeps noon
->                                                                                        ⤙ tL
->         mR                               ← eutAmplify sw tf reconR.rM8n reconR.rVolEnv sweeps noon
->                                                                                        ⤙ tR
->         outA                                                                           ⤙ (mL, mR)
+>       let
+>         reconR                           = deJust fName mreconR
+>       in
+>         proc (tL, tR) → do
+>           mL                             ← eutAmplify tf reconL sweeps noon                      ⤙ tL
+>           mR                             ← eutAmplify tf reconR sweeps noon                      ⤙ tR
+>           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC ampStereo #-}
 >
 >     pumpMonoSample                       =
@@ -191,6 +215,10 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         let a1R        :: Double         = samplePointInterp offset (appliedR.rStart + ix)
 >         outA                             ⤙ (a1L * ampL, a1R * ampR)
 >       where
+>         reconR                           = deJust fName mreconR
+>         m8nL                             = reconL.rM8n
+>         m8nR                             = reconR.rM8n
+>
 >         Recon{rAttenuation = attenL, rApplied = appliedL}
 >                                          = reconL
 >         Recon{rAttenuation = attenR, rApplied = appliedR}
@@ -235,197 +263,80 @@ Multiply the root frequency by that to give output frequency
 
 Resonance =============================================================================================================
 
-> addResonance           :: ∀ p . Clock p ⇒ Modulation → NoteOn
+> addResonance           :: ∀ p . Clock p ⇒ Recon → NoteOn
 >                           → Signal p (Double, ModSignals) Double
-> addResonance m8n noon                    =
+> addResonance recon noon                  =
 >   proc (sIn, msig)                       → do
 >     let fc                               = modulateFc msig
->     pickled ← procFilter m8n.mLowpass    ⤙ (sIn, fc)
->     outA                                 ⤙ pickled
+>     pickled                              ← procFilter recon.rM8n.mLowpass                        ⤙ (sIn, fc)
+>     outA                                                                                         ⤙ pickled
 >   where
+>     m8n                :: Modulation     = recon.rM8n
 >     modulateFc         :: ModSignals → Double
 >     modulateFc msig                      =
 >       clip freakRange (lowpassFc m8n.mLowpass * evaluateModSignals "modulateFc" m8n ToFilterFc noon msig)
 
 Modulation Signals ====================================================================================================
 
-> eutModSignals          :: ∀ p . Clock p ⇒ SynthSwitches → TimeFrame → Modulation → ModDestType
+> eutModSignals          :: ∀ p . Clock p ⇒ Recon → ModDestType
 >                           → Signal p () ModSignals
-> eutModSignals sw tf m8n md            =
+> eutModSignals recon md                   =
 >   proc _                                 → do
->     aL1 ← doEnvelope  sw tf kModEnvL                 ⤙ ()
->     aL2 ← doLFO       kModLfoL                       ⤙ ()
->     aL3 ← doLFO       kVibLfoL                       ⤙ ()
->     outA                                             ⤙ ModSignals aL1 aL2 aL3
+>     aL1                                  ← doEnvelope kModEnvL                                   ⤙ ()
+>     aL2                                  ← doLFO       kModLfoL                                  ⤙ ()
+>     aL3                                  ← doLFO       kVibLfoL                                  ⤙ ()
+>     let msig                             = ModSignals aL1 aL2 aL3
+>     outA                                                                                         ⤙ msig
 >   where
->     kModEnvL           :: Maybe FEnvelope
+>     de                                   = snd $ recon ^. rVolAndModEnv
 >     kModLfoL, kVibLfoL :: Maybe LFO
 >     (kModEnvL, kModLfoL, kVibLfoL)       = case md of
->       ToPitch                            → ( m8n.mModEnv, m8n.mModLfo, m8n.mVibLfo)
->       ToFilterFc                         → ( m8n.mModEnv, m8n.mModLfo, Nothing)
->       ToVolume                           → ( Nothing,     m8n.mModLfo, Nothing)
+>       ToPitch                            → ( de,      recon.rM8n.mModLfo,    recon.rM8n.mVibLfo)
+>       ToFilterFc                         → ( de,      recon.rM8n.mModLfo,    Nothing)
+>       ToVolume                           → ( Nothing, recon.rM8n.mModLfo,    Nothing)
 >       _                                  →
 >         error $ unwords["only ToPitch, ToFilterFc, and ToVolume supported in eutModSignals, not", show md]
 
 Modulation ============================================================================================================
 
-> eutModulate            :: ∀ p . Clock p ⇒ SynthSwitches → TimeFrame → Modulation → NoteOn
+> eutModulate            :: ∀ p . Clock p ⇒ Recon → NoteOn
 >                           → Signal p Double Double
-> eutModulate sw tf m8n noon               =
+> eutModulate recon noon                   =
 >   proc a1L                               → do
->     modSigL                              ← eutModSignals sw tf m8n ToFilterFc             ⤙ ()
->     a2L                                  ← addResonance m8n noon                          ⤙ (a1L, modSigL)
->     outA                                                                                  ⤙ a2L
+>     modSigL                              ← eutModSignals recon ToFilterFc                        ⤙ ()
+>     a2L                                  ← addResonance recon noon                               ⤙ (a1L, modSigL)
+>     outA                                                                                         ⤙ a2L
 >
-> doEnvelope             :: ∀ p . Clock p ⇒ SynthSwitches → TimeFrame → Maybe FEnvelope → Signal p () Double
-> doEnvelope sw tf                         = maybe (constA 1) makeSF
+> doEnvelope             :: ∀ p . Clock p ⇒ Maybe DevEnv
+>                           → Signal p () Double
+> doEnvelope                               = maybe (constA 1) makeSF
 >   where
->     fName                                = "doEnvelope"
->
->     makeSF             :: FEnvelope → Signal p () Double
 >     makeSF envIn                         =
 >       let
->         (envNow, segs)                   = proposeSegments tf envIn
->         ok                               = vetEnvelope sw envNow segs
+>         segs                             = proposeSegments envIn
 >       in
->         if ok
->           then envLineSeg segs.sAmps segs.sDeltaTs
->           else error $ unwords [fName, "computed envelope rejected", show segs]
-
-Emphasis on vetting ===================================================================================================
-
-Viability of the envelope "proposal" is checked for a few conditions not easily diagnosed when listening to produced
-audio. For example, there should always be zeros at the beginning and end of every note envelope.
-
-> maybeVetAsDiscreteSig  :: FEnvelope → Segments → Bool
-> maybeVetAsDiscreteSig env segs           = (dt /= clip (1/32, 2) dt) || isJust (vetAsDiscreteSig ctrRate env segs)
->   where
->     dt                                   = maybe minDeltaT _eeTargetT (env ^. fExtras)
->
-> vetAsDiscreteSig       :: Double → FEnvelope → Segments → Maybe (DiscreteSig Double)
-> vetAsDiscreteSig clockRate env segs
->   | noisy prolog                         = error "non-zero prolog"
->   | noisy epilog                         = error "non-zero epilog"
->   | isNothing (env ^. fModTriple) && dipix < (kSig' `div` 5)
->                                          =
->     error $ T.unpack $ T.unwords [fName, "under", T.show dipThresh, "at", T.show dipix, "of", T.show (kSig, kVec)]
->   | otherwise                            = Just dsig
->   where
->     fName                                = "vetAsDiscreteSig"
->
->     targetT                              = deJust fName (env ^. fExtras) ^. eeTargetT
->     dsig                                 = discretizeEnvelope clockRate targetT segs
->
->     noisy             :: VU.Vector Double → Bool
->     noisy air                            = VU.foldr ((+) . abs) 0 air > epsilon
->
->     dipThresh          :: Double         = 1/10
->
->     kVec, kSig, kSig'  :: Int
->     kVec                                 = VU.length dsig.dsigVec
->     kSig                                 = truncate $ clockRate * targetT
->     kSig'                                = truncate $ clockRate * min targetT 0.5
->     kSkip                                = round    $ clockRate * ((env ^. fDelayT) + (env ^. fAttackT))
->     kCheck                               = truncate $ clockRate * 0.75 * minDeltaT
->
->     prolog, epilog, afterAttack
->                         :: VU.Vector Double
->     prolog                               = VU.slice 0               kCheck dsig.dsigVec
->     epilog                               = VU.slice (kSig - kCheck) kCheck dsig.dsigVec
->     afterAttack                          = VU.slice kSkip (kSig - kSkip)   dsig.dsigVec
->     dipix                                = kSkip + fromMaybe kSig (VU.findIndex (< dipThresh) afterAttack)
-  
-Discrete envelope checking ============================================================================================
-
-We realize/discretize the envelope's signal. The resulting block is checked for violations.
-
-> discretizeEnvelope     :: Double → Double → Segments → DiscreteSig Double
-> discretizeEnvelope clockRate targetT segs    =
->   if howMany < 5 && howNegative > -0.2
->     then dsig
->     else error "too many negative values"
->   where
->     fName              :: Text           = "discretizeEnvelope"
->
->     dsig
->       | slwR                             = deJust fName $ fromSignal fName (targetT + minUseful) ssignal
->       | ctrR                             = deJust fName $ fromSignal fName (targetT + minUseful) csignal
->       | audR                             = deJust fName $ fromSignal fName (targetT + minUseful) asignal
->       | otherwise                        = error $ T.unpack $ T.unwords [fName, T.show clockRate, "clockRate not supported"]
->
->     nindices                             = VU.findIndices (< 0) dsig.dsigVec
->     nvalues                              = VU.map (dsig.dsigVec VU.!) nindices
->     howMany                              = VU.length nindices
->     howNegative                          = VU.sum nvalues
->
->     ssignal            :: SlwSF () Double
->     ssignal                              =
->       proc () → do
->         slw ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
->         outA ⤙ slw
->
->     csignal            :: CtrSF () Double
->     csignal                              =
->       proc () → do
->         ctr ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
->         outA ⤙ ctr
->
->     asignal            :: AudSF () Double
->     asignal                              =
->       proc () → do
->         aud ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
->         outA ⤙ aud
->
->     slwR, ctrR, audR   :: Bool
->     slwR                                 = abs (clockRate - slwRate) < epsilon
->     ctrR                                 = abs (clockRate - ctrRate) < epsilon
->     audR                                 = abs (clockRate - audRate) < epsilon
->       
-> vetEnvelope            :: SynthSwitches → FEnvelope → Segments → Bool
-> vetEnvelope sw env segs
->   | badAmp || badDeltaT                  = error $ T.unpack $ T.unwords [fName, "negative amp or deltaT", T.show segs]
->   | abs (a - b) > 0.01 || abs (b - c) > 0.01
->                                          = error $ T.unpack $ T.unwords [fName, "doesn't add up", T.show (a, b, c)]
->   | not sw.vetEnvelopes                  = True
->   | otherwise                            = maybeVetAsDiscreteSig env segs
->   where
->     fName                                = "vetEnvelope"
->
->     ee                                   = deJust fName (env ^. fExtras)
-
-Negative values fatal for amps or deltaTs
-
->     badAmp, badDeltaT  :: Bool
->     badAmp                               = isJust $ find (< 0) segs.sAmps
->     badDeltaT                            = isJust $ find (< 0) segs.sDeltaTs
-
-Three different ways of computing the envelope duration must all get same answer (within 1/100 seconds)
-
->     a, b, c            :: Double
->     a                                    = feSum env
->     b                                    = ee ^. eeTargetT
->     c                                    = foldl' (+) (ee ^. eePostT - 1) segs.sDeltaTs
+>         envLineSeg segs.sAmps segs.sDeltaTs
 
 Amplification =========================================================================================================
 
-> eutAmplify             :: ∀ p . Clock p ⇒
->                           SynthSwitches → TimeFrame → Modulation
->                           → Maybe FEnvelope → VB.Vector Double
->                           → NoteOn → Signal p Double Double
-> eutAmplify sw tf m8n volEnv sweeps noon  =
+> eutAmplify             :: ∀ p . Clock p ⇒ TimeFrame → Recon → VB.Vector Double → NoteOn
+>                           → Signal p Double Double
+> eutAmplify tf recon sweeps noon  =
 >   proc a1L → do
->     aenvL                                ← doEnvelope sw tf volEnv                       ⤙ ()
->     aSweep                               ← doSweepingEnvelope (tf ^. tfSecsToPlay) eor   ⤙ ()
->     modSigL                              ← eutModSignals sw tf m8n ToVolume              ⤙ ()
+>     aenvL                                ← doEnvelope volEnv                                     ⤙ ()
+>     aSweep                               ← doSweepingEnvelope (tf ^. tfSecsToPlay) eor           ⤙ ()
+>     modSigL                              ← eutModSignals recon ToVolume                          ⤙ ()
 >     let a2L                              =
 >           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName m8n ToVolume noon modSigL
->     outA                                 ⤙ a2L
+>     outA                                                                                         ⤙ a2L
 >   where
 >     fName                                = "eutAmplify"
 >
+>     m8n                                  = recon.rM8n
 >     eor                                  = if VB.null sweeps
 >                                              then Left noon.noteOnVel
 >                                              else Right sweeps
+>     volEnv                               = fst $ recon ^. rVolAndModEnv
 
 Effects ===============================================================================================================
 
@@ -542,5 +453,35 @@ Effects ========================================================================
 >     xn_l               ← delay 0         ⤙ xn
 >     yn_l               ← delay 0         ⤙ yn
 >   outA ⤙ yn
+>
+> doSweepingEnvelope     :: ∀ p . Clock p ⇒ Double → Either Velocity (VB.Vector Double) → Signal p () Double
+> doSweepingEnvelope secs                  = either (constA . fromIntegral) (doSweeps secs)
+>
+> doSweeps               :: ∀ p . Clock p ⇒ Double → VB.Vector Double → Signal p () Double
+> doSweeps secs sweeps                     = envLineSeg segs.sAmps segs.sDeltaTs
+>   where
+>     segs               :: Segments       =
+>       case VB.length sweeps of
+>         2                                → segmentsFor2
+>         4                                → segmentsFor4
+>         _                                →
+>           error $ unwords [show $ VB.length sweeps, "is illegal (not two or four) length for velo sweeping"]
+>
+>     step, midsection, leg
+>                        :: Double 
+>     step                                 = secs - 2 * minDeltaT
+>     midsection                           = step / 8
+>     leg                                  = step * 7 / 16
+>
+>     segmentsFor2, segmentsFor4
+>                        :: Segments
+>     segmentsFor2                         =
+>       Segments
+>         [0,      sweeps VB.! 0,    sweeps VB.! 1,         0,           0]
+>         [ minDeltaT,       step,       minDeltaT,  minUseful]
+>     segmentsFor4                         =
+>       Segments
+>         [   0,  sweeps VB.! 0,   sweeps VB.! 1,  sweeps VB.! 2,  sweeps VB.! 3,       0,            0]
+>         [  minDeltaT,     leg,      midsection,         leg,            minDeltaT,    minUseful]
 
 The End

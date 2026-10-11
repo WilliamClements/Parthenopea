@@ -6,6 +6,7 @@
 > import Data.Map ( Map )
 > import qualified Data.Map                as Map
 > import Data.Text ( Text )
+> import Euterpea.Music
 > import PLib.Music.Baking
 > import PLib.Music.SirenWork
 > import PLib.SoundFont.Directives
@@ -61,13 +62,13 @@
 >        [ Song    "kit"             kit                         Map.empty []
 >        , Song    "pit"             pit                         Map.empty []
 >        , Song    "dit"             dit                         Map.empty []
->        , Song    "rattan"          rattan                      Map.empty []]
+>        , Song    "rattan"          (cut 5 rattan)              Map.empty []]
 >     njingles                             =
 >        [ Song    "iboogie"         (iboogie dives)             Map.empty []
 >        , Song    "opus131"         (opus131 dives)             Map.empty []
 >        , Song    "bake"            (bakedJingle dives 93)      Map.empty []]
 >     xjingles                             =
->        [ Song    "rattan"          rattan                      Map.empty []]
+>        [ Song    "rattan"          (cut 5 rattan)              Map.empty []]
 >     zjingles                             =
 >        [ Song    "deathlessHorsie" (deathlessHorsie dives)     Map.empty []
 >        , Song    "basicLick"       (basicLick dives)           Map.empty []

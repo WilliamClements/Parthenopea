@@ -35,7 +35,6 @@ November 6, 2023
 > import GHC.Generics ( Generic ) 
 > import PLib.Debug
 > import PLib.Music.Siren
-> import PLib.Repro.EnvelopesWork
 > import PLib.SoundFont.Utility
 
 "A modulator is defined by its sfModSrcOper, its sfModDestOper, and its sfModSrcAmtOper"
@@ -626,7 +625,6 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 > data Modulation                          =
 >   Modulation {
 >     mLowpass           :: Lowpass
->   , mModEnv            :: Maybe FEnvelope
 >   , mModLfo            :: Maybe LFO
 >   , mVibLfo            :: Maybe LFO
 >   , toPitchCo          :: ModCoefficients
@@ -638,8 +636,7 @@ r is the resonance radius, w0 is the angle of the poles and b0 is the gain facto
 > defModulation          :: Modulation
 > defModulation                            =
 >   Modulation
->     (Lowpass ResonanceNone (defKernelSpec True)) 
->     Nothing 
+>     (Lowpass ResonanceNone (defKernelSpec True))
 >     Nothing 
 >     Nothing
 >     defModCoefficients 

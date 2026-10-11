@@ -12,9 +12,9 @@ March 2, 2024
 > import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.Types ( Clock(..), AudRate, Signal )
 > import PLib.Debug ( aEqual )
-> import PLib.Repro.EnvelopesWork
 > import PLib.Repro.Modulation
 > import PLib.Repro.Zone
+> import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Utility
   
 Synthesizer-related tests =============================================================================================
@@ -24,15 +24,15 @@ Synthesizer-related tests ======================================================
 >   Recon
 >     A.ContLoop 44100 defApplied
 >     60 100
->     0 Nothing Nothing
->     defModulation (Just defEffects)
+>     0 (Just $ defDevEnv VolumeEnv, Just $ defDevEnv ModulationEnv)
+>     Nothing defModulation (Just defEffects)
 >
 > defEffects             :: Effects
 > defEffects                               = Effects 0 0 0
 >
 > driveDriver            :: ∀ p. Clock p ⇒ Signal p () Double
 > driveDriver                              = proc _ → do
->   x                                      ← driver (TimeFrame 2 1 1 True) defRecon 0.1 ⤙ ()
+>   x                                      ← driver (TimeFrame 1 True) defRecon 0.1 ⤙ ()
 >   outA                                                                                 ⤙ x
 >   where
 >     driver             :: TimeFrame → Recon → Double → Signal p () Double

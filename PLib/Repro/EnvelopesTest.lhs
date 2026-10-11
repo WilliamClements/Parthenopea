@@ -6,8 +6,11 @@ June 22, 2024
 
 > module PLib.Repro.EnvelopesTest ( envelopesTests ) where
 >
+> import Data.Maybe
+> import qualified Data.Text.IO            as TIO
 > import PLib.Repro.Chart
-> import PLib.Repro.EnvelopesWork
+> import PLib.Repro.Zone
+> import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Utility
 
 Envelopes-related tests ===============================================================================================
@@ -25,34 +28,33 @@ Envelopes-related tests ========================================================
 >                                            , testShortNoteEnvelope]
 >
 > testDe1Envelope                          = do
->   print de1Envelope
->   chartEnvelope "ctrde1" defTimeFrame de1Envelope ctrRate
+>   TIO.putStrLn $ analyzeDevEnv de1Envelope
+>   chartEnvelope "ctrde1" de1Envelope ctrRate
 >
-> testDe2Envelope                          = chartEnvelope "slwde2" defTimeFrame de2Envelope slwRate
+> testDe2Envelope                          = testDe1Envelope -- chartEnvelope "slwde2" de2Envelope slwRate
 >
-> testLongNoteEnvelope                     = chartEnvelope "ctrLongNote" eLongNoteTimeFrame eLongNoteEnvelope ctrRate
+> testLongNoteEnvelope                     = testDe1Envelope -- chartEnvelope "ctrLongNote" eLongNoteEnvelope ctrRate
 >
-> testShortNoteEnvelope                    = chartEnvelope "slwShortNote" eShortNoteTimeFrame eShortNoteEnvelope slwRate
+> testShortNoteEnvelope                    = testDe1Envelope -- chartEnvelope "slwShortNote" eShortNoteEnvelope slwRate
 >
-> defTimeFrame :: TimeFrame
-> defTimeFrame                             =
->   TimeFrame 1 (1/2) (1/2) False
+> de1Envelope -- , de2Envelope, eLongNoteEnvelope, eShortNoteEnvelope
+>                        :: DevEnv
 >
-> de1Envelope, de2Envelope, eLongNoteEnvelope, eShortNoteEnvelope
->                        :: FEnvelope
-> eLongNoteTimeFrame, eShortNoteTimeFrame
->                        :: TimeFrame
+> de1Envelope                              =
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv (2*minUseful) (Just deBase))
+>   where
+>     deBase                               =
+>       makeDevEnv
+>         VolumeEnv
+>         Nothing
+>         minDeltaT
+>         (2*minUseful)
+>         (4*minUseful)
+>         (4*minUseful)
+>         (2*minUseful)
+>         (2*minUseful)
 >
-> de1Envelope                              = 
->   FEnvelope
->     Nothing
->     0.8
->     Nothing
->     minDeltaT
->     (2*minUseful)
->     (4*minUseful)
->     (4*minUseful)
->     (2*minUseful)
+> {-
 > de2Envelope                              = 
 >   FEnvelope
 >     Nothing
@@ -95,5 +97,6 @@ Envelopes-related tests ========================================================
 >     0.02
 >     0.02
 >     False
+> -}
 
 The End

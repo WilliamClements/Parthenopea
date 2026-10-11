@@ -60,7 +60,7 @@ Turn an Event into a NoteOn and a matching NoteOff with the same NodeId.
 >     instr                                = lookupInstr eInst imap
 >     tOn                :: Double         = fromRational eTime
 >     tDur                                 = fromRational eDur
->     (_, sf)                              = instr eDur ePitch eVol eParams -- WOX can use lifetime info?
+>     (_, sf)                              = instr eDur ePitch eVol eParams -- ZOX can use lifetime info?
 >   in
 >     [(tOn, NoteOn nid sf), (tOn + tDur, NoteOff nid)]
 

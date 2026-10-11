@@ -36,7 +36,7 @@ February 1, 2025
 > import PLib.Music.SirenWork
 > import PLib.Repro.Render2
 > import PLib.Repro.Smashing
-> import PLib.Repro.Synthesizer ( eutSynthesize )
+> import PLib.Repro.Synthesizer ( eutBridge )
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Boot
 > import PLib.SoundFont.BootWork
@@ -138,7 +138,7 @@ cache SoundFont data that is only needed for Runtime ===========================
 >               where
 >                 targets                  = IntSet.foldl' lump IntSet.empty insts
 >                                              where lump m i = IntSet.union m (allBixen (newPerI IntMap.! i))
->                 resolve pz               = pz{pzRecon = Just $ resolvePreZone dives pz}
+>                 resolve pz               = pz{pzRecon = Just $ resolvePreZone dives.synthSwitches pz}
 >                 doSave m bix             =
 >                   let
 >                     pz                   = sffile.zPreZonesBoot LazyI.! bix
@@ -207,9 +207,9 @@ define signal functions and instrument maps to support rendering ===============
 >                           → [Double]
 >                           → (Double, Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
->   | traceIf trace_ISF False              = undefined
+>   | traceNow trace_ISF False             = undefined
 >   | otherwise                            =
->   eutSynthesize sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
+>   eutBridge sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
@@ -238,7 +238,7 @@ zone selection for rendering ===================================================
 
 >     eyeOnTheFly        :: Either PreZone (PreZone, PreZone)
 >     eyeOnTheFly
->       | traceIf trace_EOTF False         = undefined
+>       | traceNow trace_EOTF False        = undefined
 >       | null sm.smashSpaces              = invokeError $ T.unwords [fName, T.show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
 >                                          =

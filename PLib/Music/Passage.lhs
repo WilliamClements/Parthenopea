@@ -21,11 +21,10 @@ August 15, 2025
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.Music
-> import PLib.Debug
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
 > import PLib.Repro.Chart
-> import PLib.Repro.Envelopes
+> import PLib.Repro.Synthesizer
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
   
@@ -47,7 +46,7 @@ _Overall_                =
 >   | Tail StdLoudness
 >   deriving (Eq, Show)
 > expandMarkings         :: [Marking] → VB.Vector Marking
-> expandMarkings ms                        = VB.fromList $ tracer "expanded" $ concatMap expand ms
+> expandMarkings ms                        = VB.fromList $ concatMap expand ms
 >   where
 >     expand (SpanN n)                     = replicate n Span1
 >     expand x                             = [x]

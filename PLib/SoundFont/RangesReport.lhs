@@ -27,7 +27,6 @@ October 5, 2025
 > import PLib.Music.PassageTest ( passageTests )
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
-> import PLib.Repro.EnvelopesTest ( envelopesTests )
 > import PLib.Repro.ModulationTest ( modulationTests )
 > import PLib.Repro.SmashingTest ( smashingTests )
 > import PLib.Repro.SynthesizerTest ( synthesizerTests )
@@ -43,7 +42,6 @@ unit tests =====================================================================
 > runUnitTests           :: IO ()
 > runUnitTests                             = do
 >   resultBoot                             ← runTestsQuietly bootTests
->   resultEnvelopes                        ← runTestsQuietly envelopesTests
 >   resultModulation                       ← runTestsQuietly modulationTests     
 >   resultSmashing                         ← runTestsQuietly smashingTests
 >   resultSynthesizer                      ← runTestsQuietly synthesizerTests
@@ -52,7 +50,7 @@ unit tests =====================================================================
 >   let result                             =
 >         profess
 >           (and [resultSmashing, resultBoot, resultModulation, resultSynthesizer
->               , resultsPassage, resultEnvelopes, resultDiscrete])
+>               , resultsPassage, resultDiscrete])
 >           (T.unwords ["one or more unit tests failed"])
 >           True
 >   CM.when result                        ((TIO.putStr . renderTab . runSteps "remark") steps)

@@ -143,6 +143,8 @@ Boot executive function ========================================================
 >
 >     bootOneFile (vFiles, FileSurvey _ cacheIn matchesIn rdIn) sffile
 >                                          = do
+>       let fWork                          = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)
+>                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn             
 >       FileSurvey pzdb cacheOut matchesOut rdOut
 >                                          ← reduceFileWork fWork
 >       let survey                         = FileSurvey
@@ -151,9 +153,6 @@ Boot executive function ========================================================
 >                                              (combineMatches matchesIn matchesOut)
 >                                              (combinerd rdIn rdOut)
 >       return (vFiles `VB.snoc` sffile{zPreZonesBoot = pzdb}, survey)
->       where
->         fWork                            = foldl' runTaskIf (defFileWork dives) (makeFileIterate sffile rost)
->                                              where runTaskIf fWorkIn (_, fun) = fun fWorkIn             
 
 pre-sample task =======================================================================================================
           open and critique all Sample records in the file

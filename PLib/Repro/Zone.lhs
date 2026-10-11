@@ -1,3 +1,4 @@
+> {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -9,26 +10,32 @@ February 15, 2026
 > module PLib.Repro.Zone (
 >          accessPreZone
 >        , accessPreZones
+>        , analyzeDevEnv
 >        , AppliedLimits(..)
+>        , applyHump
 >        , ChangeEar(..)
 >        , defApplied
 >        , defZone
 >        , effPZShdr
+>        , envAsDiscreteSig
 >        , extractSampleKey
 >        , extractSpace
 >        , extractZoneKey
 >        , formDigest
->        , is24BitInst
+>        , humpDevEnvs
 >        , isLeftPZ
 >        , isRightPZ
 >        , isStereoInst
 >        , isStereoPZ
+>        , layoutDevEnv
 >        , LazyI
+>        , makeDevEnv
 >        , makeMono
 >        , makePreZone
 >        , normalizeLooping
 >        , okGMRanges
 >        , PreZone(..)
+>        , proposeSegments
 >        , receiveRecon
 >        , Recon(..)
 >        , resolvePreZone
@@ -41,6 +48,7 @@ February 15, 2026
 >
 > import qualified Codec.SoundFont         as F
 > import Control.Applicative
+> import Control.Lens
 > import qualified Data.Audio              as A
 > import Data.Foldable
 > import qualified Data.IntMap.Lazy        as LazyI
@@ -49,12 +57,16 @@ February 15, 2026
 > import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
-> import Euterpea.Music
+> import qualified Data.Vector.Unboxed     as VU
+> import Euterpea.IO.Audio.Basics ( outA )
+> import Euterpea.IO.Audio.BasicSigFuns ( envLineSeg )
+> import Euterpea.IO.Audio.Types
 > import PLib.Debug
 > import PLib.Music.Siren
-> import PLib.Repro.Envelopes
-> import PLib.Repro.EnvelopesWork
+> import PLib.Repro.Discrete
+> import PLib.Repro.DiscreteWork
 > import PLib.Repro.Modulation
+> import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
@@ -208,36 +220,8 @@ February 15, 2026
 >     then pzChanges.ceSource{F.sampleType = fromSampleType SampleTypeMono, F.sampleLink = 0}
 >     else pzChanges.ceSource
 >
-> isStereoInst, is24BitInst
->                        :: [PreZone] → Bool
->
+> isStereoInst           :: [PreZone] → Bool
 > isStereoInst zs                          = isJust $ find isStereoPZ zs
->
-> is24BitInst _                            = True -- was isJust $ ssM24 arrays       
->
-> data AppliedLimits                       =
->   AppliedLimits {
->     rStart             :: !Int
->   , rEnd               :: !Int
->   , rLoopStart         :: !Int
->   , rLoopEnd           :: !Int}
->   deriving (Eq, Show)
-> defApplied             :: AppliedLimits
-> defApplied                               = AppliedLimits 0 0 0 0
->
-> data Recon                               =
->   Recon {
->     rSampleMode        :: !A.SampleMode
->   , rSampleRate        :: !Double
->   , rApplied           :: !AppliedLimits
->   , rRootKey           :: !AbsPitch
->   , rTuning            :: !Int
->   , rAttenuation       :: !Double
->   , rVolEnv            :: Maybe FEnvelope
->   , rPitchCorrection   :: Maybe Double
->   , rM8n               :: Modulation
->   , rEffects           :: Maybe Effects}
->   deriving Eq
 >
 > data ZoneDigest                          =
 >   ZoneDigest {
@@ -308,6 +292,7 @@ February 15, 2026
 >     denom                                = fullen - fullst
 
 reconcile zone and sample header ======================================================================================
+   squirrel away Recon for later use
 
 > receiveRecon           :: SynthSwitches → PreZone → NoteOn → Recon
 > receiveRecon sw pz noon                  =
@@ -317,20 +302,25 @@ reconcile zone and sample header ===============================================
 >   in
 >     recon{rEffects = Just $ deriveEffects sw recon.rM8n z.zChorus z.zReverb z.zPan noon}
 >
-> resolvePreZone         :: Directives → PreZone → Recon
-> resolvePreZone dives pz
+> resolvePreZone         :: SynthSwitches → PreZone → Recon
+> resolvePreZone sw pz
 >   | traceIf trace_RPZ False              = undefined
 >   | otherwise                            = reconL
 >   where
 >     fName                                = "resolvePreZone"
 >     trace_RPZ                            = T.unwords [fName, T.show zd, T.show (rApplied reconL)]
 >
->     sw                                   = dives.synthSwitches
 >     zd                                   = pz.pzDigest
 >     z                                    = pz.pzSFZone
 >     shdr                                 = effPZShdr pz
 >     
->     m8n                                  = resolveModulation dives z
+>     rrVolEnv, rrModEnv                   :: Maybe DevEnv
+>     (rrVolEnv, rrModEnv)                 =
+>       if sw.useEnvelopes
+>         then (Just $ makeDevEnvForZone pz VolumeEnv, Just $ makeDevEnvForZone pz ModulationEnv)
+>         else (Nothing, Nothing)
+>
+>     m8n                                  = resolveModulation sw rrModEnv z
 >
 >     reconL                               =
 >       Recon
@@ -346,7 +336,7 @@ reconcile zone and sample header ===============================================
 >         (fromIntegral $ fromMaybe shdr.originalPitch z.zRootKey)
 >         (fromMaybe 100 z.zScaleTuning)
 >         (reconAttenuation z.zInitAtten)
->         (deriveEnvelope sw z.zDelayVolEnv z.zAttackVolEnv z.zHoldVolEnv z.zDecayVolEnv z.zSustainVolEnv Nothing)                         
+>         (rrVolEnv, rrModEnv)
 >         (if sw.usePitchCorrection
 >            then Just $ reconPitchCorrection shdr.pitchCorrection z.zCoarseTune z.zFineTune
 >            else Nothing)
@@ -361,16 +351,14 @@ reconcile zone and sample header ===============================================
 >     reconAttenuation _                   = if sw.useAttenuation
 >                                              then maybe 0 fromIntegral z.zInitAtten
 >                                              else 0
-> resolveModulation      :: Directives → SFZone → Modulation
-> resolveModulation dives z                = resolveMods
+> resolveModulation      :: SynthSwitches → Maybe DevEnv → SFZone → Modulation
+> resolveModulation sw nModEnv z        = resolveMods
 >                                              m8n
 >                                              z.zModulators
 >                                              (if sw.useDefModulators then defaultMods else [])
 >   where
->     sw                                   = dives.synthSwitches
 >     m8n                                  = Modulation
 >                                              (Lowpass resonanceType curKernelSpec)
->                                              nModEnv
 >                                              nModLfo
 >                                              nVibLfo
 >                                              (summarize ToPitch)
@@ -386,14 +374,6 @@ reconcile zone and sample header ===============================================
 >         (-1) -- must always be replaced
 >
 >     resonanceType                        = ResonanceSVF
->     nModEnv                              = deriveEnvelope
->                                              dives.synthSwitches
->                                              z.zDelayModEnv
->                                              z.zAttackModEnv
->                                              z.zHoldModEnv
->                                              z.zDecayModEnv
->                                              z.zSustainModEnv
->                                              (Just (z.zModEnvToPitch, z.zModEnvToFc))
 >     nModLfo, nVibLfo   :: Maybe LFO
 >     nModLfo                              =
 >       deriveLFO z.zDelayModLfo z.zFreqModLfo z.zModLfoToPitch z.zModLfoToFc z.zModLfoToVol
@@ -403,9 +383,9 @@ reconcile zone and sample header ===============================================
 >     summarize          :: ModDestType → ModCoefficients
 >     summarize toWhich                    =
 >       ModCoefficients
->         (coAccess toWhich $ maybe defModTriple (fromJust . _fModTriple) nModEnv)
->         (coAccess toWhich $ maybe defModTriple lfoModTriple             nModLfo)
->         (coAccess toWhich $ maybe defModTriple lfoModTriple             nVibLfo)
+>         (coAccess toWhich $ maybe defModTriple (fromJust . _deModTriple) nModEnv)
+>         (coAccess toWhich $ maybe defModTriple lfoModTriple              nModLfo)
+>         (coAccess toWhich $ maybe defModTriple lfoModTriple              nVibLfo)
 >
 >     deriveLFO          :: Maybe Int → Maybe Int → Maybe Int → Maybe Int → Maybe Int → Maybe LFO
 >     deriveLFO del mfreq toPitch toFilterFc toVolume
@@ -437,5 +417,263 @@ reconcile zone and sample header ===============================================
 >       if sw.usePan
 >         then maybe 0 fromIntegral mPan
 >         else 0
+
+volume and modulation envelopes =======================================================================================
+Implement the SoundFont envelope model with specified:
+  1. delay time                      0 → 0
+  2. attack time                     0 → 1
+  3. hold time                       1 → 1
+  4. decay time                      1 → sus
+  5. sustain attenuation level        ---
+  6. release time                  sus → 0
+          ______
+         /      \
+        /        \_____   5
+       /               \
+      /                 \
+  ___/                   \
+   1    2    3  4      6
+
+Create a straight-line envelope generator with following phases:
+   delay
+   attack
+   hold
+   decay
+   sustain
+   release  
+
+> makeDevEnvForZone      :: PreZone → EnvType → DevEnv
+> makeDevEnvForZone pz envType             =
+>   makeDevEnv
+>     envType
+>     fModTriple
+>     (fromTimecents wDelay)
+>     (fromTimecents wAttack)
+>     (fromTimecents wHold)
+>     (fromTimecents wDecay)
+>     (fromTithe wSusLevel envType)
+>     (fromTimecents wRelease)
+>   where
+>     z                                    = pz.pzSFZone
+>
+>     wDelay, wAttack, wHold, wDecay, wRelease
+>                        :: Maybe Int
+>     (wDelay, wAttack, wHold, wDecay, wRelease)
+>                                          =
+>       if envType == VolumeEnv
+>         then (z.zDelayVolEnv, z.zAttackVolEnv, z.zHoldVolEnv, z.zDecayVolEnv, z.zReleaseVolEnv)
+>         else (z.zDelayModEnv, z.zAttackModEnv, z.zHoldModEnv, z.zDecayModEnv, z.zReleaseModEnv)
+>
+>     wSusLevel          :: Maybe Int
+>     wSusLevel                            =
+>       if envType == VolumeEnv
+>         then z.zSustainVolEnv
+>         else z.zSustainModEnv
+>
+>     fModTriple         :: Maybe ModTriple
+>     fModTriple                           =
+>       if envType == VolumeEnv
+>         then Nothing
+>         else makeModTriple (Just (z.zModEnvToPitch, z.zModEnvToFc))
+>       where
+>         makeModTriple                    =
+>           let
+>             go toPitch toFilterFc        = Just (deriveModTriple toPitch toFilterFc Nothing)
+>           in
+>             maybe Nothing (uncurry go)
+>
+> makeDevEnv             :: EnvType → Maybe ModTriple → Double → Double → Double → Double → Double → Double → DevEnv
+> makeDevEnv envType fModTriple wDelay wAttack wHold wDecayScale wSusLevel wReleaseScale
+>                                          = deBase
+>   where
+>     deBase                               =
+>       foldl'
+>         apply
+>         (initDevEnv envType)
+>         [  initModTriple
+>          , initFixed
+>          , initDecayers]
+>       where apply de fun = fun de
+>
+>     initModTriple deIn                   = deIn & (deModTriple .~ fModTriple)
+>
+>     initFixed deIn                       = deIn & (deFixed . fdDelay .~ wDelay)
+>                                                 . (deFixed . fdAttack .~ wAttack)
+>                                                 . (deFixed . fdHold .~ wHold)
+>
+>     initDecayers deIn                    = deIn & (deDecayers . dsDecay . dyParam .~ wDecayScale)
+>                                                 . (deDecayers . dsSustain . dyParam .~ wSusLevel)
+>                                                 . (deDecayers . dsRelease . dyParam .~ wReleaseScale)
+>
+> layoutDevEnv           :: Double → Maybe DevEnv → Maybe DevEnv
+> layoutDevEnv keyUpT deIn               = deIn >>= Just . fillUp >>= Just . countUp
+>   where
+>     fillUp, countUp    :: DevEnv → DevEnv
+>     fillUp deFold                        =
+>       foldl'
+>         apply
+>         deFold
+>         [  assignKeyUpT keyUpT
+>          , fixDecayerDeltas]
+>       where apply de fun = fun de
+>     countUp deFold                       = deFold & (deDropT .~ eval deFold)
+>
+>     eval deIn                            = sumFixedDeltas (deIn ^. deFixed) + sumDecayers (deIn ^. deDecayers)
+>
+>     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
+>     sumDecayers ds                       = (ds ^. (dsDecay . dyDelta)) + (ds ^. (dsRelease . dyDelta))
+>
+> humpDevEnvs            :: Double → (Recon, Maybe Recon)
+>                           → ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
+> humpDevEnvs keyUpT (reconL, mreconR)   = (envsL, envsR)
+>   where
+>     envsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
+>     updated                              =
+>       let
+>         doBoth pair                      = Just (pair & (both %~ layoutDevEnv keyUpT))
+>       in
+>         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
+>     envsR                                = fromMaybe (Nothing, Nothing) updated
+>
+> applyHump              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
+>                           → (Recon, Maybe Recon) → (Recon, Maybe Recon)
+> applyHump (envsL, envsR) (reconL, mreconR) = (reconL', mreconR')
+>   where
+>     reconL'                              = reconL & rVolAndModEnv .~ envsL
+>     mreconR'                             =
+>       let
+>         assign reconR = Just (reconR & rVolAndModEnv .~ envsR)
+>       in
+>         mreconR >>= assign
+>
+> assignKeyUpT           :: Double → DevEnv → DevEnv
+> assignKeyUpT keyUpT deIn                 = deIn & (deKeyUpT .~ keyUpT)
+>
+> fixDecayerDeltas       :: DevEnv → DevEnv
+> fixDecayerDeltas deIn                    =
+>   let
+>     keyUpT                               = deIn ^. deKeyUpT
+>     attn                                 = deIn ^. deDecayers . dsSustain . dyParam
+>     fixDecay dyIn                        = dyIn & (dyDelta .~ (dyIn ^. dyParam) / (attn * 100))
+>     fixRelease dyIn                      = dyIn & (dyDelta .~ (dyIn ^. dyParam) / (attn * 100))
+>     fixSustain dyIn                      = dyIn & (dyDelta .~ delta)
+>       where
+>         startTime                        =
+>           sumFixedDeltas (deIn ^. deFixed) + (deIn ^. (deDecayers . dsDecay . dyDelta))
+>         delta = max minDeltaT (keyUpT - startTime)
+>     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
+>   in
+>     deIn & (deDecayers . dsDecay   %~ fixDecay)
+>          . (deDecayers . dsRelease %~ fixRelease)
+>          . (deDecayers . dsSustain %~ fixSustain)
+>
+> proposeSegments        :: DevEnv → Segments
+> proposeSegments de                       = segs
+>   where
+>     segs                                 =
+>       let
+>         delay                            = de ^. (deFixed . fdDelay)
+>         attack                           = de ^. (deFixed . fdAttack)
+>         hold                             = de ^. (deFixed . fdHold)
+>         decay                            = de ^. (deDecayers . dsDecay . dyDelta)
+>         fSusLevel                        = clip (0, 1) (de ^. (deDecayers . dsSustain . dyParam))
+>         sustain                         = de ^. (deDecayers . dsSustain . dyDelta)
+>         release                         = de ^. (deDecayers . dsRelease . dyDelta)
+>
+>         amps                             =
+>           [0,           0,             1,           1,         fSusLevel,        fSusLevel,      0,         0]
+>         deltaTs                          =
+>           [     delay,       attack,       hold,        decay,          sustain  ,   release,     1]
+>       in
+>         Segments amps deltaTs
+>
+  
+Discrete envelope checking ============================================================================================
+
+We realize/discretize the envelope's signal. The resulting block is checked for violations.
+
+> discretizeEnvelope     :: Double → Double → Segments → DiscreteSig Double
+> discretizeEnvelope clockRate targetT segs    =
+>   if howMany < 5 && howNegative > -0.2
+>     then dsig
+>     else invokeError $ T.unwords [fName, "too many negative values", T.show (howMany, howNegative)]
+>   where
+>     fName                                = "discretizeEnvelope"
+>
+>     dsig
+>       | slwR                             = deJust fName $ fromSignal fName (targetT + minUseful) ssignal
+>       | ctrR                             = deJust fName $ fromSignal fName (targetT + minUseful) csignal
+>       | audR                             = deJust fName $ fromSignal fName (targetT + minUseful) asignal
+>       | otherwise                        = invokeError $ T.unwords [fName, T.show clockRate, "clockRate not supported"]
+>
+>     nindices                             = VU.findIndices (< 0) dsig.dsigVec
+>     nvalues                              = VU.map (dsig.dsigVec VU.!) nindices
+>     howMany                              = VU.length nindices
+>     howNegative                          = VU.sum nvalues
+>
+>     ssignal            :: SlwSF () Double
+>     ssignal                              =
+>       proc () → do
+>         slw ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
+>         outA ⤙ slw
+>
+>     csignal            :: CtrSF () Double
+>     csignal                              =
+>       proc () → do
+>         ctr ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
+>         outA ⤙ ctr
+>
+>     asignal            :: AudSF () Double
+>     asignal                              =
+>       proc () → do
+>         aud ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
+>         outA ⤙ aud
+>
+>     slwR, ctrR, audR   :: Bool
+>     slwR                                 = abs (clockRate - slwRate) < epsilon
+>     ctrR                                 = abs (clockRate - ctrRate) < epsilon
+>     audR                                 = abs (clockRate - audRate) < epsilon
+>       
+> envAsDiscreteSig       :: Double → DevEnv → Segments → Maybe (DiscreteSig Double)
+> envAsDiscreteSig clockRate de segs
+>   | noisy prolog                         = invokeError $ T.unwords [fName, "non-zero prolog", T.show prolog]
+>   -- | noisy epilog                         = invokeError $ T.unwords [fName, "non-zero epilog", T.show epilog]
+>   | isNothing (de ^. deModTriple) && dipix < (kSig' `div` 5)
+>                                          =
+>     invokeError $ T.unwords [fName, "under", T.show dipThresh, "at", T.show dipix, "of", T.show (kSig, kVec)]
+>   | otherwise                            = Just dsig
+>   where
+>     fName                                = "envAsDiscreteSig"
+>
+>     dropT                                = de ^. deDropT
+>     dsig                                 = discretizeEnvelope clockRate dropT segs
+>
+>     noisy             :: VU.Vector Double → Bool
+>     noisy air                            = VU.foldr ((+) . abs) 0 air > epsilon
+>
+>     dipThresh          :: Double         = 1/10
+>
+>     kVec, kSig, kSig'  :: Int
+>     kVec                                 = VU.length dsig.dsigVec
+>     kSig                                 = truncate $ clockRate * dropT
+>     kSig'                                = truncate $ clockRate * min dropT 0.5
+>     kSkip                                = round    $ clockRate * (de ^. (deFixed . fdDelay) + (de ^. (deFixed . fdAttack) ) )
+>     kCheck                               = truncate $ clockRate * 0.75 * minDeltaT
+>
+>     prolog, epilog, afterAttack
+>                         :: VU.Vector Double
+>     prolog                               = VU.slice 0               kCheck           dsig.dsigVec
+>     epilog                               = VU.slice (kSig - kCheck) kCheck           dsig.dsigVec
+>     afterAttack                          = VU.slice kSkip           (kSig - kSkip)   dsig.dsigVec
+>     dipix                                = kSkip + fromMaybe kSig (VU.findIndex (< dipThresh) afterAttack)
+>
+> analyzeDevEnv          :: DevEnv → Text
+> analyzeDevEnv de       =
+>   T.unwords
+>     [ "DevEnv analysis:"
+>     , "drop=" <> T.show (de ^. deDropT)
+>     , "keyUp=" <> T.show (de ^. deKeyUpT)
+>     , "fixed=" <> T.show (de ^. deFixed)
+>     ]
 
 The End

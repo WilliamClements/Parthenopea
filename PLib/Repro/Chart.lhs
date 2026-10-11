@@ -23,11 +23,11 @@ November 9, 2023
 > import Euterpea.IO.Audio.Types
 > import Graphics.Rendering.Chart
 > import Graphics.Rendering.Chart.Backend.Diagrams
+> import PLib.Debug
 > import PLib.Repro.Discrete
 > import PLib.Repro.DiscreteWork
-> import PLib.Repro.Envelopes
-> import PLib.Repro.EnvelopesWork
-> import PLib.Repro.Synthesizer
+> import PLib.Repro.Zone
+> import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Utility
 
 Chart =================================================================================================================
@@ -75,9 +75,8 @@ Chart ==========================================================================
 >     ,  red     `withOpacity` 2
 >     ,  purple  `withOpacity` 2]
 >
-> chartEnvelope          :: Text → TimeFrame → FEnvelope → Double → IO Bool
-> chartEnvelope tag tf fe clockRate        = do
->   print segs
+> chartEnvelope          :: Text → DevEnv → Double → IO Bool
+> chartEnvelope tag de clockRate        = do
 >   case mdsig of
 >     Nothing                              → return False
 >     Just dsig                            →
@@ -85,9 +84,10 @@ Chart ==========================================================================
 >         chartDiscreteSig clockRate nPoints dsig tag
 >         return True
 >   where
->     (r, segs)                            = proposeSegments tf fe
->     mdsig                                = vetAsDiscreteSig clockRate r segs
->     nPoints            :: Int            = round $ clockRate * (tf ^. tfSecsScored + 0.5)
+>     segs                                 = tracer "segs" $ proposeSegments de
+>     mdsig                                = envAsDiscreteSig clockRate de segs
+>     nPoints            :: Int            = round $ clockRate * (de ^. deDropT) + 0.5
+>
 > chartDiscreteSig       :: Double → Int → DiscreteSig Double → Text → IO Bool
 > chartDiscreteSig clockRate nPoints dsig tag
 >                                          = chartPoints "Discrete" tag [sec]
