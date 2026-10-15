@@ -141,11 +141,11 @@ Logic --------------------------------------------------------------------------
 >         cur                              = (length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
 >       in eat tab step cur
 >
->     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n) " " Nothing
->     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n) t (Just cur)
->     eat tab (CaptionL n t) cur           = addTextItem tab (tcsLeft n) t (Just cur)
->     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n) t (Just cur)
->     eat tab (CaptionU t) cur             = addTextItem tab (tcsLeft (T.length t)) t (Just cur)
+>     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n)             " " Nothing
+>     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n)             t (Just cur)
+>     eat tab (CaptionL n t) cur           = addTextItem tab (tcsLeft n)               t (Just cur)
+>     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n)              t (Just cur)
+>     eat tab (CaptionU t) cur             = addTextItem tab (tcsLeft (T.length t))    t (Just cur)
 >     eat tab (Recaption ts tCap) _        = underCaption tab ts tCap Nothing
 >     eat tab (Row side) _                 =
 >       let
@@ -187,13 +187,13 @@ Logic --------------------------------------------------------------------------
 >     newCell                              = TabCell style t (tab ^. tiCursor)
 >
 > addCell                :: TabSection → TabCell → TabSection
-> addCell tab cell                         =
+> addCell tab cell_                        =
 >   let
->     cell'                                = cell & (cellStart .~ (tab ^. tiCursor))
->     updatedRow                           = last (tab ^. tiRows) & (rowCells %~ (`VB.snoc` cell'))
+>     cell                                 = cell_ & (cellStart .~ (tab ^. tiCursor))
+>     updatedRow                           = last (tab ^. tiRows) & (rowCells %~ (`VB.snoc` cell))
 >   in
 >     tab & (tiRows %~ (flip snoc updatedRow . init))
->         & (tiCursor +~ (cell' ^. cellStyle . cellWidth))
+>         & (tiCursor +~ (cell ^. cellStyle . cellWidth))
 
 Boilerplate helpers ---------------------------------------------------------------------------------------------------
 

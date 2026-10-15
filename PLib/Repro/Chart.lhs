@@ -23,7 +23,6 @@ November 9, 2023
 > import Euterpea.IO.Audio.Types
 > import Graphics.Rendering.Chart
 > import Graphics.Rendering.Chart.Backend.Diagrams
-> import PLib.Debug
 > import PLib.Repro.Discrete
 > import PLib.Repro.DiscreteWork
 > import PLib.Repro.Zone
@@ -84,8 +83,8 @@ Chart ==========================================================================
 >         chartDiscreteSig clockRate nPoints dsig tag
 >         return True
 >   where
->     segs                                 = tracer "segs" $ proposeSegments de
->     mdsig                                = envAsDiscreteSig clockRate de segs
+>     de'                                  = proposeSegments de
+>     mdsig                                = envAsDiscreteSig clockRate de'
 >     nPoints            :: Int            = round $ clockRate * (de ^. deDropT) + 0.5
 >
 > chartDiscreteSig       :: Double → Int → DiscreteSig Double → Text → IO Bool

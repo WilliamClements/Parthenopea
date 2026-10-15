@@ -46,11 +46,22 @@ October 5, 2026
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
 >      , _deKeyUpT       :: Double
->      , _deDropT        :: Double} → DevEnv
+>      , _deDropT        :: Double
+>      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
 > initDevEnv, defDevEnv  :: EnvType → DevEnv
-> initDevEnv envType                       = DevEnv envType Nothing defDeltas defDecayers 0 0
+> initDevEnv envType                       = DevEnv envType Nothing defDeltas defDecayers 0 0 defSegments
 > defDevEnv                                = initDevEnv
+>
+> data DevVertex where
+>   DevVertex            ::
+>     {  _dvOnsetT       :: Double
+>      , _dvDeltaT       :: Double
+>      , _dvAmp0         :: Double  
+>      , _dvAmp1         :: Double} → DevVertex
+>   deriving (Eq, Show)
+> defDevVertex           :: DevVertex
+> defDevVertex                             = DevVertex 0 0 0 0
 >
 > data TimeFrame                           =
 >   TimeFrame {
@@ -61,7 +72,10 @@ October 5, 2026
 > data Segments                            =
 >   Segments {
 >     sAmps              :: [Double]
->   , sDeltaTs           :: [Double]} deriving Show
+>   , sDeltaTs           :: [Double]}
+>   deriving (Eq, Show)
+> defSegments            :: Segments
+> defSegments                              = Segments [] []
 >
 > data AppliedLimits                       =
 >   AppliedLimits {
@@ -83,13 +97,14 @@ October 5, 2026
 >   , rAttenuation       :: !Double
 >   , _rVolAndModEnv     :: (Maybe DevEnv, Maybe DevEnv)
 >   , rPitchCorrection   :: Maybe Double
->   , rM8n               :: Modulation
+>   , _rM8n              :: Modulation
 >   , rEffects           :: Maybe Effects}
 >   deriving Eq
 >
 > makeLenses ''Decayer
 > makeLenses ''Decayers
 > makeLenses ''DevEnv
+> makeLenses ''DevVertex
 > makeLenses ''FixedDeltas
 > makeLenses ''Recon
 > makeLenses ''TimeFrame

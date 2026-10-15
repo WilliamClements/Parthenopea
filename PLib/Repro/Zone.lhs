@@ -36,10 +36,12 @@ February 15, 2026
 >        , okGMRanges
 >        , PreZone(..)
 >        , proposeSegments
+>        , proposeVertices
 >        , receiveRecon
 >        , Recon(..)
 >        , resolvePreZone
 >        , SFZone(..)
+>        , spewSegments
 >        , wasSwitchedToMono
 >        , wordB
 >        , wordI
@@ -300,7 +302,7 @@ reconcile zone and sample header ===============================================
 >     recon                                = deJust "receiveRecon" pz.pzRecon
 >     z                                    = pz.pzSFZone
 >   in
->     recon{rEffects = Just $ deriveEffects sw recon.rM8n z.zChorus z.zReverb z.zPan noon}
+>     recon{rEffects = Just $ deriveEffects sw (recon ^. rM8n) z.zChorus z.zReverb z.zPan noon}
 >
 > resolvePreZone         :: SynthSwitches → PreZone → Recon
 > resolvePreZone sw pz
@@ -506,48 +508,46 @@ Create a straight-line envelope generator with following phases:
 >                                                 . (deDecayers . dsRelease . dyParam .~ wReleaseScale)
 >
 > layoutDevEnv           :: Double → Maybe DevEnv → Maybe DevEnv
-> layoutDevEnv keyUpT deIn               = deIn >>= Just . fillUp >>= Just . countUp
+> layoutDevEnv keyUpT deIn                 = deIn >>= Just . fillUp
 >   where
->     fillUp, countUp    :: DevEnv → DevEnv
+>     fillUp             :: DevEnv → DevEnv
 >     fillUp deFold                        =
 >       foldl'
 >         apply
 >         deFold
->         [  assignKeyUpT keyUpT
->          , fixDecayerDeltas]
+>         [  storeKeyUpT keyUpT
+>          , fixDecayerDeltas
+>          , proposeSegments]
 >       where apply de fun = fun de
->     countUp deFold                       = deFold & (deDropT .~ eval deFold)
 >
->     eval deIn                            = sumFixedDeltas (deIn ^. deFixed) + sumDecayers (deIn ^. deDecayers)
->
->     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
->     sumDecayers ds                       = (ds ^. (dsDecay . dyDelta)) + (ds ^. (dsRelease . dyDelta))
+> storeKeyUpT            :: Double → DevEnv → DevEnv
+> storeKeyUpT keyUpT de                    = de & (deKeyUpT .~ keyUpT)
+>                                               . (deDropT .~ keyUpT)
 >
 > humpDevEnvs            :: Double → (Recon, Maybe Recon)
 >                           → ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
-> humpDevEnvs keyUpT (reconL, mreconR)   = (envsL, envsR)
+> humpDevEnvs keyUpT (reconL, mreconR)     = (envsL, envsR)
 >   where
 >     envsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
+>     envsR                                = fromMaybe (Nothing, Nothing) updated
+>
 >     updated                              =
 >       let
 >         doBoth pair                      = Just (pair & (both %~ layoutDevEnv keyUpT))
 >       in
 >         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
->     envsR                                = fromMaybe (Nothing, Nothing) updated
 >
 > applyHump              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
 >                           → (Recon, Maybe Recon) → (Recon, Maybe Recon)
-> applyHump (envsL, envsR) (reconL, mreconR) = (reconL', mreconR')
+> applyHump (envsL, envsR) (reconL, mreconR)
+>                                          = (reconL', mreconR')
 >   where
 >     reconL'                              = reconL & rVolAndModEnv .~ envsL
 >     mreconR'                             =
 >       let
->         assign reconR = Just (reconR & rVolAndModEnv .~ envsR)
+>         assign reconR                    = Just (reconR & rVolAndModEnv .~ envsR)
 >       in
 >         mreconR >>= assign
->
-> assignKeyUpT           :: Double → DevEnv → DevEnv
-> assignKeyUpT keyUpT deIn                 = deIn & (deKeyUpT .~ keyUpT)
 >
 > fixDecayerDeltas       :: DevEnv → DevEnv
 > fixDecayerDeltas deIn                    =
@@ -560,33 +560,93 @@ Create a straight-line envelope generator with following phases:
 >       where
 >         startTime                        =
 >           sumFixedDeltas (deIn ^. deFixed) + (deIn ^. (deDecayers . dsDecay . dyDelta))
->         delta = max minDeltaT (keyUpT - startTime)
+>         delta                            = max minDeltaT (keyUpT - startTime)
 >     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
 >   in
 >     deIn & (deDecayers . dsDecay   %~ fixDecay)
 >          . (deDecayers . dsRelease %~ fixRelease)
 >          . (deDecayers . dsSustain %~ fixSustain)
 >
-> proposeSegments        :: DevEnv → Segments
-> proposeSegments de                       = segs
+> proposeSegments        :: DevEnv → DevEnv
+> proposeSegments de
+>   | traceNow trace_PS False              = undefined
+>   | otherwise                            = de' & (deSegments .~ spewSegments vxs)
 >   where
->     segs                                 =
+>     fName                                = "proposeSegments"
+>     trace_PS                             = T.unwords [fName, T.show vxs]
+>
+>     de'                                  = de & (deDropT .~ dropT)
+>     (dropT, vxs)                         = proposeVertices de'
+>
+> proposeVertices        :: DevEnv → (Double, [DevVertex])
+> proposeVertices de                       = (total', vxs'')
+>   where
+>     keyUpT                               = de ^. deKeyUpT
+>
+>     delay                                = de ^. (deFixed . fdDelay)
+>     attack                               = de ^. (deFixed . fdAttack)
+>     hold                                 = de ^. (deFixed . fdHold)
+>     decay                                = de ^. (deDecayers . dsDecay . dyDelta)
+>     fSusLevel                            = clip (0, 1) (de ^. (deDecayers . dsSustain . dyParam))
+>     release                              = de ^. (deDecayers . dsRelease . dyDelta)
+>
+>     segInit                              =
+>       [  (0, delay, 0)
+>        , (0, attack, 1)
+>        , (1, hold, 1)
+>        , (1, decay, fSusLevel)
+>        , (fSusLevel, 100, fSusLevel)
+>        , (fSusLevel, release, 0)
+>        , (0, 1, 0)]
+>
+>     sumUp              :: (Double, [DevVertex]) → (Double, Double, Double) → (Double, [DevVertex])
+>     sumUp (onset, dvs) (a0, deltaT, a1)  = (onset + deltaT, dvs `snoc` newDV)
+>       where
+>         newDV                            = DevVertex onset deltaT a0 a1
+>
+>     (_, preVxs)                          = foldl' sumUp (0, []) segInit
+>
+>     vxs_, vxs          :: [DevVertex]
+>     (vxs_, _)                            = span isEarly preVxs
+>                                              where isEarly vx = (vx ^. dvOnsetT) < keyUpT
+>     vxs                                  =
+>       profess
+>         ((not . null) vxs_)
+>         (T.unwords ["env error"])
+>         (b0 `snoc` interp b1)
+>       where
+>         b0                                   = init vxs_
+>         b1                                   = last vxs_
+>
+>     interp             :: DevVertex → DevVertex
+>     interp dv                            =
 >       let
->         delay                            = de ^. (deFixed . fdDelay)
->         attack                           = de ^. (deFixed . fdAttack)
->         hold                             = de ^. (deFixed . fdHold)
->         decay                            = de ^. (deDecayers . dsDecay . dyDelta)
->         fSusLevel                        = clip (0, 1) (de ^. (deDecayers . dsSustain . dyParam))
->         sustain                         = de ^. (deDecayers . dsSustain . dyDelta)
->         release                         = de ^. (deDecayers . dsRelease . dyDelta)
->
->         amps                             =
->           [0,           0,             1,           1,         fSusLevel,        fSusLevel,      0,         0]
->         deltaTs                          =
->           [     delay,       attack,       hold,        decay,          sustain  ,   release,     1]
+>         dT                               = dv ^. dvDeltaT
+>         dT'                              = keyUpT - (dv ^. dvOnsetT)
+>         ratio                            = dT' / dT
+>         dA                               = (dv ^. dvAmp1) - (dv ^. dvAmp0)
+>         newA                             = (dv ^. dvAmp0) + (ratio * dA)
 >       in
->         Segments amps deltaTs
+>         dv & (dvDeltaT .~ dT)
+>            . (dvAmp1 .~ newA)
 >
+>     vertLast                             = last vxs
+>     ampLast                              = vertLast ^. dvAmp1
+>     onset                                = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
+>     newDV                                = DevVertex onset release ampLast 0
+>     vxs'                                 = vxs `snoc` newDV
+>     total'                               = foldl' summer 0 vxs'
+>                                              where summer soFar vx = soFar + vx ^. dvDeltaT
+>     newDV'                               = DevVertex total' 1 0 0
+>     vxs''                                = vxs' `snoc` newDV'
+>
+> spewSegments           :: [DevVertex] → Segments
+> spewSegments dvxs                        = 
+>   let
+>     spew (as, ds) dv                     = (as `snoc` (dv ^. dvAmp1), ds `snoc` (dv ^. dvDeltaT))
+>     (amps, deltaTs)                      = foldl' spew ([0], []) dvxs
+>   in
+>     Segments amps deltaTs
   
 Discrete envelope checking ============================================================================================
 
@@ -634,8 +694,8 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     ctrR                                 = abs (clockRate - ctrRate) < epsilon
 >     audR                                 = abs (clockRate - audRate) < epsilon
 >       
-> envAsDiscreteSig       :: Double → DevEnv → Segments → Maybe (DiscreteSig Double)
-> envAsDiscreteSig clockRate de segs
+> envAsDiscreteSig       :: Double → DevEnv → Maybe (DiscreteSig Double)
+> envAsDiscreteSig clockRate de
 >   | noisy prolog                         = invokeError $ T.unwords [fName, "non-zero prolog", T.show prolog]
 >   -- | noisy epilog                         = invokeError $ T.unwords [fName, "non-zero epilog", T.show epilog]
 >   | isNothing (de ^. deModTriple) && dipix < (kSig' `div` 5)
@@ -645,6 +705,7 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >   where
 >     fName                                = "envAsDiscreteSig"
 >
+>     segs                                 = de ^. deSegments
 >     dropT                                = de ^. deDropT
 >     dsig                                 = discretizeEnvelope clockRate dropT segs
 >
@@ -660,10 +721,10 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     kSkip                                = round    $ clockRate * (de ^. (deFixed . fdDelay) + (de ^. (deFixed . fdAttack) ) )
 >     kCheck                               = truncate $ clockRate * 0.75 * minDeltaT
 >
->     prolog, epilog, afterAttack
+>     prolog, afterAttack
 >                         :: VU.Vector Double
 >     prolog                               = VU.slice 0               kCheck           dsig.dsigVec
->     epilog                               = VU.slice (kSig - kCheck) kCheck           dsig.dsigVec
+>     -- WOX epilog                               = VU.slice (kSig - kCheck) kCheck           dsig.dsigVec
 >     afterAttack                          = VU.slice kSkip           (kSig - kSkip)   dsig.dsigVec
 >     dipix                                = kSkip + fromMaybe kSig (VU.findIndex (< dipThresh) afterAttack)
 >

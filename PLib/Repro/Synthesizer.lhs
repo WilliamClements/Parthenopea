@@ -163,7 +163,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         procDriver calcPhase             = proc () → do
 >           modSig                         ← eutModSignals reconL ToPitch                          ⤙ ()
 >           let delta                      =
->                 deltaCalc * evaluateModSignals "procDriver" reconL.rM8n ToPitch noon modSig
+>                 deltaCalc * evaluateModSignals "procDriver" (reconL ^. rM8n) ToPitch noon modSig
 >           rec
 >             let phase                    = calcPhase next
 >             next                         ← delay 0                                               ⤙ phase + delta                           
@@ -201,7 +201,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >       where
 >         a                                = reconL.rApplied
 >         cAttenL        :: Double         =
->           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten reconL.rM8n.mModsMap noon)
+>           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten (reconL ^. rM8n).mModsMap noon)
 >         ampL                             = fromIntegral noon.noteOnVel / 100 / cAttenL
 >     {-# SCC pumpMonoSample #-}
 >
@@ -216,8 +216,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         outA                             ⤙ (a1L * ampL, a1R * ampR)
 >       where
 >         reconR                           = deJust fName mreconR
->         m8nL                             = reconL.rM8n
->         m8nR                             = reconR.rM8n
+>         m8nL                             = reconL ^. rM8n
+>         m8nR                             = reconR ^. rM8n
 >
 >         Recon{rAttenuation = attenL, rApplied = appliedL}
 >                                          = reconL
@@ -268,10 +268,10 @@ Resonance ======================================================================
 > addResonance recon noon                  =
 >   proc (sIn, msig)                       → do
 >     let fc                               = modulateFc msig
->     pickled                              ← procFilter recon.rM8n.mLowpass                        ⤙ (sIn, fc)
+>     pickled                              ← procFilter (recon ^. rM8n).mLowpass                   ⤙ (sIn, fc)
 >     outA                                                                                         ⤙ pickled
 >   where
->     m8n                :: Modulation     = recon.rM8n
+>     m8n                :: Modulation     = recon ^. rM8n
 >     modulateFc         :: ModSignals → Double
 >     modulateFc msig                      =
 >       clip freakRange (lowpassFc m8n.mLowpass * evaluateModSignals "modulateFc" m8n ToFilterFc noon msig)
@@ -291,9 +291,9 @@ Modulation Signals =============================================================
 >     de                                   = snd $ recon ^. rVolAndModEnv
 >     kModLfoL, kVibLfoL :: Maybe LFO
 >     (kModEnvL, kModLfoL, kVibLfoL)       = case md of
->       ToPitch                            → ( de,      recon.rM8n.mModLfo,    recon.rM8n.mVibLfo)
->       ToFilterFc                         → ( de,      recon.rM8n.mModLfo,    Nothing)
->       ToVolume                           → ( Nothing, recon.rM8n.mModLfo,    Nothing)
+>       ToPitch                            → ( de,      (recon ^. rM8n).mModLfo,    (recon ^. rM8n).mVibLfo)
+>       ToFilterFc                         → ( de,      (recon ^. rM8n).mModLfo,    Nothing)
+>       ToVolume                           → ( Nothing, (recon ^. rM8n).mModLfo,    Nothing)
 >       _                                  →
 >         error $ unwords["only ToPitch, ToFilterFc, and ToVolume supported in eutModSignals, not", show md]
 
@@ -313,7 +313,7 @@ Modulation =====================================================================
 >   where
 >     makeSF envIn                         =
 >       let
->         segs                             = proposeSegments envIn
+>         segs                             = envIn ^. deSegments
 >       in
 >         envLineSeg segs.sAmps segs.sDeltaTs
 
@@ -327,12 +327,11 @@ Amplification ==================================================================
 >     aSweep                               ← doSweepingEnvelope (tf ^. tfSecsToPlay) eor           ⤙ ()
 >     modSigL                              ← eutModSignals recon ToVolume                          ⤙ ()
 >     let a2L                              =
->           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName m8n ToVolume noon modSigL
+>           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName (recon ^. rM8n) ToVolume noon modSigL
 >     outA                                                                                         ⤙ a2L
 >   where
 >     fName                                = "eutAmplify"
 >
->     m8n                                  = recon.rM8n
 >     eor                                  = if VB.null sweeps
 >                                              then Left noon.noteOnVel
 >                                              else Right sweeps
@@ -340,7 +339,8 @@ Amplification ==================================================================
 
 Effects ===============================================================================================================
 
-> eutEffectsMono       :: ∀ p . Clock p ⇒ SynthSwitches → Effects → Signal p Double Double
+> eutEffectsMono       :: ∀ p . Clock p ⇒ SynthSwitches → Effects
+>                         → Signal p Double Double
 > eutEffectsMono sw ef                     =
 >   proc aL → do
 >     chL ← eutChorus sw.chorusRate sw.chorusDepth ef.efChorus
@@ -360,8 +360,8 @@ Effects ========================================================================
 >                      else dcBlock dcBlockCharacteristic  ⤙ pL
 >     outA                                                 ⤙ pL'
 >
-> eutEffectsStereo       :: ∀ p . Clock p ⇒
->                           SynthSwitches → Effects → Effects → Signal p (Double, Double) (Double, Double)
+> eutEffectsStereo       :: ∀ p . Clock p ⇒ SynthSwitches → Effects → Effects
+>                           → Signal p (Double, Double) (Double, Double)
 > eutEffectsStereo sw effL effR            =
 >   proc (aL, aR)                          → do
 >     chL ← eutChorus sw.chorusRate sw.chorusDepth cFactorL
@@ -396,7 +396,8 @@ Effects ========================================================================
 >     Effects{efChorus = cFactorL, efReverb = rFactorL, efPan = pFactorL} = effL
 >     Effects{efChorus = cFactorR, efReverb = rFactorR, efPan = pFactorR} = effR
 > 
-> eutChorus              :: ∀ p . Clock p ⇒ Double → Double → Double → Signal p Double Double
+> eutChorus              :: ∀ p . Clock p ⇒ Double → Double → Double
+>                           → Signal p Double Double
 > eutChorus crate cdepth cFactor           =
 >   if cFactor > 0
 >     then makeSF
@@ -424,7 +425,8 @@ Effects ========================================================================
 >            sOut ← delayLine1 maxDel      ⤙ (sIn, del + cdepth * cphase)
 >            outA                          ⤙ sOut)
 >
-> eutReverb              :: ∀ p . Clock p ⇒ Double → Signal p Double Double
+> eutReverb              :: ∀ p . Clock p ⇒ Double
+>                           → Signal p Double Double
 > eutReverb rFactorL                       =
 >   if rFactorL > epsilon
 >     then eatFreeVerb $ makeFreeVerb roomSize damp width
@@ -446,7 +448,8 @@ Effects ========================================================================
 >
 > dcBlockCharacteristic                    = 0.995
 >
-> dcBlock                :: ∀ p . Clock p ⇒ Double → Signal p Double Double
+> dcBlock                :: ∀ p . Clock p ⇒ Double
+>                           → Signal p Double Double
 > dcBlock characteristic                   = proc xn → do
 >   rec
 >     let yn             = xn - xn_l + characteristic * yn_l
@@ -454,10 +457,12 @@ Effects ========================================================================
 >     yn_l               ← delay 0         ⤙ yn
 >   outA ⤙ yn
 >
-> doSweepingEnvelope     :: ∀ p . Clock p ⇒ Double → Either Velocity (VB.Vector Double) → Signal p () Double
+> doSweepingEnvelope     :: ∀ p . Clock p ⇒ Double → Either Velocity (VB.Vector Double)
+>                           → Signal p () Double
 > doSweepingEnvelope secs                  = either (constA . fromIntegral) (doSweeps secs)
 >
-> doSweeps               :: ∀ p . Clock p ⇒ Double → VB.Vector Double → Signal p () Double
+> doSweeps               :: ∀ p . Clock p ⇒ Double → VB.Vector Double
+>                           → Signal p () Double
 > doSweeps secs sweeps                     = envLineSeg segs.sAmps segs.sDeltaTs
 >   where
 >     segs               :: Segments       =

@@ -31,7 +31,9 @@ Envelopes-related tests ========================================================
 >   TIO.putStrLn $ analyzeDevEnv de1Envelope
 >   chartEnvelope "ctrde1" de1Envelope ctrRate
 >
-> testDe2Envelope                          = testDe1Envelope -- chartEnvelope "slwde2" de2Envelope slwRate
+> testDe2Envelope                          = do
+>   TIO.putStrLn $ analyzeDevEnv de2Envelope
+>   chartEnvelope "ctrde2" de2Envelope ctrRate
 >
 > testLongNoteEnvelope                     = testDe1Envelope -- chartEnvelope "ctrLongNote" eLongNoteEnvelope ctrRate
 >
@@ -54,6 +56,20 @@ Envelopes-related tests ========================================================
 >         (2*minUseful)
 >         (2*minUseful)
 >
+> de2Envelope                              =
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv keyUpT (Just deBase))
+>   where
+>     keyUpT                               = 0.5
+>     deBase                               =
+>       makeDevEnv
+>         VolumeEnv
+>         Nothing
+>         minDeltaT
+>         minUseful
+>         0.1
+>         0.2
+>         0.9
+>         0.3
 > {-
 > de2Envelope                              = 
 >   FEnvelope
