@@ -207,7 +207,7 @@ define signal functions and instrument maps to support rendering ===============
 >                           → [Double]
 >                           → (Double, Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
->   | traceNow trace_ISF False             = undefined
+>   | traceIf trace_ISF False             = undefined
 >   | otherwise                            =
 >   eutBridge sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
 >   where
@@ -238,7 +238,7 @@ zone selection for rendering ===================================================
 
 >     eyeOnTheFly        :: Either PreZone (PreZone, PreZone)
 >     eyeOnTheFly
->       | traceNow trace_EOTF False        = undefined
+>       | traceIf trace_EOTF False         = undefined
 >       | null sm.smashSpaces              = invokeError $ T.unwords [fName, T.show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
 >                                          =

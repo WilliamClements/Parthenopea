@@ -47,24 +47,24 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → SampleArrays
 >                           → (Double, Signal p () (Double, Double))
 > eutBridge sw (reconL, mreconR) noon sweeps sr dur samplea
->   | traceNow trace_EB False              = undefined
+>   | traceIf trace_EB False               = undefined
 >   | otherwise                            = (dropTime, sf)
 >   where
 >     fName              :: Text           = "eutBridge"
 >     trace_EB                             = T.unwords [fName, T.show dur]
 >
 >     keyUpT             :: Double         = fromRational dur
->     hump                                 = humpDevEnvs keyUpT (reconL, mreconR)
+>     arms                                 = armDevEnvs keyUpT (reconL, mreconR)
 >
 >     dropTime           :: Double         = maximum [  keyUpT
->                                                     , maybe 0 _deDropT (hump ^. _1 .  _1)
->                                                     , maybe 0 _deDropT (hump ^. _1 .  _2)
->                                                     , maybe 0 _deDropT (hump ^. _2 .  _1)
->                                                     , maybe 0 _deDropT (hump ^. _2 .  _2) ]
+>                                                     , maybe 0 _deDropT (arms ^. _1 .  _1)
+>                                                     , maybe 0 _deDropT (arms ^. _1 .  _2)
+>                                                     , maybe 0 _deDropT (arms ^. _2 .  _1)
+>                                                     , maybe 0 _deDropT (arms ^. _2 .  _2) ]
 >
 >     reconL'            :: Recon
 >     mreconR'           :: Maybe Recon
->     (reconL', mreconR') = applyHump hump (reconL, mreconR)
+>     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
 >
 >     sf                 :: Signal p () (Double, Double)
 >     sf                 = eutSynthesize sw (reconL', mreconR') noon sweeps sr keyUpT dropTime samplea
@@ -80,7 +80,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → SampleArrays
 >                           → Signal p () (Double, Double)
 > eutSynthesize sw (reconL, mreconR) noon sweeps sr keyUpT dropTime samplea
->   | traceNow trace_ES False              = undefined
+>   | traceIf trace_ES False               = undefined
 >   | otherwise                            =
 >   if isNothing mreconR
 >     then eutSplit <<< pumpMono

@@ -32,7 +32,7 @@ January 21, 2025
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music ( InstrumentName )
 > import Numeric ( showHex )
-> import PLib.Debug ( traceIf )
+> import PLib.Debug
 > import PLib.Music.SirenWork
 > import PLib.Repro.Modulation
 > import PLib.Repro.Smashing
@@ -186,7 +186,7 @@ pre-sample task ================================================================
 >         good                             = fixName raw
 >
 >         mtype                            = toMaybeSampleType shdr.sampleType
->         stereo         :: Text         =
+>         stereo         :: Text           =
 >           case mtype of
 >             Just SampleTypeLeft          → "stereo"
 >             Just SampleTypeRight         → "stereo"
@@ -826,7 +826,7 @@ smash task =====================================================================
 >
 > computeInstSmashup     :: Text → LazyI PreZone → IntSet → Smashing Word
 > computeInstSmashup tag pzdb bixen
->   | traceIf trace_CIS False              = undefined
+>   | traceNot trace_CIS False             = undefined
 >   | otherwise                            =
 >   profess
 >     (not (LazyI.null pzdb) && not (IntSet.null bixen))

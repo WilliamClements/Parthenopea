@@ -12,7 +12,8 @@ February 15, 2026
 >        , accessPreZones
 >        , analyzeDevEnv
 >        , AppliedLimits(..)
->        , applyHump
+>        , applyArms
+>        , armDevEnvs
 >        , ChangeEar(..)
 >        , defApplied
 >        , defZone
@@ -22,7 +23,6 @@ February 15, 2026
 >        , extractSpace
 >        , extractZoneKey
 >        , formDigest
->        , humpDevEnvs
 >        , isLeftPZ
 >        , isRightPZ
 >        , isStereoInst
@@ -524,9 +524,9 @@ Create a straight-line envelope generator with following phases:
 > storeKeyUpT keyUpT de                    = de & (deKeyUpT .~ keyUpT)
 >                                               . (deDropT .~ keyUpT)
 >
-> humpDevEnvs            :: Double → (Recon, Maybe Recon)
+> armDevEnvs             :: Double → (Recon, Maybe Recon)
 >                           → ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
-> humpDevEnvs keyUpT (reconL, mreconR)     = (envsL, envsR)
+> armDevEnvs keyUpT (reconL, mreconR)      = (envsL, envsR)
 >   where
 >     envsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
 >     envsR                                = fromMaybe (Nothing, Nothing) updated
@@ -537,9 +537,9 @@ Create a straight-line envelope generator with following phases:
 >       in
 >         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
 >
-> applyHump              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
+> applyArms              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
 >                           → (Recon, Maybe Recon) → (Recon, Maybe Recon)
-> applyHump (envsL, envsR) (reconL, mreconR)
+> applyArms (envsL, envsR) (reconL, mreconR)
 >                                          = (reconL', mreconR')
 >   where
 >     reconL'                              = reconL & rVolAndModEnv .~ envsL
@@ -569,17 +569,17 @@ Create a straight-line envelope generator with following phases:
 >
 > proposeSegments        :: DevEnv → DevEnv
 > proposeSegments de
->   | traceNow trace_PS False              = undefined
->   | otherwise                            = de' & (deSegments .~ spewSegments vxs)
+>   | traceIf trace_PS False               = undefined
+>   | otherwise                            = de & (deSegments .~ spewSegments vxs)
+>                                               . (deDropT .~ dropT)
 >   where
 >     fName                                = "proposeSegments"
->     trace_PS                             = T.unwords [fName, T.show vxs]
+>     trace_PS                             = T.unwords [fName, T.show $ de ^. deEnvType]
 >
->     de'                                  = de & (deDropT .~ dropT)
->     (dropT, vxs)                         = proposeVertices de'
+>     (dropT, vxs)                         = proposeVertices de
 >
 > proposeVertices        :: DevEnv → (Double, [DevVertex])
-> proposeVertices de                       = (total', vxs'')
+> proposeVertices de                       = (dropT, vxs'')
 >   where
 >     keyUpT                               = de ^. deKeyUpT
 >
@@ -600,23 +600,23 @@ Create a straight-line envelope generator with following phases:
 >        , (0, 1, 0)]
 >
 >     sumUp              :: (Double, [DevVertex]) → (Double, Double, Double) → (Double, [DevVertex])
->     sumUp (onset, dvs) (a0, deltaT, a1)  = (onset + deltaT, dvs `snoc` newDV)
->       where
+>     sumUp (onset, dvs) (a0, deltaT, a1)  =
+>       let
 >         newDV                            = DevVertex onset deltaT a0 a1
+>       in
+>         (onset + deltaT, dvs `snoc` newDV)
 >
->     (_, preVxs)                          = foldl' sumUp (0, []) segInit
->
->     vxs_, vxs          :: [DevVertex]
->     (vxs_, _)                            = span isEarly preVxs
+>     preVxs                               = snd $ foldl' sumUp (0, []) segInit
+>     vxsCut                               = takeWhile isEarly preVxs
 >                                              where isEarly vx = (vx ^. dvOnsetT) < keyUpT
 >     vxs                                  =
 >       profess
->         ((not . null) vxs_)
+>         ((not . null) vxsCut)
 >         (T.unwords ["env error"])
 >         (b0 `snoc` interp b1)
 >       where
->         b0                                   = init vxs_
->         b1                                   = last vxs_
+>         b0                                   = init vxsCut
+>         b1                                   = last vxsCut
 >
 >     interp             :: DevVertex → DevVertex
 >     interp dv                            =
@@ -627,18 +627,16 @@ Create a straight-line envelope generator with following phases:
 >         dA                               = (dv ^. dvAmp1) - (dv ^. dvAmp0)
 >         newA                             = (dv ^. dvAmp0) + (ratio * dA)
 >       in
->         dv & (dvDeltaT .~ dT)
+>         dv & (dvDeltaT .~ dT')
 >            . (dvAmp1 .~ newA)
 >
 >     vertLast                             = last vxs
 >     ampLast                              = vertLast ^. dvAmp1
 >     onset                                = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
->     newDV                                = DevVertex onset release ampLast 0
->     vxs'                                 = vxs `snoc` newDV
->     total'                               = foldl' summer 0 vxs'
+>     vxs'                                 = vxs `snoc` DevVertex onset release ampLast 0
+>     dropT                                = foldl' summer 0 vxs'
 >                                              where summer soFar vx = soFar + vx ^. dvDeltaT
->     newDV'                               = DevVertex total' 1 0 0
->     vxs''                                = vxs' `snoc` newDV'
+>     vxs''                                = vxs' `snoc` DevVertex dropT 1 0 0
 >
 > spewSegments           :: [DevVertex] → Segments
 > spewSegments dvxs                        = 
