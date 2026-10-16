@@ -9,7 +9,6 @@ able to deal with instruments of arbitrary number of channels.
 >          Instr
 >        , InstrMap
 >        , lookupInstr
->        , NoteId
 >        , renderSF2 ) where
 >
 > import Control.Arrow.Operations
@@ -18,40 +17,14 @@ able to deal with instruments of arbitrary number of channels.
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
 > import Data.List
-> import Data.Maybe
 > import Data.Ord ( comparing )
 > import Euterpea.IO.Audio.Basics
 > import Euterpea.IO.Audio.Types
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.Music
+> import PLib.Repro.RenderWork
 
-Every instrument is a function that takes a duration, absolute
-pitch, volume, and a list of parameters (Doubles).  What the function 
-actually returns is implementation independent.
-
-> type Instr a                             = Dur → AbsPitch → Volume → [Double] → (Double, a)
-> 
-> type InstrMap a                          = [(InstrumentName, Instr a)]
-> 
-> lookupInstr            :: InstrumentName → InstrMap a → Instr a
-> lookupInstr ins im                       = fromMaybe (error msg) (lookup ins im)
->   where
->     msg                                  =
->       unwords ["Instrument", show ins, "does not have a matching Instr in the supplied InstrMap."]
-
-Each note in a Performance is tagged with a unique NoteId, which
-helps us keep track of the signal function associated with a note.
-
-> type NoteId                              = Int
-
-In this particular implementation, 'a' is the signal function that plays the given note.
-
-> data NoteEvt a                           =   NoteOn  NoteId a
->                                            | NoteOff NoteId
-> 
-> type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
-
-Turn an Event into a NoteOn and a matching NoteOff with the same NodeId.  
+Turn an Event into a NoteStarted and a matching NoteDead with the same NodeId.  
 
 > eventToEvtPair         :: InstrMap a → MEvent → Int → [Evt a]
 > eventToEvtPair imap (MEvent {eTime, eInst, ePitch, eDur, eVol, eParams}) nid
@@ -60,9 +33,9 @@ Turn an Event into a NoteOn and a matching NoteOff with the same NodeId.
 >     instr                                = lookupInstr eInst imap
 >     tOn                :: Double         = fromRational eTime
 >     tDur                                 = fromRational eDur
->     (_, sf)                              = instr eDur ePitch eVol eParams -- ZOX can use lifetime info?
+>     (lifetime, sf)                       = instr eDur ePitch eVol eParams -- ZOX can use lifetime info?
 >   in
->     [(tOn, NoteOn nid sf), (tOn + tDur, NoteOff nid)]
+>     [(tOn, NoteStarted nid (lifetime, sf)), (tOn + tDur, NoteDead nid)]
 
 Turn a Performance into an SF of NoteOn/NoteOffs.  
 For each note, generate a unique id to tag the NoteOn and NoteOffs.
@@ -73,7 +46,7 @@ for efficient insertion/removal.
 > toEvtSF imap pf                          = 
 >   let
 >     evts                                 = sortBy (comparing fst) $ concat $ zipWith (eventToEvtPair imap) pf [0..]
->         -- Sort all NoteOn/NoteOff events by timestamp.
+>         -- Sort all Note* events by timestamp.
 >   in
 >     proc _                               → do
 >       rec
@@ -90,8 +63,9 @@ are not used here, but they are expected to be the same.
 > modSF                  :: IntMap a → [Evt a] → IntMap a
 > modSF                                    = foldl' mod
 >   where
->     mod m (_, NoteOn nid sf)             = IntMap.insert nid sf m
->     mod m (_, NoteOff nid)               = IntMap.delete nid m
+>     mod m (_, NoteStarted nid (_, sf))   = IntMap.insert nid sf m
+>     mod m (_, NoteReleased _)            = m
+>     mod m (_, NoteDead nid)              = IntMap.delete nid m
 
 Simplified version of a parallel switcher.  
 Note that this is tied to the particular implementation of SF, as it

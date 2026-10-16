@@ -48,7 +48,6 @@ Envelopes-related tests ========================================================
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
->         Nothing
 >         minDeltaT
 >         (2*minUseful)
 >         (4*minUseful)
@@ -63,7 +62,6 @@ Envelopes-related tests ========================================================
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
->         Nothing
 >         minDeltaT
 >         minUseful
 >         0.1

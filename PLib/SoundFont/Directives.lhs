@@ -141,7 +141,7 @@ Client to specify Directives overrides, especially "client". ===================
 >       Directives
 >         ""
 >         (UTCTime (ModifiedJulianDay 0) 0)
->         100
+>         524_288 {- 2^19 -}
 >         True
 >         True
 >         True
@@ -166,8 +166,7 @@ Client to specify Directives overrides, especially "client". ===================
 >   && okSwitches dives.synthSwitches
 >   && inARange (1 % 10, 10 % 1) dives.proConRatio     -- higher ratio attenuates the con component
 >   && inARange (1 % 10,      1) dives.absorbThreshold -- lower threshold results in more absorptions permitted
->   && dives.lotSize > 2
->   && dives.lotSize < 1000 
+>   && inARange (64, 536_870_912 {- 2^29 -}) dives.lotSize
 >
 > okSwitches             :: SynthSwitches → Bool
 > okSwitches sw                            =

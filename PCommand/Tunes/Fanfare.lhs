@@ -161,8 +161,8 @@ Bob ============================================================================
 > bobTreble, bobAlto, bobBass
 >                        :: BandPart
 > bobTreble                                = makePitched Violin        bobTranspose 0  NF
-> bobAlto                                  = makePitched Oboe          bobTranspose 0  MP
-> bobBass                                  = makePitched Cello         bobTranspose 0  PP
+> bobAlto                                  = makePitched Oboe          bobTranspose 0  FF
+> bobBass                                  = makePitched Cello         bobTranspose 0  NF
 >
 > bob :: Int → Music (Pitch, [NoteAttribute])
 > bob nRepeats                             =

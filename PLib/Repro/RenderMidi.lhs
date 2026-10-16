@@ -30,17 +30,12 @@ July 7, 2026
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
 > import PLib.Music.SirenWork
-> import PLib.Repro.Render2
+> import PLib.Repro.RenderWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
 
 Play Midi file directly to WAV ========================================================================================
 
-> type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
-> data NoteEvt a                           =   NoteStarted NoteId (Double, a)
->                                            | NoteReleased NoteId
->                                            | NoteDead NoteId
->
 > extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
 > extractNoteMsgs midi                     = do
 >   let sms              :: [[SimpleMsg]]  = midiToSimpleMsgs midi

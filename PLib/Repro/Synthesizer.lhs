@@ -156,8 +156,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >
 >         calcLooping, calcNotLooping
 >                        :: Double → Double
->         calcLooping next                 = if next > len    then lst                      else next
->         calcNotLooping next              = if next > 1      then frac next                else next
+>         calcLooping next                 = if next > len    then lst                   else next
+>         calcNotLooping next              = if next > 1      then frac next             else next
 >                                              where frac = snd . properFraction
 >
 >         procDriver calcPhase             = proc () → do
@@ -175,8 +175,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         reconR                           = deJust fName mreconR
 >       in
 >         proc (sL, sR) → do
->           mL                             ← eutModulate reconL noon                            ⤙ sL
->           mR                             ← eutModulate reconR noon                            ⤙ sR
+>           mL                             ← eutModulate reconL noon                               ⤙ sL
+>           mR                             ← eutModulate reconR noon                               ⤙ sR
 >           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC modulateStereo #-}
 >

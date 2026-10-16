@@ -217,7 +217,7 @@ remark = something written to standard output in a structured way ==============
 >       flush (count + T.length new, old `T.append` new)      
 >
 >     flush (count, buffer)                = do
->       if count >= 524_288
+>       if count >= dives.lotSize
 >         then forceFlush (count, buffer)
 >         else return (count, buffer)
 >

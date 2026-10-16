@@ -106,12 +106,12 @@ summarize incoming passage =====================================================
 >       in
 >         runSteps "PNotes"
 >           [  Row Clear
->            , linkMaybe "name"                (fmap T.show (nad ^. nadName))
->            , linkMaybe "instrument"          (fmap T.show (pc ^. pcInst))
->            , linkTo "duration"               (showDuration dur)
->            , linkTo "concert"                tConcert
->            , linkMaybe "written"             mtWritten
->            , linkMaybe "params"              mtParams
->            , linkTo "volume"                 (T.show (nad ^. nadVolume))]
+>            , linkMaybe "name"            (fmap T.show (nad ^. nadName))
+>            , linkMaybe "instrument"      (fmap T.show (pc ^. pcInst))
+>            , linkTo "duration"           (showDuration dur)
+>            , linkTo "concert"            tConcert
+>            , linkMaybe "written"         mtWritten
+>            , linkMaybe "params"          mtParams
+>            , linkTo "volume"             (T.show (nad ^. nadVolume))]
 
 The End

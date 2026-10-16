@@ -42,7 +42,6 @@ October 5, 2026
 > data DevEnv where
 >   DevEnv               ::
 >     {  _deEnvType      :: EnvType
->      , _deModTriple    :: Maybe ModTriple
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
 >      , _deKeyUpT       :: Double
@@ -50,8 +49,13 @@ October 5, 2026
 >      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
 > initDevEnv, defDevEnv  :: EnvType → DevEnv
-> initDevEnv envType                       = DevEnv envType Nothing defDeltas defDecayers 0 0 defSegments
+> initDevEnv envType                       = DevEnv envType defDeltas defDecayers 0 0 defSegments
 > defDevEnv                                = initDevEnv
+> getModTriple           :: EnvType → Maybe ModTriple
+> getModTriple envType                     =
+>   case envType of
+>     VolumeEnv                            → Nothing
+>     ModulationEnv mt                     → Just mt
 >
 > data DevVertex where
 >   DevVertex            ::

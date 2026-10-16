@@ -319,8 +319,14 @@ reconcile zone and sample header ===============================================
 >     rrVolEnv, rrModEnv                   :: Maybe DevEnv
 >     (rrVolEnv, rrModEnv)                 =
 >       if sw.useEnvelopes
->         then (Just $ makeDevEnvForZone pz VolumeEnv, Just $ makeDevEnvForZone pz ModulationEnv)
+>         then (Just $ makeDevEnvForZone pz VolumeEnv, Just $ makeDevEnvForZone pz (ModulationEnv $ fromJust $ makeModTriple (Just (z.zModEnvToPitch, z.zModEnvToFc))))
 >         else (Nothing, Nothing)
+>
+>     makeModTriple                        =
+>       let
+>         go toPitch toFilterFc            = Just (deriveModTriple toPitch toFilterFc Nothing)
+>       in
+>         maybe Nothing (uncurry go)
 >
 >     m8n                                  = resolveModulation sw rrModEnv z
 >
@@ -385,9 +391,9 @@ reconcile zone and sample header ===============================================
 >     summarize          :: ModDestType → ModCoefficients
 >     summarize toWhich                    =
 >       ModCoefficients
->         (coAccess toWhich $ maybe defModTriple (fromJust . _deModTriple) nModEnv)
->         (coAccess toWhich $ maybe defModTriple lfoModTriple              nModLfo)
->         (coAccess toWhich $ maybe defModTriple lfoModTriple              nVibLfo)
+>         (coAccess toWhich $ maybe defModTriple (fromJust . getModTriple . _deEnvType)       nModEnv)
+>         (coAccess toWhich $ maybe defModTriple lfoModTriple                                 nModLfo)
+>         (coAccess toWhich $ maybe defModTriple lfoModTriple                                 nVibLfo)
 >
 >     deriveLFO          :: Maybe Int → Maybe Int → Maybe Int → Maybe Int → Maybe Int → Maybe LFO
 >     deriveLFO del mfreq toPitch toFilterFc toVolume
@@ -448,7 +454,6 @@ Create a straight-line envelope generator with following phases:
 > makeDevEnvForZone pz envType             =
 >   makeDevEnv
 >     envType
->     fModTriple
 >     (fromTimecents wDelay)
 >     (fromTimecents wAttack)
 >     (fromTimecents wHold)
@@ -472,32 +477,17 @@ Create a straight-line envelope generator with following phases:
 >         then z.zSustainVolEnv
 >         else z.zSustainModEnv
 >
->     fModTriple         :: Maybe ModTriple
->     fModTriple                           =
->       if envType == VolumeEnv
->         then Nothing
->         else makeModTriple (Just (z.zModEnvToPitch, z.zModEnvToFc))
->       where
->         makeModTriple                    =
->           let
->             go toPitch toFilterFc        = Just (deriveModTriple toPitch toFilterFc Nothing)
->           in
->             maybe Nothing (uncurry go)
->
-> makeDevEnv             :: EnvType → Maybe ModTriple → Double → Double → Double → Double → Double → Double → DevEnv
-> makeDevEnv envType fModTriple wDelay wAttack wHold wDecayScale wSusLevel wReleaseScale
+> makeDevEnv             :: EnvType → Double → Double → Double → Double → Double → Double → DevEnv
+> makeDevEnv envType wDelay wAttack wHold wDecayScale wSusLevel wReleaseScale
 >                                          = deBase
 >   where
 >     deBase                               =
 >       foldl'
 >         apply
 >         (initDevEnv envType)
->         [  initModTriple
->          , initFixed
+>         [  initFixed
 >          , initDecayers]
 >       where apply de fun = fun de
->
->     initModTriple deIn                   = deIn & (deModTriple .~ fModTriple)
 >
 >     initFixed deIn                       = deIn & (deFixed . fdDelay .~ wDelay)
 >                                                 . (deFixed . fdAttack .~ wAttack)
@@ -696,7 +686,7 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 > envAsDiscreteSig clockRate de
 >   | noisy prolog                         = invokeError $ T.unwords [fName, "non-zero prolog", T.show prolog]
 >   -- | noisy epilog                         = invokeError $ T.unwords [fName, "non-zero epilog", T.show epilog]
->   | isNothing (de ^. deModTriple) && dipix < (kSig' `div` 5)
+>   | isNothing (getModTriple (de ^. deEnvType)) && dipix < (kSig' `div` 5)
 >                                          =
 >     invokeError $ T.unwords [fName, "under", T.show dipThresh, "at", T.show dipix, "of", T.show (kSig, kVec)]
 >   | otherwise                            = Just dsig
