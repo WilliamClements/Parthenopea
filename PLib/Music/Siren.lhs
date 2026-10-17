@@ -70,10 +70,10 @@ note-on abstraction ============================================================
 
 > data NoteVK                              =
 >   NoteVK {
->     vkVel          :: Velocity
->   , vkKey          :: KeyNumber} deriving (Eq, Ord, Show)
+>     vkVel              :: Velocity
+>   , vkKey              :: KeyNumber} deriving (Eq, Ord, Show)
 >
-> carefulNoteVK      :: Bool → Velocity → KeyNumber → NoteVK
+> carefulNoteVK          :: Bool → Velocity → KeyNumber → NoteVK
 > carefulNoteVK hack volIn pchIn           = NoteVK (safeMidiValue volIn) (safeMidiValue pchIn)
 >   where
 >     fName                                = "carefulNoteVK"

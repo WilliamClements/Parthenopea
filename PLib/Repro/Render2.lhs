@@ -30,9 +30,11 @@ Turn an Event into a NoteStarted and a matching NoteDead with the same NodeId.
 >     instr                                = lookupInstr eInst imap
 >     tOn                :: Double         = fromRational eTime
 >     tDur                                 = fromRational eDur
->     (lifetime, sf)                       = instr eDur ePitch eVol eParams -- ZOX can use lifetime info?
+>     (lifetime, sf)                       = instr eDur ePitch eVol eParams
 >   in
->     [(tOn, NoteStarted nid (lifetime, sf)), (tOn + tDur, NoteDead nid)]
+>     [  (tOn,              NoteStarted nid (lifetime, sf))
+>      , (tOn + tDur,       NoteReleased nid)
+>      , (tOn + lifetime,   NoteDead nid)]
 
 Turn a Performance into an SF of NoteStarted/NoteReleased/NoteDead.  
 For each note, generate a unique id to tag the note boundaries.

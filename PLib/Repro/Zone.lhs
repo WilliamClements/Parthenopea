@@ -548,9 +548,9 @@ Create a straight-line envelope generator with following phases:
 >     fixRelease dyIn                      = dyIn & (dyDelta .~ (dyIn ^. dyParam) / (attn * 100))
 >     fixSustain dyIn                      = dyIn & (dyDelta .~ delta)
 >       where
+>         delta                            = max minDeltaT (keyUpT - startTime)
 >         startTime                        =
 >           sumFixedDeltas (deIn ^. deFixed) + (deIn ^. (deDecayers . dsDecay . dyDelta))
->         delta                            = max minDeltaT (keyUpT - startTime)
 >     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
 >   in
 >     deIn & (deDecayers . dsDecay   %~ fixDecay)
