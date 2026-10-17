@@ -34,7 +34,7 @@ February 1, 2025
 > import PLib.Debug
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
-> import PLib.Repro.Render2
+> import PLib.Repro.RenderWork
 > import PLib.Repro.Smashing
 > import PLib.Repro.Synthesizer ( eutBridge )
 > import PLib.Repro.Zone
@@ -209,7 +209,7 @@ define signal functions and instrument maps to support rendering ===============
 > instrumentSF runt pergm durI pchIn volIn ps
 >   | traceIf trace_ISF False             = undefined
 >   | otherwise                            =
->   eutBridge sw (reconX, mreconX) noon (VB.fromList ps) reconX.rSampleRate durI sffile.zSampleDB
+>   eutBridge sw (reconX, mreconX) notevk (VB.fromList ps) durI sffile.zSampleDB
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
@@ -221,15 +221,15 @@ define signal functions and instrument maps to support rendering ===============
 >     sffile                               = runt.zRuntimeFiles IntMap.! pergm.pgkwFile
 >     perI                                 = sffile.zPerInstrument IntMap.! fromIntegral pergm.pgkwInst
 >
->     noon                                 = carefulNoteOn dives.hackWildMidiValues volIn pchIn
+>     notevk                               = carefulNoteVK dives.hackWildMidiValues volIn pchIn
 >
 >     (reconX, mreconX)                    =
 >       case eyeOnTheFly of
->         Left pz                          → (receiveRecon sw pz noon, Nothing)
+>         Left pz                          → (receiveRecon sw pz notevk, Nothing)
 >         Right (pzL, pzR)                 → (reconL, Just $ copyRoot reconL reconR)
 >           where
->             reconL                       = receiveRecon sw pzL noon
->             reconR                       = receiveRecon sw pzR noon
+>             reconL                       = receiveRecon sw pzL notevk
+>             reconR                       = receiveRecon sw pzR notevk
 >
 >             copyRoot r1 r2               = r2{rRootKey                    = r1.rRootKey
 >                                              , rPitchCorrection           = r1.rPitchCorrection}
@@ -242,7 +242,7 @@ zone selection for rendering ===================================================
 >       | null sm.smashSpaces              = invokeError $ T.unwords [fName, T.show sm, "has no subspaces"]
 >       | spL < 0 || cntL <= 0 || spR < 0 || cntR <= 0
 >                                          =
->         invokeError $ T.unwords [fName, T.show noon, "cell contains nonsense"
+>         invokeError $ T.unwords [fName, T.show notevk, "cell contains nonsense"
 >                                       , T.show ((spL, cntL), (spR, cntR))
 >                                       , T.show sm.smashStats]
 >       | isNothing foundL || isNothing foundR
@@ -257,7 +257,7 @@ zone selection for rendering ===================================================
 >         trace_EOTF                       = T.unwords [fName, T.show (spL, spR), sm.smashTag]
 >
 >         sm                               = perI.pSmashing
->         (index1, index2)                 = noonAsCoords noon
+>         (index1, index2)                 = noteVKAsCoords notevk
 >
 >         ((spL, cntL), (spR, cntR))       = if dives.hackWildJumps
 >                                              then useTwoLookupCells

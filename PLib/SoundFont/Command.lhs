@@ -26,7 +26,8 @@ June 16, 2025
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
 > import PLib.Repro.Render2 ( renderSF2 )
-> import PLib.Repro.RenderMidi ( outputVecToWav, renderMidi )
+> import PLib.Repro.RenderMidi ( renderMidi )
+> import PLib.Repro.RenderWork ( outputVecToWav )
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.PassageReport
@@ -80,19 +81,18 @@ The next layer down is the Runtime
 >     (nSkipped > 0)
 >     (TIO.putStrLn $ T.unwords [T.show nSkipped, "midi(s) skipped for errors"])
 >   let allSongs                           = isongs ++ msongs
->   CM.unless (null allSongs)
->     (do
->        songs                             ← mapM captureSong allSongs
->        let nLen                          = length songs
+>   do
+>     songs                             ← mapM captureSong allSongs
+>     let nLen                          = length songs
 >
->        CM.when (20 < nLen && not (null sf2s)) runUnitTests
+>     CM.when (20 < nLen && not (null sf2s)) runUnitTests
 >
->        CM.when (verbo.dForPassage > 0 && 0 < nLen) (writePassageReport dives songs)
->        CM.when (verbo.dForRanges > 0 && 0 < nLen) (writeRangesReport dives songs)
+>     CM.when (verbo.dForPassage > 0 && 0 < nLen) (writePassageReport dives songs)
+>     CM.when (verbo.dForRanges > 0 && 0 < nLen) (writeRangesReport dives songs)
 >
->        TIO.putStrLn "surveySoundFonts"
+>     TIO.putStrLn "surveySoundFonts"
 >
->        renderSongs dives songs sf2s)
+>     renderSongs dives songs sf2s
 >   where
 >     verbo                                = dives.dReportVerbosity
 >
@@ -112,15 +112,14 @@ The next layer down is the Runtime
 >                                              then allKinds
 >                                              else partitionEithers (Map.keys ding)
 >
-> banner                 :: TabSection
-> banner                                   = runSteps "banner"
->   [  Row Clear
->    , CaptionL 80 "renderSong"]
->
 > showSong               :: Text → TabSection
 > showSong name                            = runSteps "name"
 >   [  Row Clear
 >    , Under banner "renderSong" name]
+>   where
+>     banner                               = runSteps "banner"
+>       [  Row Clear
+>        , CaptionL 80 "renderSong"]
 >
 > renderSong             :: SFRuntime → Song → IO ()
 > renderSong (SFRuntime dives _ choices _ imap) (Song name music shreds nms)

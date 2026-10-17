@@ -296,13 +296,13 @@ February 15, 2026
 reconcile zone and sample header ======================================================================================
    squirrel away Recon for later use
 
-> receiveRecon           :: SynthSwitches → PreZone → NoteOn → Recon
-> receiveRecon sw pz noon                  =
+> receiveRecon           :: SynthSwitches → PreZone → NoteVK → Recon
+> receiveRecon sw pz notevk                =
 >   let
 >     recon                                = deJust "receiveRecon" pz.pzRecon
 >     z                                    = pz.pzSFZone
 >   in
->     recon{rEffects = Just $ deriveEffects sw (recon ^. rM8n) z.zChorus z.zReverb z.zPan noon}
+>     recon{rEffects = Just $ deriveEffects sw (recon ^. rM8n) z.zChorus z.zReverb z.zPan notevk}
 >
 > resolvePreZone         :: SynthSwitches → PreZone → Recon
 > resolvePreZone sw pz
@@ -406,8 +406,8 @@ reconcile zone and sample header ===============================================
 >       where
 >         anyJust                          = isJust toPitch || isJust toFilterFc || isJust toVolume
 >
-> deriveEffects          :: SynthSwitches → Modulation → Maybe Int → Maybe Int → Maybe Int → NoteOn → Effects
-> deriveEffects sw m8n mChorus mReverb mPan noon
+> deriveEffects          :: SynthSwitches → Modulation → Maybe Int → Maybe Int → Maybe Int → NoteVK → Effects
+> deriveEffects sw m8n mChorus mReverb mPan notevk
 >                                          = Effects 
 >                                             (dChorus / 1000) 
 >                                             (dReverb / 1000) 
@@ -415,11 +415,11 @@ reconcile zone and sample header ===============================================
 >   where
 >     dChorus            :: Double         =
 >       if sw.useChorus
->         then maybe 0 fromIntegral mChorus + evaluateMods ToChorus m8n.mModsMap noon
+>         then maybe 0 fromIntegral mChorus + evaluateMods ToChorus m8n.mModsMap notevk
 >         else 0
 >     dReverb            :: Double         =
 >       if sw.useReverb
->         then maybe 0 fromIntegral mReverb + evaluateMods ToReverb m8n.mModsMap noon
+>         then maybe 0 fromIntegral mReverb + evaluateMods ToReverb m8n.mModsMap notevk
 >         else 0
 >     dPan               :: Double         =
 >       if sw.usePan

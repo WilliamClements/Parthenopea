@@ -167,7 +167,7 @@ pre-sample task ================================================================
 >     (preSamplesOut, rdOut)               =
 >       let
 >         ftuple                           = (fWork ^. fwPreSamples, fWork ^. fwRd)
->         sis                              = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
+>         sis            :: [Word]         = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
 >       in
 >         foldl' (uncurry sample) ftuple sis
 >
@@ -180,7 +180,7 @@ pre-sample task ================================================================
 >
 >         presk                            = PreSampleKey sffile.zWordFBoot si
 >         ps                               = ChangeName shdr changes name
->         shdr                             = sffile.zFileArrays.ssShdrs ! si
+>         shdr           :: F.Shdr         = sffile.zFileArrays.ssShdrs ! si
 >
 >         raw                              = shdr.sampleName
 >         good                             = fixName raw
@@ -233,10 +233,12 @@ smell task =====================================================================
 >         siIn                             = fromIntegral presk.pskwSampleIndex
 >         siOut                            = fromIntegral (effPSShdr pres).sampleLink
 >
->         mback_                           =
+>         mback_         :: Maybe PreSample
+>                                          =
 >           presk{pskwSampleIndex = fromIntegral siOut} `Map.lookup` (fWork ^. fwPreSamples)
->         mback                            = mback_ >>= backOk
+>         mback          :: Maybe Int      = mback_ >>= backOk
 >
+>         backOk         :: PreSample → Maybe Int
 >         backOk opres                     =
 >           if isRightPS opres && fromIntegral (effPSShdr opres).sampleLink == siIn
 >             then Just siOut
@@ -262,14 +264,15 @@ instrument task ================================================================
 >     instInst zrecsIn rdIn wInst
 >       | iinst.instBagNdx <= jinst.instBagNdx
 >                                          = (zrecsIn', rdIn')
->       | otherwise                        =
->         error "corrupt instBagNdx"
+>       | otherwise                        = invokeError "corrupt instBagNdx"
 >       where
 >         pergm                            = PerGMKey sffile.zWordFBoot wInst Nothing
+>
 >         loadInst ii                      = sffile.zFileArrays.ssInsts ! ii
 >         iinst                            = loadInst wInst
 >         jinst                            = loadInst (wInst + 1)
 >
+>         raw, good      :: String
 >         raw                              = iinst.instName
 >         good                             = fixName raw
 >
@@ -310,15 +313,20 @@ capture task ===================================================================
 >     dives                                = fWork ^. fwDirectives
 >     sw                                   = dives.synthSwitches
 >
+>     (zrecsOut, pzdbOut, _, rdOut)        =
+>       let
+>         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwPreZones, defZone, fWork ^. fwRd)
+>       in
+>         LazyI.foldl' capture ftuple (fWork ^. fwZRecs)
+>
 >     ibags                                = sffile.zFileArrays.ssIBags
 >     igens                                = sffile.zFileArrays.ssIGens
 >     iinsts                               = sffile.zFileArrays.ssInsts
 >     imods                                = sffile.zFileArrays.ssIMods
 >
->     (zrecsOut, pzdbOut, _, rdOut)        = LazyI.foldl' capture ftuple (fWork ^. fwZRecs)
->       where
->         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwPreZones, defZone, fWork ^. fwRd)
->
+
+Handle capture for one instrument =====================================================================================
+
 >     capture (zrecsIn, pzdbIn, _, rdIn) zrec
 >                                          = (zrecsIn', pzdbIn', defZone, rdIn')
 >       where
@@ -331,18 +339,16 @@ capture task ===================================================================
 >             then (zrecsIn,                                 ssCaptured iName)
 >             else (LazyI.delete zrec.zswInst zrecsIn,       ssBadZones)
 
-produce judgements and process them ===================================================================================
+produce and process judgements per zone ===============================================================================
 
 >         judged         :: [(Word, Either PreZone (PreZoneKey, [Scan]))]
 >         judged                           =
 >           let
 >             ibagi                        = F.instBagNdx (iinsts ! pgkwInst pergm)
 >             jbagi                        = F.instBagNdx (iinsts ! (pgkwInst pergm + 1))
+>             judge bix                    = (bix, judgePreZone pergm bix)
 >           in
 >             map judge (deriveRange ibagi jbagi)
->           where
->             judge      :: Word → (Word, Either PreZone (PreZoneKey, [Scan]))
->             judge bix                    = (bix, judgePreZone pergm bix)
 >
 >         (_, pzdbIn', _, rdIn')           = foldl' acceptZone (zrecsIn', pzdbIn, defZone, rdMain) judged
 >           where
@@ -498,21 +504,23 @@ consume zone ===================================================================
 >       _                                  → iz
 >
 >     addMod             :: Node → F.Mod → SFZone → SFZone
->     addMod mId fmod sfzone               = maybe sfzone hookIn mmod
+>     addMod mId fmod sfzone               = maybe sfzone hookIn mm8r
 >       where
 >         hookIn m8r                       = sfzone{zModulators = m8r : sfzone.zModulators}
 >
->         modSrc                           = unpackModSrc fmod.srcOper
->         amtSrc                           = unpackModSrc fmod.amtSrcOper
+>         modSrc_                          = unpackModSrc fmod.srcOper
+>         amtSrc_                          = unpackModSrc fmod.amtSrcOper
+>         modSrc                           = fromJust modSrc_
+>         amtSrc                           = fromJust amtSrc_
 >
->         mmod
->           | not sw.useModulators            = Nothing
->           | isNothing modSrc || isNothing amtSrc
+>         mm8r
+>           | not sw.useModulators         = Nothing
+>           | isNothing modSrc_ || isNothing amtSrc_
 >                                          = Nothing
 >           | otherwise                    =
 >             Just defModulator{mrModId = mId}
->               >>= addAmtSrc                (fromJust amtSrc)
->               >>= addSrc                   (fromJust modSrc)
+>               >>= addAmtSrc                amtSrc
+>               >>= addSrc                   modSrc
 >               >>= addDest                  fmod.destOper
 >               >>= addAmount                (fromIntegral fmod.amount)
 >
@@ -532,7 +540,6 @@ consume zone ===================================================================
 
 escrow task ===========================================================================================================
           after capturing PreZones and all that, build the owners map
-
 
 > escrowTaskIf _ _ fWork                   = fWork & (fwZoneOwners .~ makeOwners (fWork ^. fwPreZones))
 
@@ -579,7 +586,7 @@ pair task ======================================================================
           store (1) reject action map (dirty zs), (2) dispo (3) dirty is (4) crossers, to be used later on
 
 > pairTaskIf _ _ fWork                     = fWork & (fwPairing . fwDirtyZs .~ dirtyZs)
->                                                  . (fwRd .~ (sy ^. psDispos))
+>                                                  . (fwRd .~ (syFinal ^. psDispos))
 >                                                  . (fwDirtyIs .~ dirtyIs)
 >                                                  . (fwZoneCrossing .~ crossers)
 >   where
@@ -590,9 +597,9 @@ pair task ======================================================================
 
 pairing main loop  ====================================================================================================
           After somehow generating the pair list for this sffile, reject all other stereo zones - they failed to pair!
-          The "somehow" is to make pairs if and only if L and R's zones produce identical "pair slots".
+          The "somehow" is to make pairs if and only if L and R's zones fall into identical "pair slots".
 
->     sy                 :: PairsSurvey    = head $ dropWhile unfinished $ iterate nextGen sinit
+>     syFinal            :: PairsSurvey    = head $ dropWhile unfinished $ iterate nextGen sinit
 >       where
 >         sinit                            =
 >           PairsSurvey 
@@ -715,7 +722,7 @@ Induce Pairs ===================================================================
 Pairing book-keeping ==================================================================================================
           identify crossers from among all pairs by filtering zone pairs that do not share an instrument owner
 
->     dirtyZs                              = makeActions pzdb (sy ^. psUnpaired)
+>     dirtyZs                              = makeActions pzdb (syFinal ^. psUnpaired)
 >     dirtyIs                              = IntMap.keysSet dirtyZs `IntSet.union` IntMap.keysSet crossers
 >     crossers                             =
 >       let
@@ -727,7 +734,7 @@ Pairing book-keeping ===========================================================
 >
 >             (instL, instR)               = (wordI (pzdb LazyI.! bixL), wordI (pzdb LazyI.! bixR))
 >       in
->         IntMap.foldlWithKey marry IntMap.empty (sy ^. psPaired)  
+>         IntMap.foldlWithKey marry IntMap.empty (syFinal ^. psPaired)  
 
 vet task ==============================================================================================================
           switch bad stereo zones to mono, or off altogether (modifies pzdb)
@@ -746,9 +753,9 @@ vet task =======================================================================
 >
 >     vetter vetIn zrec                    =
 >       let
->         zActions                         = zrec.zswInst `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
+>         mbixen                           = zrec.zswInst `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
 >       in
->         maybe vetIn (uncurry vetActions vetIn zrec) zActions
+>         maybe vetIn (uncurry vetActions vetIn zrec) mbixen
 >
 >     vetActions pzdbIn rdIn zrec          = IntSet.foldl' (uncurry actionFun) (pzdbIn, rdIn)
 >       where

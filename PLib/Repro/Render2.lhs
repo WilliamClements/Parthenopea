@@ -6,10 +6,7 @@ manipulated or saved to a file.  It is channel-agnostic in that it is
 able to deal with instruments of arbitrary number of channels.
 
 > module PLib.Repro.Render2 (
->          Instr
->        , InstrMap
->        , lookupInstr
->        , renderSF2 ) where
+>          renderSF2 ) where
 >
 > import Control.Arrow.Operations
 > import Control.Arrow.ArrowP
@@ -37,8 +34,8 @@ Turn an Event into a NoteStarted and a matching NoteDead with the same NodeId.
 >   in
 >     [(tOn, NoteStarted nid (lifetime, sf)), (tOn + tDur, NoteDead nid)]
 
-Turn a Performance into an SF of NoteOn/NoteOffs.  
-For each note, generate a unique id to tag the NoteOn and NoteOffs.
+Turn a Performance into an SF of NoteStarted/NoteReleased/NoteDead.  
+For each note, generate a unique id to tag the note boundaries.
 The tag is used as the key to the collection of signal functions
 for efficient insertion/removal.
 

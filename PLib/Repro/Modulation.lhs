@@ -89,8 +89,8 @@ struct sfInstModList
 >
 > data ModSrcSource                        =
 >     FromNoController
->   | FromNoteOnVel
->   | FromNoteOnKey
+>   | FromNoteVKVel
+>   | FromNoteVKKey
 >   | FromLinked
 >   deriving (Eq, Ord, Show)
 >
@@ -275,8 +275,8 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >       where
 >         result = case src of
 >                    0      → Just from{msSource = FromNoController}
->                    2      → Just from{msSource = FromNoteOnVel}
->                    3      → Just from{msSource = FromNoteOnKey}
+>                    2      → Just from{msSource = FromNoteVKVel}
+>                    3      → Just from{msSource = FromNoteVKKey}
 >                    127    → Just from{msSource = FromLinked}
 >                    _      → Nothing
 >
@@ -309,10 +309,10 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >                                            , makeDefaultMod 1 ms1  8 (-2400) ms2 ]
 >  -- all three of these are negative unipolar, continuity varying                                                            
 >   where
->     ms0                                  = ModSrc   (Mapping Concave   False  True) FromNoteOnVel
->     ms1                                  = ModSrc   (Mapping Linear    False  True) FromNoteOnVel
+>     ms0                                  = ModSrc   (Mapping Concave   False  True) FromNoteVKVel
+>     ms1                                  = ModSrc   (Mapping Linear    False  True) FromNoteVKVel
 >  -- some implementations do not include the amount source below in the second default modulator
->     ms2                                  = ModSrc   (Mapping Switch    False  True) FromNoteOnVel
+>     ms2                                  = ModSrc   (Mapping Switch    False  True) FromNoteVKVel
 >
 >     makeDefaultMod     :: Node → ModSrc → Word → Double → ModSrc → Modulator
 >     makeDefaultMod mId ms igen amt aSrc  = deJust
@@ -323,27 +323,27 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >                                               >>= addAmount amt
 >                                               >>= addAmtSrc aSrc)
 >
-> evaluateMods           :: ModDestType → Map ModDestType [Modulator] → NoteOn → Double
-> evaluateMods md graph noon               = sum $ maybe [] (map evaluateMod) (Map.lookup md graph)
+> evaluateMods           :: ModDestType → Map ModDestType [Modulator] → NoteVK → Double
+> evaluateMods md graph notevk               = sum $ maybe [] (map evaluateMod) (Map.lookup md graph)
 >   where
 >     evaluateMod m8r
 >       | traceNot trace_EM False          = undefined
 >       | otherwise                        = getValue m8r.mrModSrc * m8r.mrModAmount * getValue m8r.mrAmountSrc
 >       where
 >         fName          :: Text           = "evaluateMod"
->         trace_EM       :: Text           = T.unwords [fName, T.show m8r.mrModId, T.show md, T.show noon]
+>         trace_EM       :: Text           = T.unwords [fName, T.show m8r.mrModId, T.show md, T.show notevk]
 >
 >         getValue modSrc                  =
 >           case modSrc.msSource of
 >             FromNoController             → 1
->             FromNoteOnVel                → evaluateNoteOn modSrc.msMapping noon.noteOnVel 
->             FromNoteOnKey                → evaluateNoteOn modSrc.msMapping noon.noteOnKey 
->             FromLinked                   → evaluateMods (ToLink m8r.mrModId) graph noon
+>             FromNoteVKVel                → evaluateNoteVK modSrc.msMapping notevk.vkVel 
+>             FromNoteVKKey                → evaluateNoteVK modSrc.msMapping notevk.vkKey 
+>             FromLinked                   → evaluateMods (ToLink m8r.mrModId) graph notevk
 >
->     evaluateNoteOn ping n                = controlDenormal ping (0, 1) (fromIntegral n / qMidiDouble128)
+>     evaluateNoteVK ping n                = controlDenormal ping (0, 1) (fromIntegral n / qMidiDouble128)
 >
-> evaluateModSignals     :: Text → Modulation → ModDestType → NoteOn → ModSignals → Double
-> evaluateModSignals tag m8n md noon (ModSignals xenv xlfo xvib)
+> evaluateModSignals     :: Text → Modulation → ModDestType → NoteVK → ModSignals → Double
+> evaluateModSignals tag m8n md notevk (ModSignals xenv xlfo xvib)
 >                                          = converter md (xmodEnv + xmodLfo + xvibLfo + xmods)
 >  where
 >    fName                                 = "evaluateModSignals"
@@ -364,7 +364,7 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >    xmodEnv                               = xenv * mco.xModEnvCo
 >    xmodLfo                               = xlfo * mco.xModLfoCo
 >    xvibLfo                               = xvib * mco.xVibLfoCo
->    xmods                                 = evaluateMods md m8n.mModsMap noon
+>    xmods                                 = evaluateMods md m8n.mModsMap notevk
 
 Filters are complex AND have a large impact ===========================================================================
 

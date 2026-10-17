@@ -60,7 +60,7 @@ Modulation-related tests =======================================================
 > vanillaModulatorWillNotBeEliminated      = do
 >   let m8r                                = defModulator{
 >                                             mrModId = 0
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnVel}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKVel}
 >                                           , mrModDest = ToFilterFc}
 >   count                                  ← countSurvivingMods [m8r]
 >   return $ aEqual count 1
@@ -80,7 +80,7 @@ Modulation-related tests =======================================================
 >                                           , mrModDest = ToFilterFc}
 >   let m8r1                               = defModulator{
 >                                             mrModId = 1
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnVel}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKVel}
 >                                           , mrModDest = ToLink 0}
 >   count                                  ← countSurvivingMods [m8r0, m8r1]
 >   return $ aEqual count 2
@@ -88,7 +88,7 @@ Modulation-related tests =======================================================
 > danglingModulatorWillBeEliminated        = do
 >   let m8r                                = defModulator{
 >                                             mrModId = 0
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnVel}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKVel}
 >                                           , mrModDest = ToLink 77}
 >   count                                  ← countSurvivingMods [m8r]
 >   return $ aEqual count 0
@@ -108,12 +108,12 @@ Modulation-related tests =======================================================
 > supercededModulatorWillBeEliminated      = do
 >   let m8r0                               = defModulator{
 >                                             mrModId = 0
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnKey}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKKey}
 >                                           , mrModAmount = 0.75                                           
 >                                           , mrModDest = ToFilterFc}
 >   let m8r1                               = defModulator{
 >                                             mrModId = 1
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnKey}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKKey}
 >                                           , mrModAmount = 0.25
 >                                           , mrModDest = ToFilterFc}
 >   count                                  ← countSurvivingMods [m8r0, m8r1]
@@ -122,12 +122,12 @@ Modulation-related tests =======================================================
 > unsupercededModulatorWillNotBeEliminated = do
 >   let m8r0                               = defModulator{
 >                                             mrModId = 0
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnKey}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKKey}
 >                                           , mrModAmount = 0.75                                           
 >                                           , mrModDest = ToFilterFc}
 >   let m8r1                               = defModulator{
 >                                             mrModId = 1
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnVel}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKVel}
 >                                           , mrModAmount = 0.75
 >                                           , mrModDest = ToFilterFc}
 >   count                                  ← countSurvivingMods [m8r0, m8r1]
@@ -136,22 +136,22 @@ Modulation-related tests =======================================================
 > canonicalOrderingWorks                   = do
 >   let m8r00                              = defModulator{
 >                                             mrModId = 101
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnKey}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKKey}
 >                                           , mrModAmount = 0.75                                           
 >                                           , mrModDest = ToFilterFc}
 >   let m8r01                              = defModulator{
 >                                             mrModId = 102
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnVel}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKVel}
 >                                           , mrModAmount = 0.75
 >                                           , mrModDest = ToFilterFc}
 >   let m8r10                              = defModulator{
 >                                             mrModId = 103
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnVel}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKVel}
 >                                           , mrModAmount = 0.75                                           
 >                                           , mrModDest = ToFilterFc}
 >   let m8r11                              = defModulator{
 >                                             mrModId = 104
->                                           , mrModSrc = defModSrc{msSource = FromNoteOnKey}
+>                                           , mrModSrc = defModSrc{msSource = FromNoteVKKey}
 >                                           , mrModAmount = 0.75
 >                                           , mrModDest = ToFilterFc}
 >   let m8n0                               = resolveMods defModulation [m8r00, m8r01] []

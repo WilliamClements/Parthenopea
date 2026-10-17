@@ -134,7 +134,7 @@ Client to specify Directives overrides, especially "client". ===================
 >     {   client                           = "sandbox"
 >       , hackWildJumps                    = True
 >       , hackWildMidiValues               = True
->       , synthSwitches                    = baseDives.synthSwitches{ useNoteBending = False, useReverb = False}
+>       , synthSwitches                    = baseDives.synthSwitches{ useNoteBending = False}
 >       , dReportVerbosity                 = allOn}
 >   where
 >     baseDives                            =

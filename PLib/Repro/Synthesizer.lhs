@@ -40,13 +40,12 @@ Each Midi note, fully specified, comes here to be synthesized.
 > eutBridge              :: ∀ p . Clock p ⇒
 >                           SynthSwitches
 >                           → (Recon, Maybe Recon)
->                           → NoteOn
+>                           → NoteVK
 >                           → VB.Vector Double
->                           → Double
 >                           → Dur
 >                           → SampleArrays
 >                           → (Double, Signal p () (Double, Double))
-> eutBridge sw (reconL, mreconR) noon sweeps sr dur samplea
+> eutBridge sw (reconL, mreconR) notevk sweeps dur samplea
 >   | traceIf trace_EB False               = undefined
 >   | otherwise                            = (dropTime, sf)
 >   where
@@ -55,31 +54,27 @@ Each Midi note, fully specified, comes here to be synthesized.
 >
 >     keyUpT             :: Double         = fromRational dur
 >     arms                                 = armDevEnvs keyUpT (reconL, mreconR)
->
 >     dropTime           :: Double         = maximum [  keyUpT
 >                                                     , maybe 0 _deDropT (arms ^. _1 .  _1)
 >                                                     , maybe 0 _deDropT (arms ^. _1 .  _2)
 >                                                     , maybe 0 _deDropT (arms ^. _2 .  _1)
 >                                                     , maybe 0 _deDropT (arms ^. _2 .  _2) ]
 >
->     reconL'            :: Recon
->     mreconR'           :: Maybe Recon
 >     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
 >
 >     sf                 :: Signal p () (Double, Double)
->     sf                 = eutSynthesize sw (reconL', mreconR') noon sweeps sr keyUpT dropTime samplea
+>     sf                 = eutSynthesize sw (reconL', mreconR') notevk sweeps keyUpT dropTime samplea
 >
 > eutSynthesize          :: ∀ p . Clock p ⇒
 >                           SynthSwitches
 >                           → (Recon, Maybe Recon)
->                           → NoteOn
+>                           → NoteVK
 >                           → VB.Vector Double
->                           → Double
 >                           → Double
 >                           → Double
 >                           → SampleArrays
 >                           → Signal p () (Double, Double)
-> eutSynthesize sw (reconL, mreconR) noon sweeps sr keyUpT dropTime samplea
+> eutSynthesize sw (reconL, mreconR) notevk sweeps keyUpT dropTime samplea
 >   | traceIf trace_ES False               = undefined
 >   | otherwise                            =
 >   if isNothing mreconR
@@ -95,6 +90,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                       , "keyUpT="    <>  T.show keyUpT
 >                       , "dropTime="  <>  T.show dropTime] 
 >
+>     sr                 :: Double         = reconL.rSampleRate
 >     numPoints          :: Double         = fromIntegral (reconL.rApplied.rEnd - reconL.rApplied.rStart)
 >
 >     looping            :: Bool           = dropTime > (numPoints * freqRatio / sr)
@@ -110,8 +106,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     freqRatio                            =
 >       case reconL.rTuning of
 >         0                                → 1
->         100                              → apToHz reconL.rRootKey / apToHz noon.noteOnKey
->         _                                → microtoneRatio (reconL.rRootKey - noon.noteOnKey) reconL.rTuning
+>         100                              → apToHz reconL.rRootKey / apToHz notevk.vkKey
+>         _                                → microtoneRatio (reconL.rRootKey - notevk.vkKey) reconL.rTuning
 >     rateRatio                            = rate (undefined::p) / sr
 >     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
 >     deltaCalc                            = 1 / (numPoints * freqFactor)
@@ -128,9 +124,9 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     pumpMono                             =
 >       eutDriver
 >         >>> pumpMonoSample
->         >>> eutModulate         reconL noon
+>         >>> eutModulate         reconL notevk
 >         >>> eutEffectsMono      sw (deJust fName reconL.rEffects)
->         >>> eutAmplify          tf reconL sweeps noon
+>         >>> eutAmplify          tf reconL sweeps notevk
 >
 >     pumpStereo                           =
 >       let
@@ -163,7 +159,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         procDriver calcPhase             = proc () → do
 >           modSig                         ← eutModSignals reconL ToPitch                          ⤙ ()
 >           let delta                      =
->                 deltaCalc * evaluateModSignals "procDriver" (reconL ^. rM8n) ToPitch noon modSig
+>                 deltaCalc * evaluateModSignals "procDriver" (reconL ^. rM8n) ToPitch notevk modSig
 >           rec
 >             let phase                    = calcPhase next
 >             next                         ← delay 0                                               ⤙ phase + delta                           
@@ -175,8 +171,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         reconR                           = deJust fName mreconR
 >       in
 >         proc (sL, sR) → do
->           mL                             ← eutModulate reconL noon                               ⤙ sL
->           mR                             ← eutModulate reconR noon                               ⤙ sR
+>           mL                             ← eutModulate reconL notevk                               ⤙ sL
+>           mR                             ← eutModulate reconR notevk                               ⤙ sR
 >           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC modulateStereo #-}
 >
@@ -185,8 +181,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         reconR                           = deJust fName mreconR
 >       in
 >         proc (tL, tR) → do
->           mL                             ← eutAmplify tf reconL sweeps noon                      ⤙ tL
->           mR                             ← eutAmplify tf reconR sweeps noon                      ⤙ tR
+>           mL                             ← eutAmplify tf reconL sweeps notevk                      ⤙ tL
+>           mR                             ← eutAmplify tf reconR sweeps notevk                      ⤙ tR
 >           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC ampStereo #-}
 >
@@ -201,8 +197,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >       where
 >         a                                = reconL.rApplied
 >         cAttenL        :: Double         =
->           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten (reconL ^. rM8n).mModsMap noon)
->         ampL                             = fromIntegral noon.noteOnVel / 100 / cAttenL
+>           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten (reconL ^. rM8n).mModsMap notevk)
+>         ampL                             = fromIntegral notevk.vkVel / 100 / cAttenL
 >     {-# SCC pumpMonoSample #-}
 >
 >     pumpStereoSample                     =
@@ -225,10 +221,10 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                                          = reconR
 >         Modulation{mModsMap = mmodsL}    = m8nL
 >         Modulation{mModsMap = mmodsR}    = m8nR
->         cAttenL                          = fromCentibels (attenL + evaluateMods ToInitAtten mmodsL noon)
->         cAttenR                          = fromCentibels (attenR + evaluateMods ToInitAtten mmodsR noon)
->         ampL                             = fromIntegral noon.noteOnVel / 100 / cAttenL
->         ampR                             = fromIntegral noon.noteOnVel / 100 / cAttenR
+>         cAttenL                          = fromCentibels (attenL + evaluateMods ToInitAtten mmodsL notevk)
+>         cAttenR                          = fromCentibels (attenR + evaluateMods ToInitAtten mmodsR notevk)
+>         ampL                             = fromIntegral notevk.vkVel / 100 / cAttenL
+>         ampR                             = fromIntegral notevk.vkVel / 100 / cAttenR
 >     {-# SCC pumpStereoSample #-}
 
 Returns sample point as (normalized) Double
@@ -263,9 +259,9 @@ Multiply the root frequency by that to give output frequency
 
 Resonance =============================================================================================================
 
-> addResonance           :: ∀ p . Clock p ⇒ Recon → NoteOn
+> addResonance           :: ∀ p . Clock p ⇒ Recon → NoteVK
 >                           → Signal p (Double, ModSignals) Double
-> addResonance recon noon                  =
+> addResonance recon notevk                  =
 >   proc (sIn, msig)                       → do
 >     let fc                               = modulateFc msig
 >     pickled                              ← procFilter (recon ^. rM8n).mLowpass                   ⤙ (sIn, fc)
@@ -274,7 +270,7 @@ Resonance ======================================================================
 >     m8n                :: Modulation     = recon ^. rM8n
 >     modulateFc         :: ModSignals → Double
 >     modulateFc msig                      =
->       clip freakRange (lowpassFc m8n.mLowpass * evaluateModSignals "modulateFc" m8n ToFilterFc noon msig)
+>       clip freakRange (lowpassFc m8n.mLowpass * evaluateModSignals "modulateFc" m8n ToFilterFc notevk msig)
 
 Modulation Signals ====================================================================================================
 
@@ -299,12 +295,12 @@ Modulation Signals =============================================================
 
 Modulation ============================================================================================================
 
-> eutModulate            :: ∀ p . Clock p ⇒ Recon → NoteOn
+> eutModulate            :: ∀ p . Clock p ⇒ Recon → NoteVK
 >                           → Signal p Double Double
-> eutModulate recon noon                   =
+> eutModulate recon notevk                   =
 >   proc a1L                               → do
 >     modSigL                              ← eutModSignals recon ToFilterFc                        ⤙ ()
->     a2L                                  ← addResonance recon noon                               ⤙ (a1L, modSigL)
+>     a2L                                  ← addResonance recon notevk                             ⤙ (a1L, modSigL)
 >     outA                                                                                         ⤙ a2L
 >
 > doEnvelope             :: ∀ p . Clock p ⇒ Maybe DevEnv
@@ -319,21 +315,21 @@ Modulation =====================================================================
 
 Amplification =========================================================================================================
 
-> eutAmplify             :: ∀ p . Clock p ⇒ TimeFrame → Recon → VB.Vector Double → NoteOn
+> eutAmplify             :: ∀ p . Clock p ⇒ TimeFrame → Recon → VB.Vector Double → NoteVK
 >                           → Signal p Double Double
-> eutAmplify tf recon sweeps noon  =
+> eutAmplify tf recon sweeps notevk        =
 >   proc a1L → do
 >     aenvL                                ← doEnvelope volEnv                                     ⤙ ()
 >     aSweep                               ← doSweepingEnvelope (tf ^. tfSecsToPlay) eor           ⤙ ()
 >     modSigL                              ← eutModSignals recon ToVolume                          ⤙ ()
 >     let a2L                              =
->           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName (recon ^. rM8n) ToVolume noon modSigL
+>           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName (recon ^. rM8n) ToVolume notevk modSigL
 >     outA                                                                                         ⤙ a2L
 >   where
 >     fName                                = "eutAmplify"
 >
 >     eor                                  = if VB.null sweeps
->                                              then Left noon.noteOnVel
+>                                              then Left notevk.vkVel
 >                                              else Right sweeps
 >     volEnv                               = fst $ recon ^. rVolAndModEnv
 

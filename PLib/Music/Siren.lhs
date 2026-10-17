@@ -68,15 +68,15 @@ Siren is concerned with Songs and Music ========================================
 
 note-on abstraction ===================================================================================================
 
-> data NoteOn                              =
->   NoteOn {
->     noteOnVel          :: Velocity
->   , noteOnKey          :: KeyNumber} deriving (Eq, Ord, Show)
+> data NoteVK                              =
+>   NoteVK {
+>     vkVel          :: Velocity
+>   , vkKey          :: KeyNumber} deriving (Eq, Ord, Show)
 >
-> carefulNoteOn      :: Bool → Velocity → KeyNumber → NoteOn
-> carefulNoteOn hack volIn pchIn           = NoteOn (safeMidiValue volIn) (safeMidiValue pchIn)
+> carefulNoteVK      :: Bool → Velocity → KeyNumber → NoteVK
+> carefulNoteVK hack volIn pchIn           = NoteVK (safeMidiValue volIn) (safeMidiValue pchIn)
 >   where
->     fName                                = "carefulNoteOn"
+>     fName                                = "carefulNoteVK"
 >
 >     safeMidiValue      :: Int → Int
 >     safeMidiValue x                      =
@@ -88,10 +88,10 @@ note-on abstraction ============================================================
 >           (T.unwords [fName, "wild", T.show (volIn, pchIn), T.show (x, x')])
 >           x'
 >
-> noonAsCoords           :: NoteOn → ([Word], [Word])
-> noonAsCoords noon                        =
->   (  [fromIntegral noon.noteOnKey, fromIntegral noon.noteOnVel, 0]
->    , [fromIntegral noon.noteOnKey, fromIntegral noon.noteOnVel, 1])
+> noteVKAsCoords         :: NoteVK → ([Word], [Word])
+> noteVKAsCoords notevk                    =
+>   (  [fromIntegral notevk.vkKey, fromIntegral notevk.vkVel, 0]
+>    , [fromIntegral notevk.vkKey, fromIntegral notevk.vkVel, 1])
   
 Extracting passage information from Music1 ============================================================================
 

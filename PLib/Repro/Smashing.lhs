@@ -30,8 +30,8 @@ Ranged lookup ==================================================================
 
 "Write once, read many" characterizes a cache. A "smashing" summarizes all winners of a game for quick lookup.
 
-When you have an Instrument, a NoteOn, and the LR of target channel, the "game" pinpoints which Zone to use to play
-the note. The smashing for this purpose is 128 x 128 x 2 covering all possible NoteOns, and Left/Right. We use
+When you have an Instrument, a NoteVK, and the LR of target channel, the "game" pinpoints which Zone to use to play
+the note. The smashing for this purpose is 128 x 128 x 2 covering all possible NoteVKs, and Left/Right. We use
 a flat vector for the cache and custom-index it by the three coordinates. (See computeInstSmashup.)
 
 The winning Zone(s) drive the note synthesis. We get the "subspaces" (range specifications) up front which we
