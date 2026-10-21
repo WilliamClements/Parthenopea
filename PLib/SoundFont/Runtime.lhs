@@ -207,7 +207,7 @@ define signal functions and instrument maps to support rendering ===============
 >                           → [Double]
 >                           → (Double, Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
->   | traceIf trace_ISF False             = undefined
+>   | traceIf trace_ISF False              = undefined
 >   | otherwise                            =
 >   eutBridge sw (reconX, mreconX) notevk (VB.fromList ps) durI sffile.zSampleDB
 >   where
@@ -221,7 +221,7 @@ define signal functions and instrument maps to support rendering ===============
 >     sffile                               = runt.zRuntimeFiles IntMap.! pergm.pgkwFile
 >     perI                                 = sffile.zPerInstrument IntMap.! fromIntegral pergm.pgkwInst
 >
->     notevk                               = carefulNoteVK dives.hackWildMidiValues volIn pchIn
+>     notevk                               = goodNoteVK dives.hackWildMidiValues volIn pchIn
 >
 >     (reconX, mreconX)                    =
 >       case eyeOnTheFly of

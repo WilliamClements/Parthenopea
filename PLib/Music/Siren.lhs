@@ -66,19 +66,18 @@ Siren is concerned with Songs and Music ========================================
 >
 > metro2                                   = metro 120 qn
 
-note-on abstraction ===================================================================================================
+note-on data = pair of Velocity and KeyNumber =========================================================================
 
 > data NoteVK                              =
 >   NoteVK {
 >     vkVel              :: Velocity
 >   , vkKey              :: KeyNumber} deriving (Eq, Ord, Show)
 >
-> carefulNoteVK          :: Bool → Velocity → KeyNumber → NoteVK
-> carefulNoteVK hack volIn pchIn           = NoteVK (safeMidiValue volIn) (safeMidiValue pchIn)
+> goodNoteVK             :: Bool → Velocity → KeyNumber → NoteVK
+> goodNoteVK hack volIn pchIn              = NoteVK (safeMidiValue volIn) (safeMidiValue pchIn)
 >   where
 >     fName                                = "carefulNoteVK"
 >
->     safeMidiValue      :: Int → Int
 >     safeMidiValue x                      =
 >       let
 >         x'                               = clip (0, qMidiInt128 - 1) x
@@ -865,18 +864,6 @@ We Hate Him ====================================================================
 >    --             Hate     Him     We      Hate      Him     We  
 >                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
 >    --             real-     ly      real-    ly      Hate     Him     We
->                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn, g 4 en
->    --             Hate     Him     We      Hate      Him     We  
->                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
->    --             real-     ly      real-    ly      Hate     Him     He
->                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn, g 4 en
->    --              gave     us       a       te-      st      It
->                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
->    --              real-     ly    was       a        me-     -ss     We
->                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn, g 4 en
->    --             chea-     ted    We      chea-      ted    We
->                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
->    --              did-    n't     do      our       best
->                  ,   d 4 en, d 4 en, e 4 en, fs 4 en,  g 4 wn]
+>                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn]
 
 The End

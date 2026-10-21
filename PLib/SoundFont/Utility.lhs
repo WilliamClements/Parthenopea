@@ -193,16 +193,18 @@ Returns the amplitude ratio
 >                        :: Double → Double
 > fromCentibels centibels                  = pow 10 (centibels/1000)
 > toCentibels ratio                        = logBase 10 (ratio * 1000)
-
-Returns the amplitude ratio (based on input 10ths of a percent) 
-
-> fromTithe              :: Maybe Int → EnvType → Double
-> fromTithe iS envType                       =
+>
+> convertSustain         :: ∀ a . (Integral a, Show a) => Maybe a → EnvType → Double
+> convertSustain iS envType                =
 >   if envType == VolumeEnv
->     then 1 / fromCentibels jS
->     else (1000 - jS) / 1000
+>     then fromAttenuation jS
+>     else fromTithe jS
 >   where
 >     jS                 :: Double         = maybe 0 fromIntegral iS
+>     fromAttenuation, fromTithe
+>                        :: Double → Double
+>     fromAttenuation jS                   = 1 / fromCentibels jS
+>     fromTithe jS                         = (1000 - jS) / 1000
 
 Sampling ==============================================================================================================
 

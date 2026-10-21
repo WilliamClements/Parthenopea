@@ -432,7 +432,7 @@ Implement the SoundFont envelope model with specified:
   2. attack time                     0 → 1
   3. hold time                       1 → 1
   4. decay time                      1 → sus
-  5. sustain attenuation level        ---
+  5. sustain level                   ---
   6. release time                  sus → 0
           ______
          /      \
@@ -454,47 +454,47 @@ Create a straight-line envelope generator with following phases:
 > makeDevEnvForZone pz envType             =
 >   makeDevEnv
 >     envType
+>     (convertSustain wSustain envType)
 >     (fromTimecents wDelay)
 >     (fromTimecents wAttack)
 >     (fromTimecents wHold)
 >     (fromTimecents wDecay)
->     (fromTithe wSusLevel envType)
 >     (fromTimecents wRelease)
 >   where
 >     z                                    = pz.pzSFZone
 >
->     wDelay, wAttack, wHold, wDecay, wRelease
+>     wDelay, wAttack, wHold, wDecay, wSustain, wRelease
 >                        :: Maybe Int
->     (wDelay, wAttack, wHold, wDecay, wRelease)
+>     (wDelay, wAttack, wHold, wDecay, wSustain, wRelease)
 >                                          =
 >       if envType == VolumeEnv
->         then (z.zDelayVolEnv, z.zAttackVolEnv, z.zHoldVolEnv, z.zDecayVolEnv, z.zReleaseVolEnv)
->         else (z.zDelayModEnv, z.zAttackModEnv, z.zHoldModEnv, z.zDecayModEnv, z.zReleaseModEnv)
->
->     wSusLevel          :: Maybe Int
->     wSusLevel                            =
->       if envType == VolumeEnv
->         then z.zSustainVolEnv
->         else z.zSustainModEnv
+>         then (z.zDelayVolEnv, z.zAttackVolEnv, z.zHoldVolEnv, z.zDecayVolEnv, z.zSustainVolEnv, z.zReleaseVolEnv)
+>         else (z.zDelayModEnv, z.zAttackModEnv, z.zHoldModEnv, z.zDecayModEnv, z.zSustainModEnv, z.zReleaseModEnv)
 >
 > makeDevEnv             :: EnvType → Double → Double → Double → Double → Double → Double → DevEnv
-> makeDevEnv envType wDelay wAttack wHold wDecayScale wSusLevel wReleaseScale
+> makeDevEnv envType wSusLevel wDelay wAttack wHold wDecayScale wReleaseScale
 >                                          = deBase
 >   where
+>     fName                                = "makeDevEnv"
+>
 >     deBase                               =
 >       foldl'
 >         apply
 >         (initDevEnv envType)
->         [  initFixed
+>         [  initSusLevel
+>          , initFixed
 >          , initDecayers]
 >       where apply de fun = fun de
 >
+>     initSusLevel deIn                    =
+>       profess
+>         (0 <= wSusLevel && wSusLevel <= 1)
+>         (T.unwords [fName, "Sustain level must be between zero and one, encountered", T.show wSusLevel])
+>         (deIn & (deSusLevel .~ wSusLevel))
 >     initFixed deIn                       = deIn & (deFixed . fdDelay .~ wDelay)
 >                                                 . (deFixed . fdAttack .~ wAttack)
 >                                                 . (deFixed . fdHold .~ wHold)
->
 >     initDecayers deIn                    = deIn & (deDecayers . dsDecay . dyParam .~ wDecayScale)
->                                                 . (deDecayers . dsSustain . dyParam .~ wSusLevel)
 >                                                 . (deDecayers . dsRelease . dyParam .~ wReleaseScale)
 >
 > layoutDevEnv           :: Double → Maybe DevEnv → Maybe DevEnv
@@ -507,12 +507,21 @@ Create a straight-line envelope generator with following phases:
 >         deFold
 >         [  storeKeyUpT keyUpT
 >          , fixDecayerDeltas
+>          , fixSustainT
 >          , proposeSegments]
 >       where apply de fun = fun de
 >
 > storeKeyUpT            :: Double → DevEnv → DevEnv
 > storeKeyUpT keyUpT de                    = de & (deKeyUpT .~ keyUpT)
 >                                               . (deDropT .~ keyUpT)
+> fixSustainT            :: DevEnv → DevEnv
+> fixSustainT de                           = de & (deSusT .~ delta)
+>   where
+>     keyUpT                               = de ^. deKeyUpT
+>     delta                                = max minDeltaT (keyUpT - startTime)
+>     startTime                            =
+>       sumFixedDeltas (de ^. deFixed) + (de ^. (deDecayers . dsDecay . dyDelta))
+>     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
 >
 > armDevEnvs             :: Double → (Recon, Maybe Recon)
 >                           → ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
@@ -542,20 +551,12 @@ Create a straight-line envelope generator with following phases:
 > fixDecayerDeltas       :: DevEnv → DevEnv
 > fixDecayerDeltas deIn                    =
 >   let
->     keyUpT                               = deIn ^. deKeyUpT
->     attn                                 = deIn ^. deDecayers . dsSustain . dyParam
->     fixDecay dyIn                        = dyIn & (dyDelta .~ (dyIn ^. dyParam) / (attn * 100))
->     fixRelease dyIn                      = dyIn & (dyDelta .~ (dyIn ^. dyParam) / (attn * 100))
->     fixSustain dyIn                      = dyIn & (dyDelta .~ delta)
->       where
->         delta                            = max minDeltaT (keyUpT - startTime)
->         startTime                        =
->           sumFixedDeltas (deIn ^. deFixed) + (deIn ^. (deDecayers . dsDecay . dyDelta))
->     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
+>     fSusLevel                            = deIn ^. deSusLevel
+>     fixDecay dyIn                        = dyIn & (dyDelta .~ ((dyIn ^. dyParam) / (1 - fSusLevel))) -- WOX probably wrong
+>     fixRelease dyIn                      = dyIn & (dyDelta .~ ((dyIn ^. dyParam) / fSusLevel)) -- WOX probably wrong
 >   in
 >     deIn & (deDecayers . dsDecay   %~ fixDecay)
 >          . (deDecayers . dsRelease %~ fixRelease)
->          . (deDecayers . dsSustain %~ fixSustain)
 >
 > proposeSegments        :: DevEnv → DevEnv
 > proposeSegments de
@@ -577,7 +578,7 @@ Create a straight-line envelope generator with following phases:
 >     attack                               = de ^. (deFixed . fdAttack)
 >     hold                                 = de ^. (deFixed . fdHold)
 >     decay                                = de ^. (deDecayers . dsDecay . dyDelta)
->     fSusLevel                            = clip (0, 1) (de ^. (deDecayers . dsSustain . dyParam))
+>     fSusLevel                            = clip (0, 1) (de ^. deSusLevel)
 >     release                              = de ^. (deDecayers . dsRelease . dyDelta)
 >
 >     segInit                              =
@@ -685,8 +686,8 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 > envAsDiscreteSig       :: Double → DevEnv → Maybe (DiscreteSig Double)
 > envAsDiscreteSig clockRate de
 >   | noisy prolog                         = invokeError $ T.unwords [fName, "non-zero prolog", T.show prolog]
->   -- | noisy epilog                         = invokeError $ T.unwords [fName, "non-zero epilog", T.show epilog]
->   | isNothing (getModTriple (de ^. deEnvType)) && dipix < (kSig' `div` 5)
+>   | noisy epilog                         = invokeError $ T.unwords [fName, "non-zero epilog", T.show epilog]
+>   | (VolumeEnv == (de ^. deEnvType)) && dipix < (kSig' `div` 10)
 >                                          =
 >     invokeError $ T.unwords [fName, "under", T.show dipThresh, "at", T.show dipix, "of", T.show (kSig, kVec)]
 >   | otherwise                            = Just dsig
@@ -712,7 +713,7 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     prolog, afterAttack
 >                         :: VU.Vector Double
 >     prolog                               = VU.slice 0               kCheck           dsig.dsigVec
->     -- WOX epilog                               = VU.slice (kSig - kCheck) kCheck           dsig.dsigVec
+>     epilog                               = VU.slice (kSig - kCheck) kCheck           dsig.dsigVec
 >     afterAttack                          = VU.slice kSkip           (kSig - kSkip)   dsig.dsigVec
 >     dipix                                = kSkip + fromMaybe kSig (VU.findIndex (< dipThresh) afterAttack)
 >
@@ -723,6 +724,7 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     , "drop=" <> T.show (de ^. deDropT)
 >     , "keyUp=" <> T.show (de ^. deKeyUpT)
 >     , "fixed=" <> T.show (de ^. deFixed)
+>     , "decayers=" <> T.show (de ^. deDecayers)
 >     ]
 
 The End

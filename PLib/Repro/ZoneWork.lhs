@@ -33,15 +33,16 @@ October 5, 2026
 > data Decayers where
 >   Decayers             ::
 >     {  _dsDecay        :: Decayer
->      , _dsSustain      :: Decayer
 >      , _dsRelease      :: Decayer} → Decayers
 >   deriving (Eq, Show)
 > defDecayers            :: Decayers
-> defDecayers                              = Decayers (Decayer 0 0) (Decayer 0 0) (Decayer 0 0)
+> defDecayers                              = Decayers (Decayer 0 0) (Decayer 0 0)
 >
 > data DevEnv where
 >   DevEnv               ::
 >     {  _deEnvType      :: EnvType
+>      , _deSusLevel     :: Double
+>      , _deSusT         :: Double
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
 >      , _deKeyUpT       :: Double
@@ -49,7 +50,7 @@ October 5, 2026
 >      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
 > initDevEnv, defDevEnv  :: EnvType → DevEnv
-> initDevEnv envType                       = DevEnv envType defDeltas defDecayers 0 0 defSegments
+> initDevEnv envType                       = DevEnv envType 0 0 defDeltas defDecayers 0 0 defSegments
 > defDevEnv                                = initDevEnv
 > getModTriple           :: EnvType → Maybe ModTriple
 > getModTriple envType                     =

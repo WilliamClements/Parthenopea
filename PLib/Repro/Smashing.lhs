@@ -79,7 +79,7 @@ You see there is some overlap between Zone 1 and Zone 2.
 > smashSubspaces         :: ∀ i . (Integral i, Ix i, Show i, VU.Unbox i) ⇒
 >                           Text → [i] → IntMap [Maybe (i, i)] → Smashing i
 > smashSubspaces tag dims spaces_
->   | traceIf trace_SSS False              = undefined
+>   | traceNot trace_SSS False              = undefined
 >   | otherwise                            =
 >   Smashing 
 >     tag 
@@ -122,7 +122,7 @@ as a zipper to carry out the you-know-what (smashing, stupid!)
 
 > smashSmashings         :: ∀ i . (Ix i, Num i, Show i, VU.Unbox i) ⇒ Smashing i → Smashing i → Smashing i
 > smashSmashings s1 s2
->   | traceIf trace_SS False               = undefined
+>   | traceNot trace_SS False               = undefined
 >   | otherwise                            =
 >   Smashing
 >     fName

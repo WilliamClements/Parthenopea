@@ -171,8 +171,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         reconR                           = deJust fName mreconR
 >       in
 >         proc (sL, sR) → do
->           mL                             ← eutModulate reconL notevk                               ⤙ sL
->           mR                             ← eutModulate reconR notevk                               ⤙ sR
+>           mL                             ← eutModulate reconL notevk                             ⤙ sL
+>           mR                             ← eutModulate reconR notevk                             ⤙ sR
 >           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC modulateStereo #-}
 >
@@ -181,8 +181,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         reconR                           = deJust fName mreconR
 >       in
 >         proc (tL, tR) → do
->           mL                             ← eutAmplify tf reconL sweeps notevk                      ⤙ tL
->           mR                             ← eutAmplify tf reconR sweeps notevk                      ⤙ tR
+>           mL                             ← eutAmplify tf reconL sweeps notevk                    ⤙ tL
+>           mR                             ← eutAmplify tf reconR sweeps notevk                    ⤙ tR
 >           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC ampStereo #-}
 >
