@@ -32,11 +32,11 @@ February 15, 2026
 >        , makeDevEnv
 >        , makeMono
 >        , makePreZone
+>        , myDrop
 >        , normalizeLooping
 >        , okGMRanges
 >        , PreZone(..)
 >        , proposeSegments
->        , proposeVertices
 >        , receiveRecon
 >        , Recon(..)
 >        , resolvePreZone
@@ -454,7 +454,7 @@ Create a straight-line envelope generator with following phases:
 > makeDevEnvForZone pz envType             =
 >   makeDevEnv
 >     envType
->     (convertSustain wSustain envType)
+>     (convertSustain wSustainL envType)
 >     (fromTimecents wDelay)
 >     (fromTimecents wAttack)
 >     (fromTimecents wHold)
@@ -463,19 +463,21 @@ Create a straight-line envelope generator with following phases:
 >   where
 >     z                                    = pz.pzSFZone
 >
->     wDelay, wAttack, wHold, wDecay, wSustain, wRelease
+>     wDelay, wAttack, wHold, wDecay, wSustainL, wRelease
 >                        :: Maybe Int
->     (wDelay, wAttack, wHold, wDecay, wSustain, wRelease)
+>     (wDelay, wAttack, wHold, wDecay, wSustainL, wRelease)
 >                                          =
 >       if envType == VolumeEnv
 >         then (z.zDelayVolEnv, z.zAttackVolEnv, z.zHoldVolEnv, z.zDecayVolEnv, z.zSustainVolEnv, z.zReleaseVolEnv)
 >         else (z.zDelayModEnv, z.zAttackModEnv, z.zHoldModEnv, z.zDecayModEnv, z.zSustainModEnv, z.zReleaseModEnv)
 >
 > makeDevEnv             :: EnvType → Double → Double → Double → Double → Double → Double → DevEnv
-> makeDevEnv envType wSusLevel wDelay wAttack wHold wDecayScale wReleaseScale
+> makeDevEnv envType wSustainL wDelay wAttack wHold wDecayScale wReleaseScale
 >                                          = deBase
 >   where
 >     fName                                = "makeDevEnv"
+>
+>     apply de fun                         = fun de
 >
 >     deBase                               =
 >       foldl'
@@ -484,13 +486,12 @@ Create a straight-line envelope generator with following phases:
 >         [  initSusLevel
 >          , initFixed
 >          , initDecayers]
->       where apply de fun = fun de
 >
 >     initSusLevel deIn                    =
 >       profess
->         (0 <= wSusLevel && wSusLevel <= 1)
->         (T.unwords [fName, "Sustain level must be between zero and one, encountered", T.show wSusLevel])
->         (deIn & (deSusLevel .~ wSusLevel))
+>         (wSustainL == clip (0, 1) wSustainL)
+>         (T.unwords [fName, "Sustain level must be between zero and one, but we encountered", T.show wSustainL])
+>         (deIn & (deSusLevel .~ wSustainL))
 >     initFixed deIn                       = deIn & (deFixed . fdDelay .~ wDelay)
 >                                                 . (deFixed . fdAttack .~ wAttack)
 >                                                 . (deFixed . fdHold .~ wHold)
@@ -498,87 +499,48 @@ Create a straight-line envelope generator with following phases:
 >                                                 . (deDecayers . dsRelease . dyParam .~ wReleaseScale)
 >
 > layoutDevEnv           :: Double → Maybe DevEnv → Maybe DevEnv
-> layoutDevEnv keyUpT deIn                 = deIn >>= Just . fillUp
+> layoutDevEnv keyUpT deIn                 = deIn >>= Just . layout
 >   where
->     fillUp             :: DevEnv → DevEnv
->     fillUp deFold                        =
+>     apply de fun                         = fun de
+>
+>     layout             :: DevEnv → DevEnv
+>     layout deFold                        =
 >       foldl'
 >         apply
 >         deFold
->         [  storeKeyUpT keyUpT
+>         [  storeKeyUpT
 >          , fixDecayerDeltas
->          , fixSustainT
->          , proposeSegments]
->       where apply de fun = fun de
+>          , proposeVertices]
 >
-> storeKeyUpT            :: Double → DevEnv → DevEnv
-> storeKeyUpT keyUpT de                    = de & (deKeyUpT .~ keyUpT)
+>     storeKeyUpT de                       = de & (deKeyUpT .~ keyUpT)
 >                                               . (deDropT .~ keyUpT)
-> fixSustainT            :: DevEnv → DevEnv
-> fixSustainT de                           = de & (deSusT .~ delta)
->   where
->     keyUpT                               = de ^. deKeyUpT
->     delta                                = max minDeltaT (keyUpT - startTime)
->     startTime                            =
->       sumFixedDeltas (de ^. deFixed) + (de ^. (deDecayers . dsDecay . dyDelta))
->     sumFixedDeltas fd                    = fd ^. fdDelay  +  fd ^. fdAttack  +  fd ^. fdHold
->
-> armDevEnvs             :: Double → (Recon, Maybe Recon)
->                           → ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
-> armDevEnvs keyUpT (reconL, mreconR)      = (envsL, envsR)
->   where
->     envsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
->     envsR                                = fromMaybe (Nothing, Nothing) updated
->
->     updated                              =
+>     fixDecayerDeltas de                  =
 >       let
->         doBoth pair                      = Just (pair & (both %~ layoutDevEnv keyUpT))
+>         fSusLevel                        = de ^. deSusLevel
+>         fixDecay dyIn                    = dyIn & (dyDelta .~ fudge (dyIn ^. dyParam) (1 - fSusLevel))
+>         fixRelease dyIn                  = dyIn & (dyDelta .~ fudge (dyIn ^. dyParam) fSusLevel)
+>
+>         fudge a b                        = max minDeltaT (a * b)
 >       in
->         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
->
-> applyArms              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
->                           → (Recon, Maybe Recon) → (Recon, Maybe Recon)
-> applyArms (envsL, envsR) (reconL, mreconR)
->                                          = (reconL', mreconR')
->   where
->     reconL'                              = reconL & rVolAndModEnv .~ envsL
->     mreconR'                             =
->       let
->         assign reconR                    = Just (reconR & rVolAndModEnv .~ envsR)
->       in
->         mreconR >>= assign
->
-> fixDecayerDeltas       :: DevEnv → DevEnv
-> fixDecayerDeltas deIn                    =
->   let
->     fSusLevel                            = deIn ^. deSusLevel
->     fixDecay dyIn                        = dyIn & (dyDelta .~ ((dyIn ^. dyParam) / (1 - fSusLevel))) -- WOX probably wrong
->     fixRelease dyIn                      = dyIn & (dyDelta .~ ((dyIn ^. dyParam) / fSusLevel)) -- WOX probably wrong
->   in
->     deIn & (deDecayers . dsDecay   %~ fixDecay)
->          . (deDecayers . dsRelease %~ fixRelease)
->
-> proposeSegments        :: DevEnv → DevEnv
-> proposeSegments de
->   | traceIf trace_PS False               = undefined
->   | otherwise                            = de & (deSegments .~ spewSegments vxs)
+>         de & (deDecayers . dsDecay   %~ fixDecay)
+>            . (deDecayers . dsRelease %~ fixRelease)
+
+During segments specification, we cut vertex list at key up, in sustain phase or earlier, setting it up to
+immediately commence the release phase then.
+
+> proposeVertices        :: DevEnv → DevEnv
+> proposeVertices de                       = de & (deVertices .~ vxs'')
 >                                               . (deDropT .~ dropT)
 >   where
->     fName                                = "proposeSegments"
->     trace_PS                             = T.unwords [fName, T.show $ de ^. deEnvType]
->
->     (dropT, vxs)                         = proposeVertices de
->
-> proposeVertices        :: DevEnv → (Double, [DevVertex])
-> proposeVertices de                       = (dropT, vxs'')
->   where
 >     keyUpT                               = de ^. deKeyUpT
+>     dropT                                = foldl' summer 0 vxs'
+>                                              where summer soFar vx = soFar + vx ^. dvDeltaT
 >
 >     delay                                = de ^. (deFixed . fdDelay)
 >     attack                               = de ^. (deFixed . fdAttack)
 >     hold                                 = de ^. (deFixed . fdHold)
 >     decay                                = de ^. (deDecayers . dsDecay . dyDelta)
->     fSusLevel                            = clip (0, 1) (de ^. deSusLevel)
+>     fSusLevel                            = de ^. deSusLevel
 >     release                              = de ^. (deDecayers . dsRelease . dyDelta)
 >
 >     segInit                              =
@@ -606,8 +568,8 @@ Create a straight-line envelope generator with following phases:
 >         (T.unwords ["env error"])
 >         (b0 `snoc` interp b1)
 >       where
->         b0                                   = init vxsCut
->         b1                                   = last vxsCut
+>         b0                               = init vxsCut
+>         b1                               = last vxsCut
 >
 >     interp             :: DevVertex → DevVertex
 >     interp dv                            =
@@ -625,17 +587,66 @@ Create a straight-line envelope generator with following phases:
 >     ampLast                              = vertLast ^. dvAmp1
 >     onset                                = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
 >     vxs'                                 = vxs `snoc` DevVertex onset release ampLast 0
->     dropT                                = foldl' summer 0 vxs'
->                                              where summer soFar vx = soFar + vx ^. dvDeltaT
 >     vxs''                                = vxs' `snoc` DevVertex dropT 1 0 0
 >
-> spewSegments           :: [DevVertex] → Segments
-> spewSegments dvxs                        = 
->   let
->     spew (as, ds) dv                     = (as `snoc` (dv ^. dvAmp1), ds `snoc` (dv ^. dvDeltaT))
->     (amps, deltaTs)                      = foldl' spew ([0], []) dvxs
->   in
->     Segments amps deltaTs
+> myDrop                 :: DevEnv → Double
+> myDrop de                                = foldl' smirk 0 (de ^. deVertices)
+>                                              where smirk soFar dv = soFar + dv ^. dvDeltaT
+>
+> proposeSegments        :: DevEnv → Maybe DevEnv
+> proposeSegments de                       = Just $ de & (deSegments .~ spewSegments de)
+>
+> spewSegments           :: DevEnv → Segments
+> spewSegments de
+>   | traceNot trace_SS False              = undefined
+>   | otherwise                            = Segments (0 : amps) deltaTs
+>   where
+>     fName                                = "spewSegments"
+>     trace_SS                             = T.unwords [fName, analyzeDevEnv de]
+>
+>     dvxs                                 = de ^. deVertices
+>     (amps, deltaTs)                      = (map _dvAmp1 dvxs, map _dvDeltaT dvxs)
+
+Exploit symmetry of: L and R, volumeEnv and modulationEnv =============================================================
+The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones and apply back to reconL and/or reconR
+
+> armDevEnvs             :: Double → (Recon, Maybe Recon)
+>                           → (Double, ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv)))
+> armDevEnvs keyUpT (reconL, mreconR)      = (dropT, arms)
+>   where
+>     envsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
+>     envsR                                = fromMaybe (Nothing, Nothing) updated
+>     arms                                 = (envsL, envsR)
+>
+>     updated                              =
+>       let
+>         doBoth pair                      = Just (pair & (both %~ layoutDevEnv keyUpT))
+>       in
+>         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
+>
+>     dropT              :: Double         = maximum [  keyUpT
+>                                                     , maybe 0 myDrop (arms ^. _1 .  _1)
+>                                                     , maybe 0 myDrop (arms ^. _1 .  _2)
+>                                                     , maybe 0 myDrop (arms ^. _2 .  _1)
+>                                                     , maybe 0 myDrop (arms ^. _2 .  _2) ]
+>
+> applyArms              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
+>                           → (Recon, Maybe Recon) → (Recon, Maybe Recon)
+> applyArms (envsL, envsR) (reconL, mreconR)
+>                                          = (reconL', mreconR')
+>   where
+>     envsL'                               = envsL & both %~ dropIt
+>     envsR'                               = envsR & both %~ dropIt
+>
+>     dropIt             :: Maybe DevEnv → Maybe DevEnv
+>     dropIt menv                          = menv >>= proposeSegments
+>
+>     reconL'                              = reconL & rVolAndModEnv .~ envsL'
+>     mreconR'                             =
+>       let
+>         assign reconR                    = Just (reconR & rVolAndModEnv .~ envsR')
+>       in
+>         mreconR >>= assign
   
 Discrete envelope checking ============================================================================================
 

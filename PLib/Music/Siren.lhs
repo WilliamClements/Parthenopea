@@ -839,7 +839,7 @@ Conversion functions between midi file path and Song ===========================
 >   in
 >     if allGood then Just song else Nothing
 
-We Hate Him ===========================================================================================================
+songlet We Hate Him ===================================================================================================
 
 > songletTempo           :: Dur
 > songletTempo                             = 1
@@ -865,5 +865,42 @@ We Hate Him ====================================================================
 >                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
 >    --             real-     ly      real-    ly      Hate     Him     We
 >                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn]
+
+songlet Whelp Narp ===================================================================================================
+
+> wxTempo                :: Dur
+> wxTempo                                  = 2
+> wxTranspose            :: AbsPitch
+> wxTranspose                              = 4
+>
+> wxLead, wxStrings, wxBass, wxPerc
+>                        :: BandPart
+> wxLead                                   = makePitched    AltoSax              wxTranspose 0 SF
+> wxStrings                                = makePitched    AcousticGuitarNylon  wxTranspose 0 SF
+> wxBass                                   = makePitched    ElectricBassPicked   wxTranspose 0 NF
+> wxPerc                                   = makeNonPitched                                    NF
+>
+> whelplet              :: Music (Pitch, [NoteAttribute])
+> whelplet                                =
+>    removeZeros
+>    $ tempo wxTempo
+>    $ keysig C Mixolydian
+>    $     {- bandPart wxLead                    (wxAltoI :+: wxAltoII)
+>      :=: bandPart wxStrings                (wxTenorI :+: wxTenorII)
+>      :=: bandPart wxBass                (wxBaritoneI :+: wxBaritoneII)
+>      :=: -} bandPart wxPerc                    wxP1
+>   where
+
+Percussion-----
+
+>   p1 = perc LowTom
+>   p2 = perc AcousticSnare
+>   p3 = perc CrashCymbal2
+>   r1 = tempo (3/2) $ line [p1 qn, p1 qn, p1 qn, p2 hn, p1 qn]
+>
+>   wxP1 = (r1 :+: p1 hn :+: rest dwn)
+>      :+: (r1 :+: p1 hn :+: rest dwn)
+>      :+: (r1 :+: p1 hn :+: rest dwn)
+>      :+: (r1 :+: rest qn :+: roll sn (p2 qn) :+: p3 wn)
 
 The End

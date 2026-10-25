@@ -42,15 +42,15 @@ October 5, 2026
 >   DevEnv               ::
 >     {  _deEnvType      :: EnvType
 >      , _deSusLevel     :: Double
->      , _deSusT         :: Double
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
 >      , _deKeyUpT       :: Double
 >      , _deDropT        :: Double
+>      , _deVertices     :: [DevVertex]
 >      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
 > initDevEnv, defDevEnv  :: EnvType → DevEnv
-> initDevEnv envType                       = DevEnv envType 0 0 defDeltas defDecayers 0 0 defSegments
+> initDevEnv envType                       = DevEnv envType 0 defDeltas defDecayers 0 0 [] defSegments
 > defDevEnv                                = initDevEnv
 > getModTriple           :: EnvType → Maybe ModTriple
 > getModTriple envType                     =

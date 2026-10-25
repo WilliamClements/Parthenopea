@@ -47,23 +47,18 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → (Double, Signal p () (Double, Double))
 > eutBridge sw (reconL, mreconR) notevk sweeps dur samplea
 >   | traceIf trace_EB False               = undefined
->   | otherwise                            = (dropTime, sf)
+>   | otherwise                            =
+>   (dropT, eutSynthesize sw (reconL', mreconR') notevk sweeps dropT samplea)
 >   where
 >     fName              :: Text           = "eutBridge"
->     trace_EB                             = T.unwords [fName, T.show dur]
+>     trace_EB                             =
+>       T.unwords [fName, "dur="     <>  T.show dur
+>                       , "keyUpT="  <>  T.show keyUpT
+>                       , "dropT="   <>  T.show dropT]
 >
 >     keyUpT             :: Double         = fromRational dur
->     arms                                 = armDevEnvs keyUpT (reconL, mreconR)
->     dropTime           :: Double         = maximum [  keyUpT
->                                                     , maybe 0 _deDropT (arms ^. _1 .  _1)
->                                                     , maybe 0 _deDropT (arms ^. _1 .  _2)
->                                                     , maybe 0 _deDropT (arms ^. _2 .  _1)
->                                                     , maybe 0 _deDropT (arms ^. _2 .  _2) ]
->
+>     (dropT, arms)                        = armDevEnvs keyUpT (reconL, mreconR)
 >     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
->
->     sf                 :: Signal p () (Double, Double)
->     sf                 = eutSynthesize sw (reconL', mreconR') notevk sweeps keyUpT dropTime samplea
 >
 > eutSynthesize          :: ∀ p . Clock p ⇒
 >                           SynthSwitches
@@ -71,10 +66,9 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → NoteVK
 >                           → VB.Vector Double
 >                           → Double
->                           → Double
 >                           → SampleArrays
 >                           → Signal p () (Double, Double)
-> eutSynthesize sw (reconL, mreconR) notevk sweeps keyUpT dropTime samplea
+> eutSynthesize sw (reconL, mreconR) notevk sweeps dropTime samplea
 >   | traceIf trace_ES False               = undefined
 >   | otherwise                            =
 >   if isNothing mreconR
@@ -83,22 +77,33 @@ Each Midi note, fully specified, comes here to be synthesized.
 >   where
 >     fName              :: Text           = "eutSynthesize"
 >     trace_ES                             =
->       T.unwords [fName, "numPoints=" <>  T.show numPoints
->                       , "freqRatio=" <>  T.show freqRatio
->                       , "sr="        <>  T.show sr
->                       , "deltaCalc=" <>  T.show deltaCalc
->                       , "keyUpT="    <>  T.show keyUpT
->                       , "dropTime="  <>  T.show dropTime] 
+>       T.unwords [fName, "numPoints="    <>  T.show numPoints
+>                       , "freqRatio="    <>  T.show freqRatio
+>                       , "sr="           <>  T.show sr
+>                       , "secsSampled="  <>  T.show secsSampled
+>                       , "dropTime="     <>  T.show dropTime] 
 >
->     sr                 :: Double         = reconL.rSampleRate
->     numPoints          :: Double         = fromIntegral (reconL.rApplied.rEnd - reconL.rApplied.rStart)
+>     reconR                               = fromJust mreconR
+>     secsSampled                          = numPoints * freqRatio / sr
 >
->     looping            :: Bool           = dropTime > (numPoints * freqRatio / sr)
+>     sr                 :: Double         = profess
+>                                              (isNothing mreconR || (reconL.rSampleRate == reconR.rSampleRate))
+>                                              (T.unwords [fName, "unmatched L and R sample rates", T.show (reconL.rSampleRate, reconR.rSampleRate)])
+>                                              reconL.rSampleRate     
+>     numPoints          :: Double         = profess
+>                                              (isNothing mreconR || (numPointsL == numPointsR))
+>                                              (T.unwords [fName, "unmatched L and R sample sizes", T.show (numPointsL, numPointsR)])
+>                                              (fromIntegral numPointsL)
+>       where
+>         numPointsL     :: Int            = reconL.rApplied.rEnd - reconL.rApplied.rStart
+>         numPointsR                       = reconR.rApplied.rEnd - reconR.rApplied.rStart
+>
+>     looping            :: Bool           = dropTime > secsSampled
 >                                            && (reconL.rSampleMode /= A.NoLoop)
 >                                            && sw.useLoopSwitching
 >     tf                                   =
 >       TimeFrame
->         dropTime
+>         (if looping then dropTime else secsSampled)
 >         looping
 >
 >     freqRatio, rateRatio, freqFactor, deltaCalc
@@ -231,8 +236,13 @@ Returns sample point as (normalized) Double
 
 >     {-# INLINE samplePoint #-}
 >     samplePoint        :: Int → Double
->     samplePoint ix                       = maybe (A.toSample n16) (const $ A.toSample n32) samplea.ssM24
+>     samplePoint ix                       =
+>       profess
+>         (ix == clip ibounds ix)
+>         (T.unwords ["sample point index", T.show ix, "out of range for", T.show ibounds])
+>         (maybe (A.toSample n16) (const $ A.toSample n32) samplea.ssM24)
 >       where
+>         ibounds        :: (Int, Int)     = bounds samplea.ssData 
 >         n16            :: Int16          = samplea.ssData ! ix
 >         n32            :: Int32          = fromIntegral n16 * 2 ^ 16 + fromIntegral (fromJust samplea.ssM24 ! ix)
 >     {-# SCC samplePoint #-}
@@ -307,11 +317,14 @@ Modulation =====================================================================
 >                           → Signal p () Double
 > doEnvelope                               = maybe (constA 1) makeSF
 >   where
->     makeSF envIn                         =
->       let
->         segs                             = envIn ^. deSegments
->       in
->         envLineSeg segs.sAmps segs.sDeltaTs
+>     makeSF de
+>       | traceNot trace_MSF False         = undefined
+>       | otherwise                        = envLineSeg segs.sAmps segs.sDeltaTs
+>       where
+>         fName                            = "doEnvelope"
+>         trace_MSF                        = T.unwords [fName, T.show (de ^. deEnvType), T.show (de ^. deDecayers), T.show $ sum segs.sDeltaTs, "=", T.show segs.sDeltaTs]
+>
+>         segs                             = de ^. deSegments
 
 Amplification =========================================================================================================
 

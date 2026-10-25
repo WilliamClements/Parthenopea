@@ -44,6 +44,19 @@ October 8, 2025
 >   VolumeEnv            :: EnvType
 >   ModulationEnv        :: ModTriple → EnvType
 >   deriving (Eq, Show)
+>
+> data ModTriple                           = ModTriple !Double !Double !Double
+>   deriving (Eq, Show)
+> defModTriple           :: ModTriple
+> defModTriple                             = ModTriple 0 0 0
+>
+> deriveModTriple        :: Maybe Int → Maybe Int → Maybe Int → ModTriple
+> deriveModTriple toPitch toFilterFc toVolume
+>                                          =
+>   ModTriple
+>     (maybe 0 fromIntegral toPitch)
+>     (maybe 0 fromIntegral toFilterFc)
+>     (maybe 0 fromIntegral toVolume)
 
 error wrappers ========================================================================================================
   "crash file + line number" will not be shown by default, so consider documenting more in the Text
@@ -139,19 +152,6 @@ time ===========================================================================
 >     utcDiff                              = secondsToNominalDiffTime $ fromRational tsDiff
 >   in
 >     T.pack $ formatTime defaultTimeLocale "%H:%M:%S" (posixSecondsToUTCTime utcDiff)
->
-> data ModTriple                           = ModTriple !Double !Double !Double
->   deriving (Eq, Show)
-> defModTriple           :: ModTriple
-> defModTriple                             = ModTriple 0 0 0
->
-> deriveModTriple        :: Maybe Int → Maybe Int → Maybe Int → ModTriple
-> deriveModTriple toPitch toFilterFc toVolume
->                                          =
->   ModTriple
->     (maybe 0 fromIntegral toPitch)
->     (maybe 0 fromIntegral toFilterFc)
->     (maybe 0 fromIntegral toVolume)
 
 Returns the frequency ratio
 

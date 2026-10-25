@@ -863,7 +863,14 @@ Utilities ======================================================================
 >       AcousticBassDrum          → Just            ["elec"]
 >       AcousticSnare             → Just            ["elec"]
 >       BassDrum1                 → Just            ["orch", "concert"]
+>       OpenHiHat                 → Just            ["door"]
 >       ClosedHiHat               → Just            ["door"]
+>       LowFloorTom               → Just            ["bone"]
+>       HighFloorTom              → Just            ["bone"]
+>       LowTom                    → Just            ["bone"]
+>       LowMidTom                 → Just            ["bone"]
+>       HiMidTom                  → Just            ["bone"]
+>       HighTom                   → Just            ["bone"]
 >       _                         → Nothing
 >
 > npiProFFKeys           :: NPInstrumentName → Maybe (NPInstrumentName, [Text])

@@ -1,4 +1,3 @@
-> {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
@@ -28,7 +27,6 @@ February 1, 2025
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import qualified Data.Vector.Unboxed     as VU
-> import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.Types ( AudRate, Stereo, Clock, Signal )
 > import Euterpea.Music
 > import PLib.Debug
@@ -168,27 +166,16 @@ define signal functions and instrument maps to support rendering ===============
 >     return $ (Percussion, assignPercussion) : imap
 >   where
 >     (zI, zP)                             = BF.bimap middle middle choices
->                                              where middle = Map.mapMaybe (\gmr → gmr.gmPerGMKey)
+>                                              where middle = Map.mapMaybe gmPerGMKey
 >     imap                                 = Map.foldrWithKey imapFolder [] zI
 >     pmap                                 = Map.foldrWithKey pmapFolder [] zP
 >
->     imapFolder kind _ target             = (kind, assignInstrument (zI Map.! kind)) : target
+>     imapFolder kind _ target             = (kind, instrumentSF runt (zI Map.! kind)) : target
 >     pmapFolder kind _ target             = (kind, (pergm.pgkwFile, pergm.pgkwInst)) : target
 >                                              where pergm = zP Map.! kind
 >
->     assignInstrument   :: ∀ p . Clock p ⇒ PerGMKey → Instr (Stereo p)
->     assignInstrument pergm durI pch vol params
->                                          =
->       let
->         (dTime, isf)                     = instrumentSF runt pergm durI pch vol params
->         sf                               =
->           proc _ → do
->             (zL, zR)                     ← isf ⤙ ()
->             outA                         ⤙ (zL, zR)
->       in (dTime, sf)
->
 >     assignPercussion   :: ∀ p . Clock p ⇒ Instr (Stereo p)
->     assignPercussion pDur pch vol ps     = assignInstrument pergm pDur pch vol ps
+>     assignPercussion pDur pch vol ps     = instrumentSF runt pergm pDur pch vol ps
 >       where
 >         kind                             = forcePitchToNPI pch
 >         (wF, wI)                         = fromMaybe

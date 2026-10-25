@@ -1,4 +1,3 @@
-> {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 >
@@ -51,7 +50,7 @@ Jingle-list will be rendered also if named in the plus argument.
 >     badJingleList arg                    =
 >       T.unwords [arg, "not found in", T.show (Map.keys jingleDB)]
 
-Do things we'd rather not talk about
+Do things we'd rather not talk about ==================================================================================
 
 > main                   :: IO ()
 > main                                     = do
@@ -61,6 +60,7 @@ Do things we'd rather not talk about
 >         defDirectives
 >           {  client                      = "PCommand"
 >            , inception                   = utcNow
+>            , synthSwitches               = defSynthSwitches{vetEnvelopes = False}
 >            , dReportVerbosity            = allOn}
 >   command (map T.pack args) dives
 
