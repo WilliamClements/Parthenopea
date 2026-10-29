@@ -40,6 +40,8 @@ Chart ==========================================================================
 > chartPoints            :: Text → Text → [Section] → IO Bool
 > chartPoints title tag sects              =
 >   do
+>     let vals'                            = map padThem (concatMap section_points sects)
+>                                              where padThem (x, y) = (x, y, 0, 0)
 >     let cars = plot_errbars_values .~ [symErrPoint x y dx dy | (x,y,dx,dy) ← vals']
 >                    $ plot_errbars_title .~ "test"
 >                    $ def
@@ -52,9 +54,6 @@ Chart ==========================================================================
 >     TIO.putStrLn $ T.unwords ["rendered", path]
 >     return True
 >   where
->     vals'                                = map padThem (concatMap section_points sects)
->                                              where padThem (x, y) = (x, y, 0, 0)
->
 >     stylize            :: Section → Plot Double Double
 >     stylize sect                         = 
 >       let

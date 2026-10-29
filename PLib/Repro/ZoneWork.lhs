@@ -58,15 +58,20 @@ October 5, 2026
 >     VolumeEnv                            → Nothing
 >     ModulationEnv mt                     → Just mt
 >
+> data DevVertexType where
+>   Stack                :: DevVertexType
+>   Padded               :: Double → DevVertexType
+>   Fluff                :: DevVertexType
+>   deriving (Eq, Show)
+>
 > data DevVertex where
 >   DevVertex            ::
->     {  _dvOnsetT       :: Double
+>     {  _dvType         :: DevVertexType
+>      , _dvOnsetT       :: Double
 >      , _dvDeltaT       :: Double
 >      , _dvAmp0         :: Double  
 >      , _dvAmp1         :: Double} → DevVertex
 >   deriving (Eq, Show)
-> defDevVertex           :: DevVertex
-> defDevVertex                             = DevVertex 0 0 0 0
 >
 > data TimeFrame                           =
 >   TimeFrame {
@@ -113,5 +118,16 @@ October 5, 2026
 > makeLenses ''FixedDeltas
 > makeLenses ''Recon
 > makeLenses ''TimeFrame
+>
+> getElapsed             :: DevVertex → Double
+> getElapsed dv                            =
+>   let
+>     t                                    = dv ^. dvType
+>     v                                    = dv ^. dvDeltaT
+>     extract dIn Stack                    = dIn
+>     extract dIn (Padded p)               = dIn - p
+>     extract _ Fluff                      = 0
+>   in
+>     max minDeltaT (extract v t)
 
 The End

@@ -271,7 +271,7 @@ Resonance ======================================================================
 
 > addResonance           :: ∀ p . Clock p ⇒ Recon → NoteVK
 >                           → Signal p (Double, ModSignals) Double
-> addResonance recon notevk                  =
+> addResonance recon notevk                =
 >   proc (sIn, msig)                       → do
 >     let fc                               = modulateFc msig
 >     pickled                              ← procFilter (recon ^. rM8n).mLowpass                   ⤙ (sIn, fc)
@@ -307,7 +307,7 @@ Modulation =====================================================================
 
 > eutModulate            :: ∀ p . Clock p ⇒ Recon → NoteVK
 >                           → Signal p Double Double
-> eutModulate recon notevk                   =
+> eutModulate recon notevk                 =
 >   proc a1L                               → do
 >     modSigL                              ← eutModSignals recon ToFilterFc                        ⤙ ()
 >     a2L                                  ← addResonance recon notevk                             ⤙ (a1L, modSigL)

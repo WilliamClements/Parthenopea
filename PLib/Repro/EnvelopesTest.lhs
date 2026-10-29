@@ -43,26 +43,29 @@ Envelopes-related tests ========================================================
 >                        :: DevEnv
 >
 > de1Envelope                              =
->   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv (2*minUseful) (Just deBase))
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv keyUpT (prepareDevEnv deBase))
 >   where
+>     fSusLevel                            = 0.75
+>     keyUpT                               = 55 * minUseful
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
->         minDeltaT
->         (2*minUseful)
->         (4*minUseful)
->         (4*minUseful)
->         (2*minUseful)
->         (2*minUseful)
+>         fSusLevel
+>         (10 * minUseful)
+>         (20 * minUseful)
+>         (40 * minUseful)
+>         (20 * minUseful)
+>         (20 * minUseful)
 >
 > de2Envelope                              =
->   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv keyUpT (Just deBase))
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv keyUpT (prepareDevEnv deBase))
 >   where
+>     fSusLevel                            = 0.25
 >     keyUpT                               = 0.5
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
->         minDeltaT
+>         fSusLevel
 >         minUseful
 >         0.1
 >         0.2
