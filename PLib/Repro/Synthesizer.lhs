@@ -48,40 +48,28 @@ Each Midi note, fully specified, comes here to be synthesized.
 > eutBridge sw (reconL, mreconR) notevk sweeps dur samplea
 >   | traceIf trace_EB False               = undefined
 >   | otherwise                            =
->   (dropT, eutSynthesize sw (reconL', mreconR') notevk sweeps dropT samplea)
+>   (dropT, eutSynthesize sw (reconL', mreconR') notevk tf deltaCalc sweeps samplea)
 >   where
 >     fName              :: Text           = "eutBridge"
 >     trace_EB                             =
->       T.unwords [fName, "dur="     <>  T.show dur
->                       , "keyUpT="  <>  T.show keyUpT
->                       , "dropT="   <>  T.show dropT]
->
->     keyUpT             :: Double         = fromRational dur
->     (dropT, arms)                        = armDevEnvs keyUpT (reconL, mreconR)
->     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
->
-> eutSynthesize          :: ∀ p . Clock p ⇒
->                           SynthSwitches
->                           → (Recon, Maybe Recon)
->                           → NoteVK
->                           → VB.Vector Double
->                           → Double
->                           → SampleArrays
->                           → Signal p () (Double, Double)
-> eutSynthesize sw (reconL, mreconR) notevk sweeps dropTime samplea
->   | traceIf trace_ES False               = undefined
->   | otherwise                            =
->   if isNothing mreconR
->     then eutSplit <<< pumpMono
->     else pumpStereo
->   where
->     fName              :: Text           = "eutSynthesize"
->     trace_ES                             =
->       T.unwords [fName, "numPoints="    <>  T.show numPoints
+>       T.unwords [fName, "notevk="       <>  T.show notevk
+>                       , "dur="          <>  T.show dur
+>                       , "dropT="        <>  T.show dropT
+>                       , "numPoints="    <>  T.show numPoints
 >                       , "freqRatio="    <>  T.show freqRatio
 >                       , "sr="           <>  T.show sr
->                       , "secsSampled="  <>  T.show secsSampled
->                       , "dropTime="     <>  T.show dropTime] 
+>                       , "secsSampled="  <>  T.show secsSampled] 
+>
+>     freqRatio, rateRatio, freqFactor, deltaCalc
+>                        :: Double
+>     freqRatio                            =
+>       case reconL.rTuning of
+>         0                                → 1
+>         100                              → apToHz reconL.rRootKey / apToHz notevk.vkKey
+>         _                                → microtoneRatio (reconL.rRootKey - notevk.vkKey) reconL.rTuning
+>     rateRatio                            = rate (undefined::p) / sr
+>     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
+>     deltaCalc                            = 1 / (numPoints * freqFactor)
 >
 >     reconR                               = fromJust mreconR
 >     secsSampled                          = numPoints * freqRatio / sr
@@ -98,24 +86,34 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         numPointsL     :: Int            = reconL.rApplied.rEnd - reconL.rApplied.rStart
 >         numPointsR                       = reconR.rApplied.rEnd - reconR.rApplied.rStart
 >
->     looping            :: Bool           = dropTime > secsSampled
+>     looping            :: Bool           = fromRational dur > secsSampled
 >                                            && (reconL.rSampleMode /= A.NoLoop)
 >                                            && sw.useLoopSwitching
+>
 >     tf                                   =
 >       TimeFrame
->         (if looping then dropTime else secsSampled)
+>         (if looping then dropT else secsSampled)
 >         looping
 >
->     freqRatio, rateRatio, freqFactor, deltaCalc
->                        :: Double
->     freqRatio                            =
->       case reconL.rTuning of
->         0                                → 1
->         100                              → apToHz reconL.rRootKey / apToHz notevk.vkKey
->         _                                → microtoneRatio (reconL.rRootKey - notevk.vkKey) reconL.rTuning
->     rateRatio                            = rate (undefined::p) / sr
->     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
->     deltaCalc                            = 1 / (numPoints * freqFactor)
+>     (dropT, arms)                        = armDevEnvs (fromRational dur) tf (reconL, mreconR)
+>     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
+>
+> eutSynthesize          :: ∀ p . Clock p ⇒
+>                           SynthSwitches
+>                           → (Recon, Maybe Recon)
+>                           → NoteVK
+>                           → TimeFrame
+>                           → Double
+>                           → VB.Vector Double
+>                           → SampleArrays
+>                           → Signal p () (Double, Double)
+> eutSynthesize sw (reconL, mreconR) notevk tf deltaCalc sweeps samplea
+>                                          =
+>   if isNothing mreconR
+>     then eutSplit <<< pumpMono
+>     else pumpStereo
+>   where
+>     fName              :: Text           = "eutSynthesize"
 >
 >     pumpMono           :: Signal p () Double
 >     eutSplit           :: Signal p Double (Double, Double)
@@ -319,10 +317,13 @@ Modulation =====================================================================
 >   where
 >     makeSF de
 >       | traceNot trace_MSF False         = undefined
->       | otherwise                        = envLineSeg segs.sAmps segs.sDeltaTs
+>       | otherwise                        = envLineSeg (segs ^. sAmps) (segs ^. sDeltaTs)
 >       where
 >         fName                            = "doEnvelope"
->         trace_MSF                        = T.unwords [fName, T.show (de ^. deEnvType), T.show (de ^. deDecayers), T.show $ sum segs.sDeltaTs, "=", T.show segs.sDeltaTs]
+>         trace_MSF                        =
+>           T.unwords [fName, T.show (de ^. deEnvType)
+>                           , T.show (de ^. deDecayers)
+>                           , T.show $ sum (segs ^. sDeltaTs), "=", T.show (segs ^. sDeltaTs)]
 >
 >         segs                             = de ^. deSegments
 
@@ -472,7 +473,7 @@ Effects ========================================================================
 >
 > doSweeps               :: ∀ p . Clock p ⇒ Double → VB.Vector Double
 >                           → Signal p () Double
-> doSweeps secs sweeps                     = envLineSeg segs.sAmps segs.sDeltaTs
+> doSweeps secs sweeps                     = envLineSeg (segs ^. sAmps) (segs ^. sDeltaTs)
 >   where
 >     segs               :: Segments       =
 >       case VB.length sweeps of

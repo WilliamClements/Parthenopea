@@ -1,6 +1,8 @@
 > {-# LANGUAGE Arrows #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
+This file is almost unchanged from its form in Euterpea, including doc.
+
 Render a Music object to an audio signal function that can be further
 manipulated or saved to a file.  It is channel-agnostic in that it is
 able to deal with instruments of arbitrary number of channels.

@@ -22,12 +22,12 @@ July 7, 2026
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
-> import PLib.Debug
 > import PLib.Music.SirenWork
 > import PLib.Repro.RenderWork
 > import PLib.SoundFont.Utility
 
 Play Midi file directly to WAV ========================================================================================
+Adapts Euterpea code.
 
 > extractNoteMsgs        :: M.Midi → IO [[NoteMsg]]
 > extractNoteMsgs midi                     = do
@@ -140,7 +140,7 @@ Play Midi file directly to WAV =================================================
 >   let
 >     sr                 :: Double         = fromIntegral stdSampleRate44_100
 >     durAll                               = fst (last nevts)
->     numTicksAll        :: Int            = notracer "numTicksAll" $ truncate $ sr * durAll
+>     numTicksAll        :: Int            = truncate $ sr * durAll
 >
 >     nextTick           :: RenderSeed → ((Double, Double), RenderSeed)
 >     nextTick (RenderSeed curT evts m)    = (IntMap.foldl' (addPoint curT) zero m', seed')

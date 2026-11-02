@@ -193,9 +193,11 @@ Returns the amplitude ratio
 >                        :: Double → Double
 > fromCentibels centibels                  = pow 10 (centibels/1000)
 > toCentibels ratio                        = logBase 10 (ratio * 1000)
->
-> convertSustain         :: ∀ a . (Integral a, Show a) => Maybe a → EnvType → Double
-> convertSustain iS envType                =
+
+Returns the amplitude
+
+> toSustainLevel         :: ∀ a . (Integral a, Show a) => Maybe a → EnvType → Double
+> toSustainLevel iS envType                =
 >   if envType == VolumeEnv
 >     then fromAttenuation jS
 >     else fromTithe jS

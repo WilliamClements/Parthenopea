@@ -860,11 +860,8 @@ songlet We Hate Him ============================================================
 >
 >    mel                 :: Music Pitch
 >    --                      We
->    mel = line  [rest dqn, g 4 en
->    --             Hate     Him     We      Hate      Him     We  
->                  ,  bf 4 en, g 4 qn, g 4 en, bf 4 en,  g 4 qn, g 4 en
->    --             real-     ly      real-    ly      Hate     Him     We
->                  ,   a 4 en, f 4 en, a 4 en,  c 5 en, bf 4 en, g 4 qn]
+>    mel = line [ d 4 qn, g 4 qn, b 3 qn, c 4 hn]
+
 
 songlet Whelp Narp ===================================================================================================
 

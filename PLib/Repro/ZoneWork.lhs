@@ -58,19 +58,23 @@ October 5, 2026
 >     VolumeEnv                            → Nothing
 >     ModulationEnv mt                     → Just mt
 >
-> data DevVertexType where
->   Stack                :: DevVertexType
->   Padded               :: Double → DevVertexType
->   Fluff                :: DevVertexType
+> data DevConnex where
+>   Stack                :: DevConnex
+>   Padded               :: Double → DevConnex
+>   Fluff                :: DevConnex
 >   deriving (Eq, Show)
 >
 > data DevVertex where
 >   DevVertex            ::
->     {  _dvType         :: DevVertexType
+>     {  _dvConnex       :: DevConnex
 >      , _dvOnsetT       :: Double
 >      , _dvDeltaT       :: Double
 >      , _dvAmp0         :: Double  
 >      , _dvAmp1         :: Double} → DevVertex
+>   deriving (Eq, Show)
+>
+> data DevCutType                          =
+>   CutSoft | CutHard
 >   deriving (Eq, Show)
 >
 > data TimeFrame                           =
@@ -81,8 +85,8 @@ October 5, 2026
 >
 > data Segments                            =
 >   Segments {
->     sAmps              :: [Double]
->   , sDeltaTs           :: [Double]}
+>     _sAmps              :: [Double]
+>   , _sDeltaTs           :: [Double]}
 >   deriving (Eq, Show)
 > defSegments            :: Segments
 > defSegments                              = Segments [] []
@@ -96,7 +100,9 @@ October 5, 2026
 >   deriving (Eq, Show)
 > defApplied             :: AppliedLimits
 > defApplied                               = AppliedLimits 0 0 0 0
->
+
+Recon is the reconciliation of sample header and zone.
+
 > data Recon                               =
 >   Recon {
 >     rSampleMode        :: !A.SampleMode
@@ -117,17 +123,19 @@ October 5, 2026
 > makeLenses ''DevVertex
 > makeLenses ''FixedDeltas
 > makeLenses ''Recon
+> makeLenses ''Segments
 > makeLenses ''TimeFrame
 >
 > getElapsed             :: DevVertex → Double
 > getElapsed dv                            =
 >   let
->     t                                    = dv ^. dvType
->     v                                    = dv ^. dvDeltaT
->     extract dIn Stack                    = dIn
->     extract dIn (Padded p)               = dIn - p
->     extract _ Fluff                      = 0
+>     x                                    = dv ^. dvConnex
+>     t                                    = dv ^. dvDeltaT
+>     extract            :: DevConnex → Double → Double
+>     extract Stack tIn                    = tIn
+>     extract (Padded p) tIn               = tIn - p
+>     extract Fluff _                      = 0
 >   in
->     max minDeltaT (extract v t)
+>     max minDeltaT (extract x t)
 
 The End

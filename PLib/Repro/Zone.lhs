@@ -325,7 +325,7 @@ reconcile zone and sample header ===============================================
 >         mod                              =
 >           if sw.useEnvelopes && any isJust [z.zModEnvToPitch, z.zModEnvToFc]
 >             then let
->                    modType                    =
+>                    modType               =
 >                      ModulationEnv $ fromJust $ makeModTriple (Just (z.zModEnvToPitch, z.zModEnvToFc))
 >                  in
 >                    prepareDevEnv $ makeDevEnvForZone pz modType
@@ -369,7 +369,7 @@ reconcile zone and sample header ===============================================
 >                                              then maybe 0 fromIntegral z.zInitAtten
 >                                              else 0
 > resolveModulation      :: SynthSwitches → Maybe DevEnv → SFZone → Modulation
-> resolveModulation sw nModEnv z        = resolveMods
+> resolveModulation sw nModEnv z           = resolveMods
 >                                              m8n
 >                                              z.zModulators
 >                                              (if sw.useDefModulators then defaultMods else [])
@@ -440,9 +440,9 @@ Implement the SoundFont envelope model with specified:
   1. delay time                      0 → 0
   2. attack time                     0 → 1
   3. hold time                       1 → 1
-  4. decay time                      1 → sus
+  4. decay time (ratio)              1 → sus
   5. sustain level                   ---
-  6. release time                  sus → 0
+  6. release time (ratio)            sus → 0
           ______
          /      \
         /        \_____   5
@@ -451,19 +451,23 @@ Implement the SoundFont envelope model with specified:
   ___/                   \
    1    2    3  4      6
 
-Create a straight-line envelope generator with following phases:
+Feeds Euterpea's straight-line envelope generator with amp levels versus the following time phases:
    delay
    attack
    hold
    decay
    sustain
-   release  
+   release
+   drop1 (smooths out a sudden drop-dead)
+   drop2 (added horizontal to avoid runaway)
+
+It is not costly to make an envelope that goes on longer than needed
 
 > makeDevEnvForZone      :: PreZone → EnvType → DevEnv
 > makeDevEnvForZone pz envType             =
 >   makeDevEnv
 >     envType
->     (convertSustain wSustainL envType)
+>     (toSustainLevel wSustainL envType)
 >     (fromTimecents wDelay)
 >     (fromTimecents wAttack)
 >     (fromTimecents wHold)
@@ -510,12 +514,12 @@ Create a straight-line envelope generator with following phases:
 Get a DevEnv into the form cached in ResolvePreZone, not yet influenced by keyUpT
 
 > prepareDevEnv           :: DevEnv → Maybe DevEnv
-> prepareDevEnv de                         = Just $ layout de
+> prepareDevEnv de                         = Just $ prepare de
 >   where
 >     apply de fun                         = fun de
 >
->     layout             :: DevEnv → DevEnv
->     layout deFold                        =
+>     prepare             :: DevEnv → DevEnv
+>     prepare deFold                        =
 >       foldl'
 >         apply
 >         deFold
@@ -532,28 +536,31 @@ Get a DevEnv into the form cached in ResolvePreZone, not yet influenced by keyUp
 >       in
 >         de & (deDecayers . dsDecay   %~ fixDecay)
 >            . (deDecayers . dsRelease %~ fixRelease)
->
+
+The result of proposeVertices is stored in DevEnv's parent, the cached Recon.
+Producing the functional envelope for every note starts with this result and takes DevVertex's into Segments.
+
 > proposeVertices        :: DevEnv → DevEnv
 > proposeVertices de                       = de & (deVertices .~ vxs)
 >   where
 >     vxs                                  = reverse $ snd $ foldl' sumUp (0, []) segInit
 >
->     sumUp (onset, dvs) (dvtype, a0, deltaT, a1)
+>     sumUp (onset, dvs) (connex, a0, deltaT, a1)
 >                                          =
 >       let
->         newDV                            = DevVertex dvtype onset deltaT a0 a1
+>         newDV                            = DevVertex connex onset deltaT a0 a1
 >       in
 >         (onset + deltaT, newDV : dvs)
 >
->     --  variant    ampStart   deltaT      ampEnd
+>     --   connex      ampStart          deltaT           ampEnd
 >     segInit                              =
->       [  (Stack,      0,       delay,      0)
->        , (Stack,      0,       attack,     1)
->        , (Stack,      1,       hold,       1)
->        , (Stack,      1,       decay,      fSusL)
->        , (Padded pad, fSusL,   fSusT,      fSusL)
->        , (Stack,      fSusL,   release,    0)
->        , (Fluff,      0,       epilogT,    0)]
+>       [  (Stack,         0,             delay,            0)
+>        , (Stack,         0,             attack,           1)
+>        , (Stack,         1,             hold,             1)
+>        , (Stack,         1,             decay,            fSusL)
+>        , (Padded pad,    fSusL,         fSusT + pad,      fSusL)
+>        , (Stack,         fSusL,         release,          0)
+>        , (Fluff,         0,             epilogT,          0)]
 >       where
 >         delay                            = de ^. (deFixed . fdDelay)
 >         attack                           = de ^. (deFixed . fdAttack)
@@ -565,7 +572,7 @@ Get a DevEnv into the form cached in ResolvePreZone, not yet influenced by keyUp
 >         pad                              = 100
 >         epilogT                          = 0.5
 
-After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs, if they exist
+After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs, if they exist.
 
 > layoutDevEnv           :: Double → Maybe DevEnv → Maybe DevEnv
 > layoutDevEnv keyUpT deIn                 = deIn >>= Just . layout
@@ -580,45 +587,50 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs, if they 
 >         apply
 >         deFold
 >         [  storeKeyUpT
+>          , cutAtKeyUp
 >          , calculateDrop
->          , cutForKeyUp
+>          , cutAtDrop
 >          , deJust fName . proposeSegments]
 >
 >     storeKeyUpT de                       = de & (deKeyUpT .~ keyUpT)
+>     cutAtKeyUp de                        = cutVertices CutSoft (de ^. deKeyUpT) de
 >     calculateDrop de                     =
 >       let
 >         myDrop                           = foldl' addUp 0 (de ^. deVertices)
->         addUp soFar dv                   = soFar + tracer "getElapsed" (getElapsed dv)
+>         addUp soFar dv                   = soFar + getElapsed dv
 >       in
->         de & (deDropT .~ tracer "calculateDrop" myDrop)
+>         de & (deDropT .~ myDrop)
+>     cutAtDrop de                         = cutVertices CutHard (de ^. deDropT) de
 
-Cut vertex list at keyUpT.  Hits sustain phase or earlier, setting it up to immediately commence the release
-phase then.
+First, cut vertex list at keyUpT.  This cut will fall during the intentionally super-prolonged sustain time phase, or
+earlier. We want to cause note to immediately commence the release phase. 
 
-> cutForKeyUp            :: DevEnv → DevEnv
-> cutForKeyUp de                           = de & (deVertices .~ vxs'')
+After establishing a drop-dead time (dropT), we use that to - again - cut vertex list. The effect will be to
+immediately enter super-fast (but softened) drop phase that ENDS on dropT. Yes, dropT could be earlier than keyUpI.
+
+> cutVertices            :: DevCutType → Double → DevEnv → DevEnv
+> cutVertices cutType cutT de
+>   | traceIf trace_CV False               = undefined
+>   | otherwise                            = if (not . null) vxsCut
+>                                              then de & (deVertices .~ (vxs ++ added))
+>                                              else de
 >   where
->     fName                                = "cutForKeyup"
+>     fName                                = "cutVertices"
+>     trace_CV                             = T.unwords [fName, T.show (cutType, cutT, length vxsCut)]
 >
->     keyUpT                               = de ^. deKeyUpT
->     dropT                                = de ^. deDropT
 >     release                              = de ^. (deDecayers . dsRelease . dyDelta)
 >
 >     vxsCut                               = takeWhile isEarly (de ^. deVertices)
->                                              where isEarly vx = (vx ^. dvOnsetT) < keyUpT
->     vxs                                  =
->       profess
->         ((not . null) vxsCut)
->         (T.unwords [fName, "nothing left after cut"])
->         (b0 `snoc` interp b1)
+>                                              where isEarly vx = (vx ^. dvOnsetT) < cutT
+>     vxs                                  = dvs `snoc` interp dv
 >       where
->         (b0, b1)                         = deJust fName (unsnoc vxsCut)
+>         (dvs, dv)                        = deJust fName (unsnoc vxsCut)
 >
 >     interp             :: DevVertex → DevVertex
 >     interp dv                            =
 >       let
 >         dT                               = dv ^. dvDeltaT
->         dT'                              = max minDeltaT (keyUpT - (dv ^. dvOnsetT))
+>         dT'                              = max minDeltaT (cutT - (dv ^. dvOnsetT))
 >         ratio                            = dT' / dT
 >         dA                               = (dv ^. dvAmp1) - (dv ^. dvAmp0)
 >         newA                             = (dv ^. dvAmp0) + (ratio * dA)
@@ -626,25 +638,26 @@ phase then.
 >         dv & (dvDeltaT .~ dT')
 >            . (dvAmp1 .~ newA)
 >
->     vertLast                             = notracer "vertLast" $ last vxs
+>     vertLast                             = last vxs
 >     ampLast                              = vertLast ^. dvAmp1
 >     onset                                = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
 >                                            -- WOX release cannot be right
->     vxs'                                 = vxs `snoc` DevVertex Stack onset release ampLast 0
->     vxs''                                = vxs' `snoc` DevVertex Fluff dropT 1 0 0
+>     added                                =
+>       [  DevVertex Stack onset release ampLast 0
+>        , DevVertex Fluff (onset + release) 1 0 0 ]
 >
 > proposeSegments        :: DevEnv → Maybe DevEnv
 > proposeSegments de                       = Just $ de & (deSegments .~ Segments (0 : amps) deltaTs)
 >   where
 >     dvxs                                 = de ^. deVertices
->     (amps, deltaTs)                      = (map _dvAmp1 dvxs, map _dvDeltaT dvxs)
+>     (amps, deltaTs)                      = tracer "amps, deltas" (map _dvAmp1 dvxs, map _dvDeltaT dvxs)
 
 Exploit symmetry of: L and R, volumeEnv and modulationEnv =============================================================
 The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones and apply back to reconL and/or reconR
 
-> armDevEnvs             :: Double → (Recon, Maybe Recon)
+> armDevEnvs             :: Double → TimeFrame → (Recon, Maybe Recon)
 >                           → (Double, ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv)))
-> armDevEnvs keyUpT (reconL, mreconR)      = (dropT, arms)
+> armDevEnvs keyUpT tf (reconL, mreconR)   = (dropT, arms)
 >   where
 >     envsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
 >     envsR                                = fromMaybe (Nothing, Nothing) updated
@@ -656,27 +669,25 @@ The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones and a
 >       in
 >         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
 >
->     dropT              :: Double         = maximum [  keyUpT
+>     softDropT          :: Double         = maximum [  keyUpT
 >                                                     , maybe 0 _deDropT (arms ^. _1 .  _1)
 >                                                     , maybe 0 _deDropT (arms ^. _1 .  _2)
 >                                                     , maybe 0 _deDropT (arms ^. _2 .  _1)
 >                                                     , maybe 0 _deDropT (arms ^. _2 .  _2) ]
+>
+>     dropT                                = if tf ^. tfLooping
+>                                              then softDropT
+>                                              else tf ^. tfSecsToPlay
 >
 > applyArms              :: ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv))
 >                           → (Recon, Maybe Recon) → (Recon, Maybe Recon)
 > applyArms (envsL, envsR) (reconL, mreconR)
 >                                          = (reconL', mreconR')
 >   where
->     envsL'                               = envsL & both %~ dropIt
->     envsR'                               = envsR & both %~ dropIt
->
->     dropIt             :: Maybe DevEnv → Maybe DevEnv
->     dropIt menv                          = menv >>= proposeSegments
->
->     reconL'                              = reconL & rVolAndModEnv .~ envsL'
+>     reconL'                              = reconL & rVolAndModEnv .~ envsL
 >     mreconR'                             =
 >       let
->         assign reconR                    = Just (reconR & rVolAndModEnv .~ envsR')
+>         assign reconR                    = Just (reconR & rVolAndModEnv .~ envsR)
 >       in
 >         mreconR >>= assign
   
@@ -706,19 +717,19 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     ssignal            :: SlwSF () Double
 >     ssignal                              =
 >       proc () → do
->         slw ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
+>         slw ← envLineSeg (segs ^. sAmps) (segs ^. sDeltaTs)                  ⤙ ()
 >         outA ⤙ slw
 >
 >     csignal            :: CtrSF () Double
 >     csignal                              =
 >       proc () → do
->         ctr ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
+>         ctr ← envLineSeg (segs ^. sAmps) (segs ^. sDeltaTs)                  ⤙ ()
 >         outA ⤙ ctr
 >
 >     asignal            :: AudSF () Double
 >     asignal                              =
 >       proc () → do
->         aud ← envLineSeg segs.sAmps segs.sDeltaTs ⤙ ()
+>         aud ← envLineSeg (segs ^. sAmps) (segs ^. sDeltaTs)                  ⤙ ()
 >         outA ⤙ aud
 >
 >     slwR, ctrR, audR   :: Bool
@@ -769,7 +780,7 @@ We realize/discretize the envelope's signal. The resulting block is checked for 
 >     , "dropT="      <> T.show (de ^. deDropT)    <> "\n"
 >     , "fixed="      <> T.show (de ^. deFixed)    <> "\n"
 >     , "decayers="   <> T.show (de ^. deDecayers) <> "\n"
->     , "verts,amps"  <> T.show (length $ de ^. deVertices), T.show (length (de ^. deSegments).sAmps)
+>     , "verts,amps"  <> T.show (length $ de ^. deVertices), T.show (length (de ^. deSegments . sAmps))
 >     ]
 
 The End

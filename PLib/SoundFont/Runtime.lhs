@@ -241,7 +241,7 @@ zone selection for rendering ===================================================
 >       | otherwise                        = Right (pzL, pzR)
 >       where
 >         fName                            = T.unwords [fName_, "eyeOnTheFly"]
->         trace_EOTF                       = T.unwords [fName, T.show (spL, spR), sm.smashTag]
+>         trace_EOTF                       = T.unwords [fName, T.show (spL, spR), perI.piChanges.cnName]
 >
 >         sm                               = perI.pSmashing
 >         (index1, index2)                 = noteVKAsCoords notevk

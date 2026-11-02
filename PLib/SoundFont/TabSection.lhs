@@ -151,7 +151,7 @@ Logic --------------------------------------------------------------------------
 >       let
 >         newRow                           = TabRow side VB.empty
 >       in
->         tab & (tiRows %~ flip snoc newRow)
+>         tab & (tiRows %~ mappend [newRow])
 >             . (tiCursor .~ 0)
 >     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
 >     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap (Just tItem)
@@ -192,7 +192,7 @@ Logic --------------------------------------------------------------------------
 >     cell                                 = cell_ & (cellStart .~ (tab ^. tiCursor))
 >     updatedRow                           = last (tab ^. tiRows) & (rowCells %~ (`VB.snoc` cell))
 >   in
->     tab & (tiRows %~ (flip snoc updatedRow . init))
+>     tab & (tiRows %~ (mappend [updatedRow] . init))
 >         & (tiCursor +~ (cell ^. cellStyle . cellWidth))
 
 Boilerplate helpers ---------------------------------------------------------------------------------------------------
