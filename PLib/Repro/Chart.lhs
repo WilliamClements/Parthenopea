@@ -83,7 +83,7 @@ Chart ==========================================================================
 >         return True
 >   where
 >     mdsig                                = envAsDiscreteSig clockRate de
->     nPoints            :: Int            = round $ clockRate * (de ^. deDropT)
+>     nPoints            :: Int            = round $ clockRate * (de ^. deDropT + minUseful {- WOX -})
 >
 > chartDiscreteSig       :: Double → Int → DiscreteSig Double → Text → IO Bool
 > chartDiscreteSig clockRate nPoints dsig tag

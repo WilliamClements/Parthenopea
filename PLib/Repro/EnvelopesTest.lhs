@@ -46,7 +46,7 @@ Envelopes-related tests ========================================================
 >   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv keyUpT . prepareDevEnv) deBase)
 >   where
 >     fSusLevel                            = 0.75
->     keyUpT                               = 55 * minUseful
+>     keyUpT                               = 100 * minUseful
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv

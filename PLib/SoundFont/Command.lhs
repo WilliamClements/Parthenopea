@@ -82,8 +82,8 @@ The next layer down is the Runtime
 >     (TIO.putStrLn $ T.unwords [T.show nSkipped, "midi(s) skipped for errors"])
 >   let allSongs                           = isongs ++ msongs
 >   do
->     songs                             ← mapM captureSong allSongs
->     let nLen                          = length songs
+>     songs                                ← mapM captureSong allSongs
+>     let nLen                             = length songs
 >
 >     CM.when (20 < nLen && not (null sf2s)) runUnitTests
 >

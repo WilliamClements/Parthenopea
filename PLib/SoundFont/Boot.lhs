@@ -960,7 +960,7 @@ To build the map
 >     rebased            :: LazyI PreZone                {- [BagIndex → pz]                        -}
 >     rebased                              = LazyI.foldlWithKey rebase pzdb pzdb
 >       where
->         rebase pzdb k pz                    =
+>         rebase pzdb k pz                 =
 >           let
 >             bang leadI                   = LazyI.update change k pzdb
 >                                              where change _ = Just pz{pzWordI = fromIntegral leadI}
@@ -991,8 +991,8 @@ match task =====================================================================
 >         LazyI.foldl' computeFF Lazy.empty (fWork ^. fwZRecs)    
 
 shrink task ===========================================================================================================
-          Accounts for pairing activity-caused invalidations; when instrument includes unowned zones, below causes
-          smashups to be recalculated (in later pass).
+          Accounts for pairing activity-caused invalidations; when instrument includes unowned zones, below
+          invalidates smashups to be lazily recalculated (in later pass).
 
 > shrinkTaskIf _ _ fWork                   = fWork & fwZRecs %~ LazyI.map shrinker
 >   where

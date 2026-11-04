@@ -151,7 +151,7 @@ Logic --------------------------------------------------------------------------
 >       let
 >         newRow                           = TabRow side VB.empty
 >       in
->         tab & (tiRows %~ mappend [newRow])
+>         tab & (tiRows %~ flip snoc newRow)
 >             . (tiCursor .~ 0)
 >     eat tab (Unblocked t) _              = addCell tab (tcUnblocked t)
 >     eat tab (Under ts tCap tItem) _      = underCaption tab ts tCap (Just tItem)
@@ -159,15 +159,23 @@ Logic --------------------------------------------------------------------------
 > underCaption           :: TabSection → TabSection → Text → Maybe Text → TabSection
 > underCaption tab tabSrc tCap mtItem      = addCell tab' newCell
 >   where
->     fName                                = "Under"
+>     fName                                = "underCaption"
 >
 >     (ix, jx)                             =
 >       fromMaybe
 >         (invokeError $ T.unwords [fName, "Broken caption link in a TabSection", tCap, tItem])
 >         (tCap `Map.lookup` (tabSrc ^. tiCellMap))
 >
->     linkRow                              = (tabSrc ^. tiRows) !! ix
->     linkCell                             = (linkRow ^. rowCells) VB.! jx
+>     linkRow                              =
+>       profess
+>         ((not . null) (tabSrc ^. tiRows))
+>         (T.unwords [fName, "no rows"])
+>         ((tabSrc ^. tiRows) !! ix)
+>     linkCell                             =
+>       profess
+>         ((not . null) (linkRow ^. rowCells))
+>         (T.unwords [fName, "no cells"])
+>         (linkRow ^. rowCells) VB.! jx
 >
 >     diff                                 = (linkCell ^. cellStart) - (tab ^. tiCursor)
 >
@@ -192,7 +200,7 @@ Logic --------------------------------------------------------------------------
 >     cell                                 = cell_ & (cellStart .~ (tab ^. tiCursor))
 >     updatedRow                           = last (tab ^. tiRows) & (rowCells %~ (`VB.snoc` cell))
 >   in
->     tab & (tiRows %~ (mappend [updatedRow] . init))
+>     tab & (tiRows %~ (flip snoc updatedRow . init))
 >         & (tiCursor +~ (cell ^. cellStyle . cellWidth))
 
 Boilerplate helpers ---------------------------------------------------------------------------------------------------

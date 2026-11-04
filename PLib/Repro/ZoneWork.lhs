@@ -11,6 +11,7 @@ October 5, 2026
 >
 > import Control.Lens
 > import qualified Data.Audio              as A
+> import Data.Text ( Text )
 > import Euterpea.Music
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility
@@ -45,12 +46,13 @@ October 5, 2026
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
 >      , _deKeyUpT       :: Double
+>      , _deSustainT     :: Double
 >      , _deDropT        :: Double
 >      , _deVertices     :: [DevVertex]
 >      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
 > initDevEnv, defDevEnv  :: EnvType → DevEnv
-> initDevEnv envType                       = DevEnv envType 0 defDeltas defDecayers 0 0 [] defSegments
+> initDevEnv envType                       = DevEnv envType 0 defDeltas defDecayers 0 0 0 [] defSegments
 > defDevEnv                                = initDevEnv
 > getModTriple           :: EnvType → Maybe ModTriple
 > getModTriple envType                     =
@@ -60,18 +62,23 @@ October 5, 2026
 >
 > data DevConnex where
 >   Stack                :: DevConnex
->   Padded               :: Double → DevConnex
+>   Inferred             :: DevConnex
 >   Fluff                :: DevConnex
 >   deriving (Eq, Show)
 >
 > data DevVertex where
 >   DevVertex            ::
->     {  _dvConnex       :: DevConnex
+>     {  _dvWhich        :: Text
+>      , _dvConnex       :: DevConnex
 >      , _dvOnsetT       :: Double
 >      , _dvDeltaT       :: Double
 >      , _dvAmp0         :: Double  
 >      , _dvAmp1         :: Double} → DevVertex
->   deriving (Eq, Show)
+>   deriving Eq
+> instance Show DevVertex where
+>   show (DevVertex which connex onset deltaT amp0 amp1)
+>                                          =
+>     unwords ["DevVertex", show which, show connex, "onset=", show onset, "deltaT=", show deltaT, "amp0=", show amp0, "amp1=", show amp1]
 >
 > data DevCutType                          =
 >   CutSoft | CutHard
@@ -101,7 +108,8 @@ October 5, 2026
 > defApplied             :: AppliedLimits
 > defApplied                               = AppliedLimits 0 0 0 0
 
-Recon is the reconciliation of sample header and zone.
+Recon is the reconciliation of sample header (independent of Instrument) and zone (direct dependent of Instrument)
+It is the basis of rendering a note. 
 
 > data Recon                               =
 >   Recon {
@@ -133,7 +141,7 @@ Recon is the reconciliation of sample header and zone.
 >     t                                    = dv ^. dvDeltaT
 >     extract            :: DevConnex → Double → Double
 >     extract Stack tIn                    = tIn
->     extract (Padded p) tIn               = tIn - p
+>     extract Inferred tIn                 = tIn
 >     extract Fluff _                      = 0
 >   in
 >     max minDeltaT (extract x t)

@@ -196,7 +196,7 @@ Returns the amplitude ratio
 
 Returns the amplitude
 
-> toSustainLevel         :: ∀ a . (Integral a, Show a) => Maybe a → EnvType → Double
+> toSustainLevel         :: ∀ a . (Integral a, Show a) ⇒ Maybe a → EnvType → Double
 > toSustainLevel iS envType                =
 >   if envType == VolumeEnv
 >     then fromAttenuation jS

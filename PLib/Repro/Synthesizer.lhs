@@ -54,7 +54,6 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     trace_EB                             =
 >       T.unwords [fName, "notevk="       <>  T.show notevk
 >                       , "dur="          <>  T.show dur
->                       , "dropT="        <>  T.show dropT
 >                       , "numPoints="    <>  T.show numPoints
 >                       , "freqRatio="    <>  T.show freqRatio
 >                       , "sr="           <>  T.show sr
