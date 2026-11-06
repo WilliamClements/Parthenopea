@@ -14,6 +14,7 @@ June 22, 2024
 > import PLib.Repro.Chart
 > import PLib.Repro.Zone
 > import PLib.Repro.ZoneWork
+> import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
 
 Envelopes-related tests ===============================================================================================
@@ -49,10 +50,23 @@ Envelopes-related tests ========================================================
 >
 > de0, de1, de2          :: DevEnv
 >
-> de0                                      = makeDevEnv VolumeEnv 0.0 0.0 0.0 0.0 0.0 0.0
+> de0                                      =
+>   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv defSynthSwitches keyUpT . prepareDevEnv) deBase)
+>   where
+>     fSusLevel                            = 0.75
+>     keyUpT                               = 300 * minUseful
+>     deBase                               =
+>       makeDevEnv
+>         VolumeEnv
+>         fSusLevel
+>         (10 * minUseful)
+>         (20 * minUseful)
+>         (40 * minUseful)
+>         (20 * minUseful)
+>         (20 * minUseful)
 >
 > de1                                      =
->   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv keyUpT . prepareDevEnv) deBase)
+>   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv defSynthSwitches keyUpT . prepareDevEnv) deBase)
 >   where
 >     fSusLevel                            = 0.75
 >     keyUpT                               = 100 * minUseful
@@ -67,7 +81,7 @@ Envelopes-related tests ========================================================
 >         (20 * minUseful)
 >
 > de2                                      =
->   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv keyUpT . prepareDevEnv) deBase)
+>   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv defSynthSwitches keyUpT . prepareDevEnv) deBase)
 >   where
 >     fSusLevel                            = 0.25
 >     keyUpT                               = 0.5

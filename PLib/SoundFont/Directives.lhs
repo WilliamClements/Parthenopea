@@ -66,7 +66,8 @@ configuration ("Directives") ===================================================
 >   , chorusDepth        :: !Double
 >   , noStereoNoPan      :: !Bool
 >   , normalizingOutput  :: !Bool
->   , vetEnvelopes       :: !Bool}
+>   , vetEnvelopes       :: !Bool
+>   , dropFraction       :: !Rational}
 >   deriving (Eq, Show)
 
 useLFO
@@ -94,6 +95,7 @@ useLFO
 >     True
 >     True
 >     True
+>     0
 >
 > data Directives                          =
 >   Directives {
@@ -173,6 +175,7 @@ Client to specify Directives overrides, especially "client". ===================
 >   (sw.useModulators || not sw.useDefModulators)
 >   && inARange (0.1, 100) sw.chorusRate
 >   && inARange (0.00001, 1.1) sw.chorusDepth
+>   && inARange (0, 1) sw.dropFraction
 
 Remarks on directives and defaults 18-Mar-2026:
 

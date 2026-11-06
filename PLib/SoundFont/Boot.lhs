@@ -218,31 +218,39 @@ smell task =====================================================================
           create sample header partner map
           - note: all successful non-linkless PreZone pairings map their L and R to these shdr partners
 
-> smellTaskIf _ _ fWork                    = fWork & (fwPairing . fwSamplePairings) .~ partnerMap
+> smellTaskIf _ _ fWork                    = fWork & ((fwPairing . fwSamplePairings) .~ partnerMap)
+>                                                  . (fwRd .~ rdOut)
 >   where
+>     fName                                = "smellTaskIf"
+>
 >     partnerMap         :: IntMap Int                   {- [SampleIndex → SampleIndex]            -}
->     partnerMap                           = Map.foldlWithKey smell IntMap.empty allLeft
->                                              where allLeft = Map.filter isLeftPS (fWork ^. fwPreSamples)
+>     (partnerMap, rdOut)                  =
+>       let
+>         ftuple                           = (IntMap.empty, fWork ^. fwRd)
+>         allLeft                          = Map.filter isLeftPS (fWork ^. fwPreSamples)
+>       in
+>         Map.foldlWithKey (uncurry smell) ftuple allLeft
 >
->     smell              :: IntMap Int → PreSampleKey → PreSample → IntMap Int
->     smell m presk pres                   = maybe m enter mback
->       where
->         enter siEnter                    = IntMap.insert siIn siEnter m
->
+>     smell              :: IntMap Int → ResultDispositions → PreSampleKey → PreSample → (IntMap Int, ResultDispositions)
+>     smell m rdFold preskIn pres          =
+>       let
 >         siIn, siOut    :: Int
->         siIn                             = fromIntegral presk.pskwSampleIndex
+>         siIn                             = fromIntegral preskIn.pskwSampleIndex
 >         siOut                            = fromIntegral (effPSShdr pres).sampleLink
->
->         mback_         :: Maybe PreSample
->                                          =
->           presk{pskwSampleIndex = fromIntegral siOut} `Map.lookup` (fWork ^. fwPreSamples)
->         mback          :: Maybe Int      = mback_ >>= backOk
->
->         backOk         :: PreSample → Maybe Int
+>         preskOut                         = preskIn{pskwSampleIndex = fromIntegral siOut}
+>         mpresOut                         = preskOut `Map.lookup` (fWork ^. fwPreSamples)
+>         backOk         :: PreSample → Maybe Bool
 >         backOk opres                     =
 >           if isRightPS opres && fromIntegral (effPSShdr opres).sampleLink == siIn
->             then Just siOut
+>             then Just True
 >             else Nothing
+>         doPartner             :: Bool    = isJust $ mpresOut >>= backOk
+>         ssFrom                           = [Scan Modified Paired fName (T.show siOut)] 
+>         ssTo                             = [Scan Modified Paired fName (T.show siIn)] 
+>       in
+>         if doPartner
+>           then (IntMap.insert siIn siOut m, (dispose preskIn ssFrom . dispose preskOut ssTo) rdFold)
+>           else (m, rdFold)
 
 instrument task =======================================================================================================
           instantiate InstZoneRecord per Instrument

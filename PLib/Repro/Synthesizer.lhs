@@ -76,8 +76,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     sr                 :: Double         = profess
 >                                              (isNothing mreconR || ((reconL ^. rSampleRate) == (reconR ^. rSampleRate)))
 >                                              (T.unwords [fName, "unmatched L and R sample rates", T.show (reconL ^. rSampleRate, reconR ^. rSampleRate)])
->                                              reconL ^. rSampleRate     
->     numPoints          :: Double         = fromIntegral (reconL ^. rApplied).rEnd - fromIntegral (reconL ^. rApplied).rStart
+>                                              (reconL ^. rSampleRate)
+>     numPoints          :: Double         = fromIntegral $ reconL ^. (rApplied . rEnd) - (reconL ^. (rApplied . rStart))
 >
 >     looping            :: Bool           = fromRational dur > secsSampled
 >                                            && ((reconL ^. rSampleMode) /= A.NoLoop)
@@ -88,7 +88,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         (if looping then dropT else secsSampled)
 >         looping
 >
->     (dropT, arms)                        = armDevEnvs (fromRational dur) tf (reconL, mreconR)
+>     (dropT, arms)                        = armDevEnvs sw (fromRational dur) tf (reconL, mreconR)
 >     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
 >
 > eutSynthesize          :: ∀ p . Clock p ⇒
@@ -184,11 +184,11 @@ Each Midi note, fully specified, comes here to be synthesized.
 >
 >     pumpMonoSample                       =
 >       proc pos                           → do
->         let pos'       :: Double         = fromIntegral (a.rEnd - a.rStart) * pos
+>         let pos'       :: Double         = fromIntegral (a ^. rEnd - a ^. rStart) * pos
 >         let ix         :: Int            = truncate pos'
 >         let offset     :: Double         = pos' - fromIntegral ix
 >
->         let a1L                          = samplePointInterp offset (fromIntegral a.rStart + ix)
+>         let a1L                          = samplePointInterp offset (a ^. rStart + ix)
 >         outA                             ⤙ a1L * ampL
 >       where
 >         a                                = reconL ^. rApplied
@@ -199,12 +199,12 @@ Each Midi note, fully specified, comes here to be synthesized.
 >
 >     pumpStereoSample                     =
 >       proc pos                           → do
->         let pos'       :: Double         = fromIntegral (appliedL.rEnd - appliedL.rStart) * pos
+>         let pos'       :: Double         = fromIntegral (appliedL ^. rEnd - appliedL ^. rStart) * pos
 >         let ix         :: Int            = truncate pos'
 >         let offset     :: Double         = pos' - fromIntegral ix
 >
->         let a1L        :: Double         = samplePointInterp offset (appliedL.rStart + ix) 
->         let a1R        :: Double         = samplePointInterp offset (appliedR.rStart + ix)
+>         let a1L        :: Double         = samplePointInterp offset (appliedL ^. rStart + ix)
+>         let a1R        :: Double         = samplePointInterp offset (appliedR ^. rStart + ix)
 >         outA                             ⤙ (a1L * ampL, a1R * ampR)
 >       where
 >         reconR                           = deJust fName mreconR

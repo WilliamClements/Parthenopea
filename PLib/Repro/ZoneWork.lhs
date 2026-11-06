@@ -100,10 +100,10 @@ October 5, 2026
 >
 > data AppliedLimits                       =
 >   AppliedLimits {
->     rStart             :: !Int
->   , rEnd               :: !Int
->   , rLoopStart         :: !Int
->   , rLoopEnd           :: !Int}
+>     _rStart            :: !Int
+>   , _rEnd              :: !Int
+>   , _rLoopStart        :: !Int
+>   , _rLoopEnd          :: !Int}
 >   deriving (Eq, Show)
 > defApplied             :: AppliedLimits
 > defApplied                               = AppliedLimits 0 0 0 0
@@ -125,6 +125,7 @@ It is the basis of rendering a note.
 >   , _rEffects          :: Maybe Effects}
 >   deriving Eq
 >
+> makeLenses ''AppliedLimits
 > makeLenses ''Decayer
 > makeLenses ''Decayers
 > makeLenses ''DevEnv

@@ -51,6 +51,7 @@ February 15, 2026
 > import Control.Applicative
 > import Control.Lens
 > import qualified Data.Audio              as A
+> import qualified Data.Bifunctor          as BF
 > import Data.Foldable
 > import qualified Data.IntMap.Lazy        as LazyI
 > import Data.IntSet ( IntSet )
@@ -281,19 +282,24 @@ February 15, 2026
 >
 >     rOk                                  = okRange kLim && okRange vLim
 >     okRange (j, k)                       = (0 <= j) && j <= k && k < qMidiWord128
->
+
+Map a sample's index (time) range, including the loop indices, into the unit interval.
+This simplifies life for eutDriver.
+
 > normalizeLooping       :: Recon → (Double, Double)
 > normalizeLooping r                       = ((loopst - fullst) / denom, (loopen - fullst) / denom)
 >   where
->     a                                    = r ^. rApplied
->     (fullst, fullen)                     = (fromIntegral a.rStart, fromIntegral a.rEnd)                        
->     fullst, fullen, loopst, loopen, denom
+>     a                  :: AppliedLimits  = r ^. rApplied
+>
+>     denom, fullen, fullst, loopen, loopst
 >                        :: Double
->     (loopst, loopen)                     = (fromIntegral a.rLoopStart, fromIntegral a.rLoopEnd)
+>
+>     (fullst, fullen)                     = BF.bimap fromIntegral fromIntegral (a ^. rStart, a ^. rEnd)                        
+>     (loopst, loopen)                     = BF.bimap fromIntegral fromIntegral (a ^. rLoopStart, a ^. rLoopEnd)
 >     denom                                = fullen - fullst
 
 reconcile zone and sample header ======================================================================================
-   squirrel away Recon for later use
+   resolveRecon squirrels away a Recon for later retrieval by receiveRecon
 
 > receiveRecon           :: SynthSwitches → PreZone → NoteVK → Recon
 > receiveRecon sw pz notevk                =
@@ -543,9 +549,9 @@ for every note starts there, with the new input of keyUpT's value. At the end we
 > proposeVertices        :: DevEnv → DevEnv
 > proposeVertices de                       = de & (deVertices .~ vxs)
 >   where
->     vxs                                  = snd $ foldl' sumUp (0, []) segInit
+>     vxs                                  = snd $ foldl' derive (0, []) segInit
 >
->     sumUp (onset, dvs) (which, connex, a0, deltaT, a1)
+>     derive (onset, dvs) (which, connex, a0, deltaT, a1)
 >                                          =
 >       let
 >         newDV                            = DevVertex which connex onset deltaT a0 a1
@@ -569,8 +575,8 @@ for every note starts there, with the new input of keyUpT's value. At the end we
 
 After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs, if they exist; propose Segments.
 
-> layoutDevEnv           :: Double → Maybe DevEnv → Maybe DevEnv
-> layoutDevEnv keyUpT deIn                 = deIn >>= Just . layout
+> layoutDevEnv           :: SynthSwitches → Double → Maybe DevEnv → Maybe DevEnv
+> layoutDevEnv sw keyUpT deIn              = deIn >>= Just . layout
 >   where
 >     fName                                = "layoutDevEnv"
 >
@@ -612,7 +618,11 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs, if they 
 >         addUp soFar dv                   = soFar + getElapsed dv
 >       in
 >         de & (deDropT .~ myDrop)
->     cutAtDrop de                         = cutVertices CutHard (de ^. deDropT - minUseful) de
+>     cutAtDrop de                         =
+>       let
+>         undrop                           = max minDeltaT ((de ^. deDropT - de ^. deKeyUpT) * fromRational sw.dropFraction)
+>       in
+>         cutVertices CutHard (de ^. deDropT - undrop) de
 
 First, cut vertex list at keyUpT.  This cut will fall during conceptually-infinite-at-that-point sustain phase, or
 earlier. We want to cause note to immediately commence the release phase, decaying at the specified rate. 
@@ -623,18 +633,19 @@ immediately enter super-fast (but softened) drop phase that ENDS on dropT. Yes, 
 > cutVertices            :: DevCutType → Double → DevEnv → DevEnv
 > cutVertices cutType cutT de
 >   | traceIf trace_CV False               = undefined
->   | otherwise                            = if (not . null) vxsCut
->                                              then de & (deVertices .~ (vxs ++ added))
->                                              else de
+>   | otherwise                            = de & (deVertices .~ (vxs ++ added))
 >   where
 >     fName                                = "cutVertices"
 >     trace_CV                             = T.unwords [fName, T.show (cutType, cutT, length vxsCut)]
 >
+
+Since cutT > 0 and first onset is 0, we are guaranteed to have at least one vertex in vxsCut. 
+
 >     vxsCut                               = takeWhile qualify (de ^. deVertices)
 >                                              where qualify vx =    (vx ^. dvOnsetT) < cutT
->                                                                 -- WOX || (vx ^. dvConnex) == Inferred
->     (cinit, clast)                       = fromJust (unsnoc vxsCut)
->     vxs                                  = cinit ++ [interp clast]
+>                                                                 && (vx ^. dvConnex) /= Fluff
+>     (cinit, clast)                       = deJust fName (unsnoc vxsCut)
+>     vxs                                  = snoc cinit (interp clast)
 >
 >     interp             :: DevVertex → DevVertex
 >     interp dv                            =
@@ -667,15 +678,16 @@ immediately enter super-fast (but softened) drop phase that ENDS on dropT. Yes, 
 Exploit symmetry of: L and R, volumeEnv and modulationEnv =============================================================
 The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones and apply back to reconL and/or reconR
 
-> armDevEnvs             :: Double → TimeFrame → (Recon, Maybe Recon)
+> armDevEnvs             :: SynthSwitches → Double → TimeFrame → (Recon, Maybe Recon)
 >                           → (Double, ((Maybe DevEnv, Maybe DevEnv), (Maybe DevEnv, Maybe DevEnv)))
-> armDevEnvs keyUpT tf (reconL, mreconR)   = (dropT, (armsL, armsR))
+> armDevEnvs sw keyUpT tf (reconL, mreconR)
+>                                          = (dropT, (armsL, armsR))
 >   where
->     armsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv keyUpT)
+>     armsL                                = (reconL ^. rVolAndModEnv) & (both %~ layoutDevEnv sw  keyUpT)
 >     armsR                                = fromMaybe (Nothing, Nothing) updated
 >     updated                              =
 >       let
->         doBoth arms                      = Just (arms & (both %~ layoutDevEnv keyUpT))
+>         doBoth arms                      = Just (arms & (both %~ layoutDevEnv sw keyUpT))
 >       in
 >         mreconR >>= (Just . _rVolAndModEnv) >>= doBoth
 >
