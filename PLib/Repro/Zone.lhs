@@ -285,7 +285,7 @@ February 15, 2026
 > normalizeLooping       :: Recon → (Double, Double)
 > normalizeLooping r                       = ((loopst - fullst) / denom, (loopen - fullst) / denom)
 >   where
->     a                                    = r.rApplied
+>     a                                    = r ^. rApplied
 >     (fullst, fullen)                     = (fromIntegral a.rStart, fromIntegral a.rEnd)                        
 >     fullst, fullen, loopst, loopen, denom
 >                        :: Double
@@ -301,7 +301,7 @@ reconcile zone and sample header ===============================================
 >     recon                                = deJust "receiveRecon" pz.pzRecon
 >     z                                    = pz.pzSFZone
 >   in
->     recon{rEffects = Just $ deriveEffects sw (recon ^. rM8n) z.zChorus z.zReverb z.zPan notevk}
+>     recon & (rEffects ?~ deriveEffects sw (recon ^. rM8n) z.zChorus z.zReverb z.zPan notevk)
 >
 > resolvePreZone         :: SynthSwitches → PreZone → Recon
 > resolvePreZone sw pz
@@ -309,7 +309,7 @@ reconcile zone and sample header ===============================================
 >   | otherwise                            = reconL
 >   where
 >     fName                                = "resolvePreZone"
->     trace_RPZ                            = T.unwords [fName, T.show zd, T.show (rApplied reconL)]
+>     trace_RPZ                            = T.unwords [fName, T.show zd, T.show (reconL ^. rApplied)]
 >
 >     zd                                   = pz.pzDigest
 >     z                                    = pz.pzSFZone

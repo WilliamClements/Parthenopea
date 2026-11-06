@@ -61,6 +61,7 @@ October 8, 2025
 error wrappers ========================================================================================================
   "crash file + line number" will not be shown by default, so consider documenting more in the Text
 
+> {-# INLINE profess #-}
 > profess                :: Bool → Text → a → a
 > profess assertion msg something          = if not assertion
 >                                              then invokeError (T.unwords ["Failed assertion --", msg])
@@ -69,6 +70,7 @@ error wrappers =================================================================
 > invokeError            :: Text → a
 > invokeError text                         = error $ T.unpack text
 >
+> {-# INLINE deJust #-}
 > deJust                 :: ∀ a. Text → Maybe a → a
 > deJust tag item                          = profess
 >                                              (isJust item)
@@ -80,6 +82,7 @@ ranges/numerics ================================================================
 > accommodate            :: Ord n ⇒ (n, n) → n → (n, n)
 > accommodate (xmin, xmax) newx            = (min xmin newx, max xmax newx)
 >
+> {-# INLINE clip #-}
 > clip                   :: Ord n ⇒ (n, n) → n → n
 > clip (lower, upper) val                  = min upper (max lower val)
 >

@@ -516,9 +516,8 @@ tournament starts here =========================================================
 >           where
 >             shdr                         = effPZShdr pz
 >             zd                           = pz.pzDigest
->             score                        = sampleSize / fromIntegral shdr.sampleRate
+>             score      :: Double         = sampleSize / fromIntegral shdr.sampleRate
 >
->             sampleSize :: Double
 >             sampleSize                   = fromIntegral $ xEnd - xStart
 >               where
 >                 xStart :: Word           = shdr.start + fromIntegral zd.zdStart

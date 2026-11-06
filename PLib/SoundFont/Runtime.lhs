@@ -10,6 +10,7 @@ February 1, 2025
 >          buildRuntime
 >        , SFRuntime(..) ) where
 >
+> import Control.Lens hiding ( element )
 > import qualified Control.Monad           as CM
 > import qualified Data.Bifunctor          as BF
 > import qualified Data.IntMap.Lazy        as LazyI
@@ -36,6 +37,7 @@ February 1, 2025
 > import PLib.Repro.Smashing
 > import PLib.Repro.Synthesizer ( eutBridge )
 > import PLib.Repro.Zone
+> import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Boot
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
@@ -218,8 +220,8 @@ define signal functions and instrument maps to support rendering ===============
 >             reconL                       = receiveRecon sw pzL notevk
 >             reconR                       = receiveRecon sw pzR notevk
 >
->             copyRoot r1 r2               = r2{rRootKey                    = r1.rRootKey
->                                              , rPitchCorrection           = r1.rPitchCorrection}
+>             copyRoot r1 r2               = r2 & (rRootKey         .~ (r1 ^. rRootKey))
+>                                               . (rPitchCorrection .~ (r1 ^. rPitchCorrection))
 
 zone selection for rendering ==========================================================================================
 

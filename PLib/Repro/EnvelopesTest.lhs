@@ -1,4 +1,5 @@
 > {-# LANGUAGE OverloadedStrings #-}
+> {-# LANGUAGE UnicodeSyntax #-}
 
 EnvelopesTest
 William Clements
@@ -7,6 +8,8 @@ June 22, 2024
 > module PLib.Repro.EnvelopesTest ( envelopesTests ) where
 >
 > import Data.Maybe
+> import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import PLib.Repro.Chart
 > import PLib.Repro.Zone
@@ -15,34 +18,40 @@ June 22, 2024
 
 Envelopes-related tests ===============================================================================================
 
-> testDe1Envelope
+> keyUpMissesEverything
+>   , testDe1Envelope
 >   , testDe2Envelope
 >   , testLongNoteEnvelope
 >   , testShortNoteEnvelope
 >                        :: IO Bool
 >
 > envelopesTests         :: [IO Bool]
-> envelopesTests                           = [ testDe1Envelope
->                                            , testDe2Envelope
->                                            , testLongNoteEnvelope
->                                            , testShortNoteEnvelope]
+> envelopesTests                           = [ keyUpMissesEverything
+>                                            , testDe1Envelope
+>                                            , testDe2Envelope]
 >
-> testDe1Envelope                          = do
->   TIO.putStrLn $ analyzeDevEnv de1Envelope
->   chartEnvelope "ctrde1" de1Envelope ctrRate
+> testRate                                 = ctrRate
 >
-> testDe2Envelope                          = do
->   TIO.putStrLn $ analyzeDevEnv de2Envelope
->   chartEnvelope "ctrde2" de2Envelope ctrRate
+> testEnvelope           :: DevEnv → Text → IO Bool
+> testEnvelope de name                      = do
+>   TIO.putStrLn $ analyzeDevEnv de
+>   chartEnvelope ("ctr" `T.append` name) de testRate
+>
+> keyUpMissesEverything                    = testEnvelope de0 "keyUpMissesEverything"
+>
+> testDe1Envelope                          = testEnvelope de1 "de1"
+>
+> testDe2Envelope                          = testEnvelope de2 "de2"
 >
 > testLongNoteEnvelope                     = testDe1Envelope -- chartEnvelope "ctrLongNote" eLongNoteEnvelope ctrRate
 >
 > testShortNoteEnvelope                    = testDe1Envelope -- chartEnvelope "slwShortNote" eShortNoteEnvelope slwRate
 >
-> de1Envelope -- , de2Envelope, eLongNoteEnvelope, eShortNoteEnvelope
->                        :: DevEnv
+> de0, de1, de2          :: DevEnv
 >
-> de1Envelope                              =
+> de0                                      = makeDevEnv VolumeEnv 0.0 0.0 0.0 0.0 0.0 0.0
+>
+> de1                                      =
 >   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv keyUpT . prepareDevEnv) deBase)
 >   where
 >     fSusLevel                            = 0.75
@@ -57,7 +66,7 @@ Envelopes-related tests ========================================================
 >         (20 * minUseful)
 >         (20 * minUseful)
 >
-> de2Envelope                              =
+> de2                                      =
 >   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv keyUpT . prepareDevEnv) deBase)
 >   where
 >     fSusLevel                            = 0.25

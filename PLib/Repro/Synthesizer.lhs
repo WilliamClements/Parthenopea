@@ -62,31 +62,25 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     freqRatio, rateRatio, freqFactor, deltaCalc
 >                        :: Double
 >     freqRatio                            =
->       case reconL.rTuning of
+>       case reconL ^. rTuning of
 >         0                                → 1
->         100                              → apToHz reconL.rRootKey / apToHz notevk.vkKey
->         _                                → microtoneRatio (reconL.rRootKey - notevk.vkKey) reconL.rTuning
+>         100                              → apToHz (reconL ^. rRootKey) / apToHz notevk.vkKey
+>         _                                → microtoneRatio (reconL ^. rRootKey - notevk.vkKey) (reconL ^. rTuning)
 >     rateRatio                            = rate (undefined::p) / sr
->     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 reconL.rPitchCorrection
+>     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 (reconL ^. rPitchCorrection)
 >     deltaCalc                            = 1 / (numPoints * freqFactor)
 >
 >     reconR                               = fromJust mreconR
 >     secsSampled                          = numPoints * freqRatio / sr
 >
 >     sr                 :: Double         = profess
->                                              (isNothing mreconR || (reconL.rSampleRate == reconR.rSampleRate))
->                                              (T.unwords [fName, "unmatched L and R sample rates", T.show (reconL.rSampleRate, reconR.rSampleRate)])
->                                              reconL.rSampleRate     
->     numPoints          :: Double         = profess
->                                              (isNothing mreconR || (numPointsL == numPointsR))
->                                              (T.unwords [fName, "unmatched L and R sample sizes", T.show (numPointsL, numPointsR)])
->                                              (fromIntegral numPointsL)
->       where
->         numPointsL     :: Int            = reconL.rApplied.rEnd - reconL.rApplied.rStart
->         numPointsR                       = reconR.rApplied.rEnd - reconR.rApplied.rStart
+>                                              (isNothing mreconR || ((reconL ^. rSampleRate) == (reconR ^. rSampleRate)))
+>                                              (T.unwords [fName, "unmatched L and R sample rates", T.show (reconL ^. rSampleRate, reconR ^. rSampleRate)])
+>                                              reconL ^. rSampleRate     
+>     numPoints          :: Double         = fromIntegral (reconL ^. rApplied).rEnd - fromIntegral (reconL ^. rApplied).rStart
 >
 >     looping            :: Bool           = fromRational dur > secsSampled
->                                            && (reconL.rSampleMode /= A.NoLoop)
+>                                            && ((reconL ^. rSampleMode) /= A.NoLoop)
 >                                            && sw.useLoopSwitching
 >
 >     tf                                   =
@@ -127,7 +121,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >       eutDriver
 >         >>> pumpMonoSample
 >         >>> eutModulate         reconL notevk
->         >>> eutEffectsMono      sw (deJust fName reconL.rEffects)
+>         >>> eutEffectsMono      sw (deJust fName (reconL ^. rEffects))
 >         >>> eutAmplify          tf reconL sweeps notevk
 >
 >     pumpStereo                           =
@@ -137,7 +131,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         eutDriver
 >           >>> pumpStereoSample
 >           >>> modulateStereo
->           >>> eutEffectsStereo    sw (deJust fName reconL.rEffects) (deJust fName reconR.rEffects)
+>           >>> eutEffectsStereo    sw (deJust fName (reconL ^. rEffects)) (deJust fName (reconR ^. rEffects))
 >           >>> ampStereo 
 >     {-# SCC pumpStereo #-}
 >
@@ -197,9 +191,9 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         let a1L                          = samplePointInterp offset (fromIntegral a.rStart + ix)
 >         outA                             ⤙ a1L * ampL
 >       where
->         a                                = reconL.rApplied
+>         a                                = reconL ^. rApplied
 >         cAttenL        :: Double         =
->           fromCentibels (reconL.rAttenuation + evaluateMods ToInitAtten (reconL ^. rM8n).mModsMap notevk)
+>           fromCentibels ((reconL ^. rAttenuation) + evaluateMods ToInitAtten (reconL ^. rM8n).mModsMap notevk)
 >         ampL                             = fromIntegral notevk.vkVel / 100 / cAttenL
 >     {-# SCC pumpMonoSample #-}
 >
@@ -217,9 +211,9 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         m8nL                             = reconL ^. rM8n
 >         m8nR                             = reconR ^. rM8n
 >
->         Recon{rAttenuation = attenL, rApplied = appliedL}
+>         Recon{_rAttenuation = attenL, _rApplied = appliedL}
 >                                          = reconL
->         Recon{rAttenuation = attenR, rApplied = appliedR}
+>         Recon{_rAttenuation = attenR, _rApplied = appliedR}
 >                                          = reconR
 >         Modulation{mModsMap = mmodsL}    = m8nL
 >         Modulation{mModsMap = mmodsR}    = m8nR
@@ -285,7 +279,7 @@ Modulation Signals =============================================================
 >                           → Signal p () ModSignals
 > eutModSignals recon md                   =
 >   proc _                                 → do
->     aL1                                  ← doEnvelope kModEnvL                                   ⤙ ()
+>     aL1                                  ← doEnvelope  kModEnvL                                  ⤙ ()
 >     aL2                                  ← doLFO       kModLfoL                                  ⤙ ()
 >     aL3                                  ← doLFO       kVibLfoL                                  ⤙ ()
 >     let msig                             = ModSignals aL1 aL2 aL3

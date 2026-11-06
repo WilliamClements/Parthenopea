@@ -113,16 +113,16 @@ It is the basis of rendering a note.
 
 > data Recon                               =
 >   Recon {
->     rSampleMode        :: !A.SampleMode
->   , rSampleRate        :: !Double
->   , rApplied           :: !AppliedLimits
->   , rRootKey           :: !AbsPitch
->   , rTuning            :: !Int
->   , rAttenuation       :: !Double
+>     _rSampleMode       :: !A.SampleMode
+>   , _rSampleRate       :: !Double
+>   , _rApplied          :: !AppliedLimits
+>   , _rRootKey          :: !AbsPitch
+>   , _rTuning           :: !Int
+>   , _rAttenuation      :: !Double
 >   , _rVolAndModEnv     :: (Maybe DevEnv, Maybe DevEnv)
->   , rPitchCorrection   :: Maybe Double
+>   , _rPitchCorrection  :: Maybe Double
 >   , _rM8n              :: Modulation
->   , rEffects           :: Maybe Effects}
+>   , _rEffects          :: Maybe Effects}
 >   deriving Eq
 >
 > makeLenses ''Decayer
