@@ -133,7 +133,7 @@ Logic --------------------------------------------------------------------------
 >     fName                                = "runSteps"
 >
 > continueSteps          :: TabSection → [TabStep] → TabSection
-> continueSteps tab steps                  = foldl' cook tab steps
+> continueSteps                            = foldl' cook
 >   where
 >     cook tab step                        =
 >       let
@@ -141,13 +141,14 @@ Logic --------------------------------------------------------------------------
 >         cur                              = (length (tab ^. tiRows) - 1, VB.length (lastRow ^. rowCells))
 >       in eat tab step cur
 >
->     eat tab (Blanks n) _                 = addTextItem tab (tcsLeft n)             " " Nothing
->     eat tab (CaptionC n t) cur           = addTextItem tab (tcsCenter n)             t (Just cur)
->     eat tab (CaptionL n t) cur           = addTextItem tab (tcsLeft n)               t (Just cur)
->     eat tab (CaptionR n t) cur           = addTextItem tab (tcsRight n)              t (Just cur)
->     eat tab (CaptionU t) cur             = addTextItem tab (tcsLeft (T.length t))    t (Just cur)
->     eat tab (Recaption ts tCap) _        = underCaption tab ts tCap Nothing
->     eat tab (Row side) _                 =
+>     eat tab (Blanks n)           _       = addTextItem tab (tcsLeft n)               " " Nothing
+>     eat tab (CaptionC n t)       cur     = addTextItem tab (tcsCenter n)             t   (Just cur)
+>     eat tab (CaptionL n t)       cur     = addTextItem tab (tcsLeft n)               t   (Just cur)
+>     eat tab (CaptionR n t)       cur     = addTextItem tab (tcsRight n)              t   (Just cur)
+>     eat tab (CaptionU t)         cur     = addTextItem tab (tcsLeft (T.length t))    t   (Just cur)
+>
+>     eat tab (Recaption ts tCap)  _       = underCaption tab ts tCap Nothing
+>     eat tab (Row side)           _       =
 >       let
 >         newRow                           = TabRow side VB.empty
 >       in
@@ -198,10 +199,13 @@ Logic --------------------------------------------------------------------------
 > addCell tab cell_                        =
 >   let
 >     cell                                 = cell_ & (cellStart .~ (tab ^. tiCursor))
->     updatedRow                           = last (tab ^. tiRows) & (rowCells %~ (`VB.snoc` cell))
+>     (oldRows, lastRow)                   = deJust fName (unsnoc (tab ^. tiRows))
+>     updatedRow                           = lastRow  & (rowCells %~ (`VB.snoc` cell))
 >   in
->     tab & (tiRows %~ (flip snoc updatedRow . init))
+>     tab & (tiRows .~ snoc oldRows updatedRow)
 >         & (tiCursor +~ (cell ^. cellStyle . cellWidth))
+>   where
+>     fName                                = "addCell"    
 
 Boilerplate helpers ---------------------------------------------------------------------------------------------------
 

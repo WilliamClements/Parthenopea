@@ -31,25 +31,25 @@ October 5, 2025
 Main legend for Tournament report =====================================================================================
 
 *Example* file list for Tournament report =============================================================================
-
 2026-09-25 08:21:01.4114804 Eastern Daylight Time
 
 0      "AspartameGM.sf2"                                                         
 1      "ColomboGMGS2.sf2"                                                        
 
 *Example* empirical entries from Tournament report ====================================================================
-
 AcousticGrandPiano                                
                                                     weighted sum   stereo     resolution conforms   fuzzy      raw fuzz
                                                     (weights ->)   2          3 % 2      3          3          
 1       HED's Wurly Piano                           11655          -1.0       2.8        1.0        6.0        220.5   
 1       ShigisPiano                                 11360          -1.0       2.5        1.0        6.0        217.2   
 
+=======================================================================================================================
+
 > spacing                :: Int            = 11
 > legend                 :: TabSection     = runSteps "tourney"
 >   [  Row Clear
 >    , CaptionL 8 "file"
->    , CaptionL 22 "inst"
+>    , CaptionL 25 "inst"
 >    , CaptionL 22 "zone"
 >    , CaptionL 15 "weighted sum"
 >    , CaptionL spacing "stereo"
