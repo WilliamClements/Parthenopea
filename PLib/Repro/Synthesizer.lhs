@@ -315,8 +315,8 @@ Modulation =====================================================================
 >         fName                            = "doEnvelope"
 >         trace_MSF                        =
 >           T.unwords [fName, T.show (de ^. deEnvType)
->                           , T.show (de ^. deDecayers)
->                           , T.show $ sum (segs ^. sDeltaTs), "=", T.show (segs ^. sDeltaTs)]
+>                           , T.show $ sum (segs ^. sDeltaTs), "=", "deltaTs", T.show (segs ^. sDeltaTs)
+>                           , "amps=", T.show (segs ^. sAmps)]
 >
 >         segs                             = de ^. deSegments
 

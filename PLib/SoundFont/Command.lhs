@@ -196,7 +196,7 @@ Use this in PLib repl ==========================================================
 
 > testSonglet            :: IO ()
 > testSonglet                              = do
->   song                                   ← captureSong $ Song "songlet" songlet Map.empty []
+>   song                                   ← captureSong $ Song "whelplet" whelplet Map.empty []
 >   sf2s_                                  ← FP.getDirectoryFilesIgnoreSlow "." ["*.sf2", "*.SF2"] []
 >   let sf2s                               = map T.pack sf2s_
 >   renderSongs defDirectives{dReportVerbosity = allOff} (singleton song) sf2s

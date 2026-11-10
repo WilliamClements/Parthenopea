@@ -627,8 +627,8 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs, if they 
 First, cut vertex list at keyUpT.  This cut will fall during conceptually-infinite-at-that-point sustain phase, or
 earlier. We want to cause note to immediately commence the release phase, decaying at the specified rate. 
 
-After establishing a drop-dead time (dropT), we use that to - again - cut vertex list. The effect will be to
-immediately enter super-fast (but softened) drop phase that ENDS on dropT. Yes, dropT could be earlier than keyUpI.
+After establishing a drop-dead time (dropT), we use that to - again - cut vertex list. The end-effect is to
+immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier than keyUpI.
 
 > cutVertices            :: DevCutType → Double → DevEnv → DevEnv
 > cutVertices cutType cutT de
