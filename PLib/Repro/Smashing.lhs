@@ -122,7 +122,7 @@ as a zipper to carry out the you-know-what (smashing, stupid!)
 
 > smashSmashings         :: ∀ i . (Ix i, Num i, Show i, VU.Unbox i) ⇒ Smashing i → Smashing i → Smashing i
 > smashSmashings s1 s2
->   | traceNot trace_SS False               = undefined
+>   | traceNot trace_SS False              = undefined
 >   | otherwise                            =
 >   Smashing
 >     fName

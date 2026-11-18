@@ -46,7 +46,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → Dur
 >                           → SampleArrays
 >                           → InstrReturn (Signal p () (Double, Double))
-> synthesize sw (reconL, mreconR) notevk sweeps dur samplea
+> synthesize sw (reconL, mreconR) !notevk sweeps !dur samplea
 >   | traceIf trace_EB False               = undefined
 >   | otherwise                            = InstrReturn dropT sf 
 >   where
@@ -55,46 +55,45 @@ Each Midi note, fully specified, comes here to be synthesized.
 >       T.unwords [fName, "notevk="       <>  T.show notevk
 >                       , "dur="          <>  T.show dur] 
 >
->     (!dropT, arms)                       = armDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
->     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
+>     !looping          :: Bool           = ((reconL ^. rSampleMode) /= A.NoLoop)
+>                                            && sw.useLoopSwitching
+>
+>     (!dropT, envBank)                    = armDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
+>     (reconL', mreconR')                  = applyArms envBank (reconL, mreconR)
 >
 >     sf                 :: Signal p () (Double, Double)
 >     !sf                                  = pipelines sw (reconL', mreconR') notevk tf deltaCalc sweeps samplea
 >       where
->         tf             :: TimeFrame      = TimeFrame
+>         !tf                              = TimeFrame
 >                                              secsSampled
 >                                              looping
 >                                              (if looping then dropT else secsSampled)
 >
->     freqRatio, rateRatio, freqFactor, deltaCalc
->                        :: Double
->     freqRatio                            =
->       case reconL ^. rTuning of
->         0                                → 1
->         100                              → apToHz (reconL ^. rRootKey) / apToHz notevk.vkKey
->         _                                → microtoneRatio (reconL ^. rRootKey - notevk.vkKey) (reconL ^. rTuning)
->     rateRatio                            = rate (undefined::p) / sr
->     freqFactor                           = freqRatio * rateRatio / fromMaybe 1 (reconL ^. rPitchCorrection)
->     deltaCalc                            = 1 / (numPoints * freqFactor)
->
->     reconR                               = fromJust mreconR
->     secsSampled                          = numPoints * freqRatio / sr
->
 >     !sr                :: Double         =
 >       let
->         srL                              = reconL ^. rSampleRate
->         srR                              = reconR ^. rSampleRate
+>         !srL                             = reconL ^. rSampleRate
+>         srR                              = fromJust mreconR ^. rSampleRate
 >       in
 >         profess
 >           (isNothing mreconR || (srL == srR))
 >           (T.unwords [fName, "unmatched L and R sample rates" , T.show (srL, srR)])
 >           srL
 >
->     numPoints         :: Double         = fromIntegral $ reconL ^. (rApplied . rEnd) - (reconL ^. (rApplied . rStart)) -- WOX!
+>     freqRatio, rateRatio, freqFactor
+>                        :: Double
+>     !freqRatio                           =
+>       case reconL ^. rTuning of
+>         0                                → 1
+>         100                              → apToHz (reconL ^. rRootKey) / apToHz notevk.vkKey
+>         _                                → microtoneRatio (reconL ^. rRootKey - notevk.vkKey) (reconL ^. rTuning)
+>     !rateRatio                           = rate (undefined::p) / sr
+>     !freqFactor                          = freqRatio * rateRatio / fromMaybe 1 (reconL ^. rPitchCorrection)
 >
->     looping           :: Bool           = fromRational dur > secsSampled -- WOX
->                                            && ((reconL ^. rSampleMode) /= A.NoLoop)
->                                            && sw.useLoopSwitching
+>     numPoints, deltaCalc, secsSampled
+>                        :: Double
+>     !numPoints                           = fromIntegral $ reconL ^. (rApplied . rEnd) - (reconL ^. (rApplied . rStart))
+>     !deltaCalc                           = 1 / (numPoints * freqFactor)
+>     !secsSampled                         = numPoints * freqRatio / sr
 >
 > pipelines          :: ∀ p . Clock p ⇒
 >                           SynthSwitches
@@ -105,7 +104,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → VB.Vector Double
 >                           → SampleArrays
 >                           → Signal p () (Double, Double)
-> pipelines sw (reconL, mreconR) notevk tf deltaCalc sweeps samplea
+> pipelines sw (reconL, mreconR) !notevk !tf !deltaCalc sweeps samplea
 >   | traceIf trace_ES False               = undefined
 >   | otherwise                            =
 >   if isNothing mreconR
@@ -151,7 +150,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                                              else procDriver calcNotLooping
 >       where
 >         lst, len       :: Double
->         (lst, len)                       = normalizeLooping reconL
+>         (lst, len)                       = tracer "normalizeLooping" $ normalizeLooping reconL
 >
 >         calcLooping, calcNotLooping
 >                        :: Double → Double
@@ -316,7 +315,7 @@ Modulation =====================================================================
 > doEnvelope                               = maybe (constA 1) makeSF
 >   where
 >     makeSF de
->       | traceNot trace_MSF False         = undefined
+>       | traceIf trace_MSF False          = undefined
 >       | otherwise                        = envLineSeg (segs ^. sAmps) (segs ^. sDeltaTs)
 >       where
 >         fName                            = "doEnvelope"

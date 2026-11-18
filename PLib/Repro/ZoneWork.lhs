@@ -12,6 +12,7 @@ October 5, 2026
 > import Control.Lens
 > import qualified Data.Audio              as A
 > import Data.Text ( Text )
+> import qualified Data.Text               as T
 > import Euterpea.Music
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility
@@ -41,19 +42,18 @@ October 5, 2026
 >
 > data EnvBank                             =
 >   EnvBank
->     {  _ebTimeFrame    :: TimeFrame
->      , _ebLeftBank     :: (Maybe DevEnv, Maybe DevEnv)
->      , _ebRightBank    :: (Maybe DevEnv, Maybe DevEnv)}
+>     {  _ebLeft         :: (Maybe DevEnv, Maybe DevEnv)
+>      , _ebRight        :: (Maybe DevEnv, Maybe DevEnv)}
 >
 > data DevEnv where
 >   DevEnv               ::
 >     {  _deEnvType      :: EnvType
->      , _deSusLevel     :: Double
+>      , _deSusLevel     :: !Double
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
->      , _deKeyUpT       :: Double
->      , _deSustainT     :: Double
->      , _deDropT        :: Double
+>      , _deKeyUpT       :: !Double
+>      , _deSustainT     :: !Double
+>      , _deDropT        :: !Double
 >      , _deVertices     :: [DevVertex]
 >      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
@@ -74,17 +74,20 @@ October 5, 2026
 >
 > data DevVertex where
 >   DevVertex            ::
->     {  _dvWhich        :: Text
->      , _dvConnex       :: DevConnex
->      , _dvOnsetT       :: Double
->      , _dvDeltaT       :: Double
->      , _dvAmp0         :: Double  
->      , _dvAmp1         :: Double} → DevVertex
+>     {  _dvWhich        :: !Text
+>      , _dvConnex       :: !DevConnex
+>      , _dvOnsetT       :: !Double
+>      , _dvDeltaT       :: !Double
+>      , _dvAmp0         :: !Double  
+>      , _dvAmp1         :: !Double} → DevVertex
 >   deriving Eq
 > instance Show DevVertex where
 >   show (DevVertex which connex onset deltaT amp0 amp1)
 >                                          =
 >     unwords ["DevVertex", show which, show connex, "onset=", show onset, "deltaT=", show deltaT, "amp0=", show amp0, "amp1=", show amp1]
+> showVXs                :: [DevVertex] → Text
+> showVXs vxs                              = T.concat (map showVX vxs)
+>                                              where showVX vx = "\n" `T.append` T.show vx
 >
 > data DevCutType                          =
 >   CutSoft | CutHard

@@ -36,7 +36,6 @@ February 15, 2026
 >        , okGMRanges
 >        , prepareDevEnv
 >        , PreZone(..)
->        , proposeSegments
 >        , receiveRecon
 >        , Recon(..)
 >        , resolvePreZone
@@ -576,8 +575,13 @@ for every note starts there, with the new input of keyUpT's value. At the end we
 After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs
 
 > layoutDevEnv           :: SynthSwitches → Double → DevEnv → Maybe DevEnv
-> layoutDevEnv _ keyUpT                    = Just . layout
+> layoutDevEnv _ keyUpT
+>   | traceIf trace_LDE False              = undefined
+>   | otherwise                            = Just . layout
 >   where
+>     fName                                = "layoutDevEnv"
+>     trace_LDE                            = T.unwords [fName, "keyUpT=" <> T.show keyUpT]
+>
 >     apply de fun                         = fun de
 >
 >     layout             :: DevEnv → DevEnv
@@ -620,16 +624,21 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs
 >   let
 >     step de                             = de >>= stepFun
 >   in
->     envBank & ((ebLeftBank  . _1) %~ step)
->             . ((ebLeftBank  . _2) %~ step)
->             . ((ebRightBank . _1) %~ step)
->             . ((ebRightBank . _2) %~ step)
+>     envBank & ((ebLeft  . _1) %~ step)
+>             . ((ebLeft  . _2) %~ step)
+>             . ((ebRight . _1) %~ step)
+>             . ((ebRight . _2) %~ step)
 
 Receive final value of dropT. Further envelope development (of existing ones): cut vertices and propose Segments.
    
 > emitDevEnv             :: SynthSwitches → Double → DevEnv → Maybe DevEnv
-> emitDevEnv sw dropT                      = Just . emit
+> emitDevEnv !sw !dropT de
+>   | traceIf trace_EDE False              = undefined
+>   | otherwise                            = Just $ emit de
 >   where
+>     fName                                = "emitDevEnv"
+>     trace_EDE                            = T.unwords [fName, "dropT=" <> T.show dropT, showVXs (de ^. deVertices) ]
+>
 >     apply de fun                         = fun de
 >
 >     emit               :: DevEnv → DevEnv
@@ -641,14 +650,17 @@ Receive final value of dropT. Further envelope development (of existing ones): c
 >          , cutAtDrop
 >          , proposeSegments]
 >
+>     storeDropT de                        = de & (deDropT .~ dropT)
 >     cutAtDrop de                         =
 >       let
->         gap                              = de ^. deDropT - de ^. deKeyUpT
->         undrop                           = max minDeltaT (gap * fromRational sw.dropFraction)
+>         !gap                             = de ^. deDropT - de ^. deKeyUpT
+>         !undrop                          = max minDeltaT (gap * fromRational sw.dropFraction)
 >       in
 >         cutVertices CutHard (de ^. deDropT - undrop) de
->
->     storeDropT de                       = de & (deDropT .~ dropT)
+>     proposeSegments de                   = de & (deSegments .~ Segments (0 : amps) deltaTs)
+>       where
+>         dvxs                             = de ^. deVertices
+>         (amps, deltaTs)                  = (map _dvAmp1 dvxs, map _dvDeltaT dvxs)
 
 First, cut vertex list at keyUpT.  This cut will fall during conceptually-infinite-at-that-point sustain phase, or
 earlier. We want to cause note to immediately commence the release phase, decaying at the specified rate. 
@@ -693,12 +705,6 @@ Since cutT > 0 and first onset is 0, we are guaranteed to have at least one vert
 >         else [  DevVertex "drop0" Fluff onset minUseful ampLast 0
 >               , DevVertex "drop1" Fluff (onset + minUseful) 1 0 0 ]
 >     release                              = de ^. (deDecayers . dsRelease . dyDelta)
->
-> proposeSegments        :: DevEnv → DevEnv
-> proposeSegments de                       = de & (deSegments .~ Segments (0 : amps) deltaTs)
->   where
->     dvxs                                 = de ^. deVertices
->     (amps, deltaTs)                      = (map _dvAmp1 dvxs, map _dvDeltaT dvxs)
 
 Exploit symmetry of: L and R, volumeEnv and modulationEnv =============================================================
 The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones, "emit" those and apply back to
@@ -706,25 +712,24 @@ reconL and/or reconR
 
 > armDevEnvs             :: SynthSwitches → Double → Double → Bool → (Recon, Maybe Recon)
 >                           → (Double, EnvBank)
-> armDevEnvs sw keyUpT secsSampled looping (reconL, mreconR)
+> armDevEnvs sw !keyUpT !secsSampled !looping (reconL, mreconR)
 >                                          = (dropT, envBank')
 >   where
 >     envBank_                             =
->       EnvBank (TimeFrame secsSampled looping 0)
->               (reconL ^. rVolAndModEnv)
->               (maybe (Nothing, Nothing) _rVolAndModEnv mreconR)
+>       EnvBank 
+>         (reconL ^. rVolAndModEnv)
+>         (maybe (Nothing, Nothing) _rVolAndModEnv mreconR)
 >
 >     envBank                              = broadcastStep (layoutDevEnv sw keyUpT) envBank_
 >
->     allDropsL                            = [  keyUpT
->                                             , maybe 0 _deDropT (reconL ^. (rVolAndModEnv . _1))
->                                             , maybe 0 _deDropT (reconL ^. (rVolAndModEnv . _2))]
->     account reconR                       = [  maybe 0 _deDropT (reconR ^. (rVolAndModEnv . _1))
->                                             , maybe 0 _deDropT (reconR ^. (rVolAndModEnv . _2)) ]
->     allDropsR                            = maybe [] account mreconR
+>     allDrops                             = [  keyUpT
+>                                             , maybe 0 _deDropT (envBank ^. (ebLeft . _1))
+>                                             , maybe 0 _deDropT (envBank ^. (ebLeft . _2))
+>                                             , maybe 0 _deDropT (envBank ^. (ebRight . _1))
+>                                             , maybe 0 _deDropT (envBank ^. (ebRight . _2)) ]
 >                                           
->     dropT_                               = maximum (allDropsL ++ allDropsR)
->     dropT                                = if looping then dropT_ else secsSampled
+>     !dropT_                              = maximum allDrops
+>     !dropT                               = if looping then dropT_ else secsSampled
 >
 >     envBank'                             = broadcastStep (emitDevEnv sw dropT) envBank
 >
@@ -734,13 +739,13 @@ reconL and/or reconR
 >   | otherwise                            = (reconL', mreconR')
 >   where
 >     fName                                = "applyArms"
->     trace_AA                             = T.unwords [fName, T.show (BF.bimap isJust isJust (envBank ^. ebLeftBank))
->                                                            , T.show (BF.bimap isJust isJust (envBank ^. ebRightBank))]  
+>     trace_AA                             = T.unwords [fName, T.show (BF.bimap isJust isJust (envBank ^. ebLeft))
+>                                                            , T.show (BF.bimap isJust isJust (envBank ^. ebRight))]  
 >
->     reconL'                              = reconL & rVolAndModEnv .~ (envBank ^. ebLeftBank)
+>     reconL'                              = reconL & rVolAndModEnv .~ (envBank ^. ebLeft)
 >     mreconR'                             =
 >       let
->         assign reconR                    = Just (reconR & rVolAndModEnv .~ (envBank ^. ebRightBank))
+>         assign reconR                    = Just (reconR & rVolAndModEnv .~ (envBank ^. ebRight))
 >       in
 >         mreconR >>= assign
   

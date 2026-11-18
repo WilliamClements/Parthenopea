@@ -24,7 +24,7 @@ Synthesizer-related tests ======================================================
 >   Recon
 >     A.ContLoop 44100 defApplied
 >     60 100
->     0 (Just $ defDevEnv VolumeEnv, Just $ defDevEnv (ModulationEnv defModTriple)) -- WOX No!
+>     0 (Just $ defDevEnv VolumeEnv, Just $ defDevEnv (ModulationEnv defModTriple))
 >     Nothing defModulation (Just defEffects)
 >
 > defEffects             :: Effects
