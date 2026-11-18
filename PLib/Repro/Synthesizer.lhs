@@ -7,7 +7,7 @@ Synthesizer
 William Clements
 May 14, 2023
 
-> module PLib.Repro.Synthesizer ( doSweepingEnvelope, eutBridge, eutSynthesize ) where
+> module PLib.Repro.Synthesizer ( doSweepingEnvelope, synthesize ) where
 >
 > import Control.Arrow
 > import Control.Arrow.Operations ( ArrowCircuit(delay) )
@@ -24,6 +24,7 @@ May 14, 2023
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music ( Dur, AbsPitch )
 > import PLib.Debug
+> import PLib.Repro.RenderWork
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork
 > import PLib.Repro.Modulation
@@ -37,27 +38,33 @@ Signal function-based synth ====================================================
 
 Each Midi note, fully specified, comes here to be synthesized.
 
-> eutBridge              :: ∀ p . Clock p ⇒
+> synthesize             :: ∀ p . Clock p ⇒
 >                           SynthSwitches
 >                           → (Recon, Maybe Recon)
 >                           → NoteVK
 >                           → VB.Vector Double
 >                           → Dur
 >                           → SampleArrays
->                           → (Double, Signal p () (Double, Double))
-> eutBridge sw (reconL, mreconR) notevk sweeps dur samplea
+>                           → InstrReturn (Signal p () (Double, Double))
+> synthesize sw (reconL, mreconR) notevk sweeps dur samplea
 >   | traceIf trace_EB False               = undefined
->   | otherwise                            =
->   (dropT, eutSynthesize sw (reconL', mreconR') notevk tf deltaCalc sweeps samplea)
+>   | otherwise                            = InstrReturn dropT sf 
 >   where
->     fName              :: Text           = "eutBridge"
+>     fName              :: Text           = "synthesize"
 >     trace_EB                             =
 >       T.unwords [fName, "notevk="       <>  T.show notevk
->                       , "dur="          <>  T.show dur
->                       , "numPoints="    <>  T.show numPoints
->                       , "freqRatio="    <>  T.show freqRatio
->                       , "sr="           <>  T.show sr
->                       , "secsSampled="  <>  T.show secsSampled] 
+>                       , "dur="          <>  T.show dur] 
+>
+>     (!dropT, arms)                       = armDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
+>     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
+>
+>     sf                 :: Signal p () (Double, Double)
+>     !sf                                  = pipelines sw (reconL', mreconR') notevk tf deltaCalc sweeps samplea
+>       where
+>         tf             :: TimeFrame      = TimeFrame
+>                                              secsSampled
+>                                              looping
+>                                              (if looping then dropT else secsSampled)
 >
 >     freqRatio, rateRatio, freqFactor, deltaCalc
 >                        :: Double
@@ -73,25 +80,23 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     reconR                               = fromJust mreconR
 >     secsSampled                          = numPoints * freqRatio / sr
 >
->     sr                 :: Double         = profess
->                                              (isNothing mreconR || ((reconL ^. rSampleRate) == (reconR ^. rSampleRate)))
->                                              (T.unwords [fName, "unmatched L and R sample rates", T.show (reconL ^. rSampleRate, reconR ^. rSampleRate)])
->                                              (reconL ^. rSampleRate)
->     numPoints          :: Double         = fromIntegral $ reconL ^. (rApplied . rEnd) - (reconL ^. (rApplied . rStart))
+>     !sr                :: Double         =
+>       let
+>         srL                              = reconL ^. rSampleRate
+>         srR                              = reconR ^. rSampleRate
+>       in
+>         profess
+>           (isNothing mreconR || (srL == srR))
+>           (T.unwords [fName, "unmatched L and R sample rates" , T.show (srL, srR)])
+>           srL
 >
->     looping            :: Bool           = fromRational dur > secsSampled
+>     numPoints         :: Double         = fromIntegral $ reconL ^. (rApplied . rEnd) - (reconL ^. (rApplied . rStart)) -- WOX!
+>
+>     looping           :: Bool           = fromRational dur > secsSampled -- WOX
 >                                            && ((reconL ^. rSampleMode) /= A.NoLoop)
 >                                            && sw.useLoopSwitching
 >
->     tf                                   =
->       TimeFrame
->         (if looping then dropT else secsSampled)
->         looping
->
->     (dropT, arms)                        = armDevEnvs sw (fromRational dur) tf (reconL, mreconR)
->     (reconL', mreconR')                  = applyArms arms (reconL, mreconR)
->
-> eutSynthesize          :: ∀ p . Clock p ⇒
+> pipelines          :: ∀ p . Clock p ⇒
 >                           SynthSwitches
 >                           → (Recon, Maybe Recon)
 >                           → NoteVK
@@ -100,13 +105,15 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → VB.Vector Double
 >                           → SampleArrays
 >                           → Signal p () (Double, Double)
-> eutSynthesize sw (reconL, mreconR) notevk tf deltaCalc sweeps samplea
->                                          =
+> pipelines sw (reconL, mreconR) notevk tf deltaCalc sweeps samplea
+>   | traceIf trace_ES False               = undefined
+>   | otherwise                            =
 >   if isNothing mreconR
 >     then eutSplit <<< pumpMono
 >     else pumpStereo
 >   where
->     fName              :: Text           = "eutSynthesize"
+>     fName              :: Text           = "pipelines"
+>     trace_ES                             = T.unwords [fName, "notevk="       <>  T.show notevk]
 >
 >     pumpMono           :: Signal p () Double
 >     eutSplit           :: Signal p Double (Double, Double)
@@ -122,7 +129,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         >>> pumpMonoSample
 >         >>> eutModulate         reconL notevk
 >         >>> eutEffectsMono      sw (deJust fName (reconL ^. rEffects))
->         >>> eutAmplify          tf reconL sweeps notevk
+>         >>> eutAmplify          (tf ^. tfSecsToPlay) reconL sweeps notevk
 >
 >     pumpStereo                           =
 >       let
@@ -177,8 +184,8 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         reconR                           = deJust fName mreconR
 >       in
 >         proc (tL, tR) → do
->           mL                             ← eutAmplify tf reconL sweeps notevk                    ⤙ tL
->           mR                             ← eutAmplify tf reconR sweeps notevk                    ⤙ tR
+>           mL                             ← eutAmplify (tf ^. tfSecsToPlay) reconL sweeps notevk  ⤙ tL
+>           mR                             ← eutAmplify (tf ^. tfSecsToPlay) reconR sweeps notevk  ⤙ tR
 >           outA                                                                                   ⤙ (mL, mR)
 >     {-# SCC ampStereo #-}
 >
@@ -322,12 +329,12 @@ Modulation =====================================================================
 
 Amplification =========================================================================================================
 
-> eutAmplify             :: ∀ p . Clock p ⇒ TimeFrame → Recon → VB.Vector Double → NoteVK
+> eutAmplify             :: ∀ p . Clock p ⇒ Double → Recon → VB.Vector Double → NoteVK
 >                           → Signal p Double Double
-> eutAmplify tf recon sweeps notevk        =
+> eutAmplify secsToPlay recon sweeps notevk        =
 >   proc a1L → do
 >     aenvL                                ← doEnvelope volEnv                                     ⤙ ()
->     aSweep                               ← doSweepingEnvelope (tf ^. tfSecsToPlay) eor           ⤙ ()
+>     aSweep                               ← doSweepingEnvelope secsToPlay eor                     ⤙ ()
 >     modSigL                              ← eutModSignals recon ToVolume                          ⤙ ()
 >     let a2L                              =
 >           a1L * aenvL * (aSweep / 100) * evaluateModSignals fName (recon ^. rM8n) ToVolume notevk modSigL

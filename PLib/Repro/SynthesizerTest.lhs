@@ -32,7 +32,7 @@ Synthesizer-related tests ======================================================
 >
 > driveDriver            :: ∀ p. Clock p ⇒ Signal p () Double
 > driveDriver                              = proc _ → do
->   x                                      ← driver (TimeFrame 1 True) defRecon 0.1 ⤙ ()
+>   x                                      ← driver (TimeFrame 1 True 1 ) defRecon 0.1 ⤙ ()
 >   outA                                                                                 ⤙ x
 >   where
 >     driver             :: TimeFrame → Recon → Double → Signal p () Double

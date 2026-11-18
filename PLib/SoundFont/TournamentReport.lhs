@@ -11,6 +11,7 @@ October 5, 2025
 >        , printRost
 >        , writeTournamentReport ) where
 >
+> import Control.Lens
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe ( fromMaybe )
@@ -97,8 +98,8 @@ AcousticGrandPiano
 >         emitF          :: SFFileBoot → TabSection
 >         emitF sffile                     = runSteps "each"
 >           [  Row Clear
->            , CaptionL 8 (T.show sffile.zWordFBoot)
->            , CaptionL 80 (T.show sffile.zFilename)]
+>            , CaptionL 8 (T.show $ sffile ^. zWordFBoot)
+>            , CaptionL 80 (T.show $ sffile ^. zFilename)]
 >
 >     esI, esP           :: [Either TabSection TabGroup]
 >     esI                                  = map (Right . uncurry doOneKind) (Map.toList pContI)

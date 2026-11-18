@@ -1,3 +1,4 @@
+> {-# LANGUAGE OverloadedRecordDot #-}
 > {-# LANGUAGE OverloadedStrings #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
@@ -55,7 +56,7 @@ Adapts Euterpea code.
 >                                              where isOn ix = On == (vNM VB.! ix) ^. smOnOff
 >
 >     accumer            :: [Evt RSF] → IntSet → (NoteId, Int) → ([Evt RSF], IntSet)
->     accumer soFar avail (nId, on)         =
+>     accumer soFar avail (nId, on)        =
 >       let
 >         (adds, avail')                   = matcher avail nId on
 >       in
@@ -84,17 +85,18 @@ Adapts Euterpea code.
 >         inst           :: InstrumentName = if instId < 0
 >                                              then Percussion
 >                                              else toEnum instId
->         (lifetime, rsf)                  = lookupInstr inst imap (time2_ - time1_) pitch velo []
->         time3                            = time1 + lifetime
+>         instr          :: InstrReturn RSF
+>                                          = lookupInstr inst imap (time2_ - time1_) pitch velo []
+>         time3                            = time1 + instr.irLifetime
 >
 >         started, released, dead
 >                        :: Evt RSF
->         started                          = (time1, NoteStarted  nId   (lifetime, rsf))
+>         started                          = (time1, NoteStarted  nId instr)
 >         released                         = (time2, NoteReleased nId)
 >         dead                             = (time3, NoteDead     nId)
 >       in
 >         profess
->           (lifetime > (7 * minDeltaT))
+>           (instr.irLifetime > (7 * minDeltaT))
 >           (T.unwords [fName, "lifetime", T.show (time1, time2, time3), "is too short"])
 >           [started, released, dead]
 >
@@ -163,7 +165,7 @@ Adapts Euterpea code.
 >     remapForTick       :: Int → IntMap RenderBlock → [Evt RSF] → IntMap RenderBlock
 >     remapForTick myTick                  = foldl' mod
 >       where
->         mod m (_, NoteStarted nid (lifetime, sf))
+>         mod m (_, NoteStarted nid (InstrReturn !lifetime !sf))
 >                                          =
 >           let
 >             rb                           =

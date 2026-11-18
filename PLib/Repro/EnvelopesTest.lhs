@@ -51,7 +51,7 @@ Envelopes-related tests ========================================================
 > de0, de1, de2          :: DevEnv
 >
 > de0                                      =
->   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv defSynthSwitches keyUpT . prepareDevEnv) deBase)
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv defSynthSwitches keyUpT deBase)
 >   where
 >     fSusLevel                            = 0.75
 >     keyUpT                               = 300 * minUseful
@@ -66,7 +66,7 @@ Envelopes-related tests ========================================================
 >         (20 * minUseful)
 >
 > de1                                      =
->   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv defSynthSwitches keyUpT . prepareDevEnv) deBase)
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv defSynthSwitches keyUpT deBase)
 >   where
 >     fSusLevel                            = 0.75
 >     keyUpT                               = 100 * minUseful
@@ -81,7 +81,7 @@ Envelopes-related tests ========================================================
 >         (20 * minUseful)
 >
 > de2                                      =
->   fromMaybe (invokeError "Failed to layout DevEnv") ((layoutDevEnv defSynthSwitches keyUpT . prepareDevEnv) deBase)
+>   fromMaybe (invokeError "Failed to layout DevEnv") (layoutDevEnv defSynthSwitches keyUpT deBase)
 >   where
 >     fSusLevel                            = 0.25
 >     keyUpT                               = 0.5

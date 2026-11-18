@@ -39,6 +39,12 @@ October 5, 2026
 > defDecayers            :: Decayers
 > defDecayers                              = Decayers (Decayer 0 0) (Decayer 0 0)
 >
+> data EnvBank                             =
+>   EnvBank
+>     {  _ebTimeFrame    :: TimeFrame
+>      , _ebLeftBank     :: (Maybe DevEnv, Maybe DevEnv)
+>      , _ebRightBank    :: (Maybe DevEnv, Maybe DevEnv)}
+>
 > data DevEnv where
 >   DevEnv               ::
 >     {  _deEnvType      :: EnvType
@@ -86,14 +92,15 @@ October 5, 2026
 >
 > data TimeFrame                           =
 >   TimeFrame {
->     _tfSecsToPlay      :: Double
->   , _tfLooping         :: Bool}
->   deriving (Eq, Show)
+>     _tfSecsSampled     :: !Double
+>   , _tfLooping         :: !Bool
+>   , _tfSecsToPlay      :: !Double}
+>   deriving Show
 >
 > data Segments                            =
 >   Segments {
->     _sAmps              :: [Double]
->   , _sDeltaTs           :: [Double]}
+>     _sAmps             :: [Double]
+>   , _sDeltaTs          :: [Double]}
 >   deriving (Eq, Show)
 > defSegments            :: Segments
 > defSegments                              = Segments [] []
@@ -108,8 +115,8 @@ October 5, 2026
 > defApplied             :: AppliedLimits
 > defApplied                               = AppliedLimits 0 0 0 0
 
-Recon is the reconciliation of sample header (independent of Instrument) and zone (direct dependent of Instrument)
-It is the basis of rendering a note. 
+Recon is the reconciliation of sample header (independent of Instrument) and zone (direct dependent of Instrument),
+providing context for rendering.
 
 > data Recon                               =
 >   Recon {
@@ -130,6 +137,7 @@ It is the basis of rendering a note.
 > makeLenses ''Decayers
 > makeLenses ''DevEnv
 > makeLenses ''DevVertex
+> makeLenses ''EnvBank
 > makeLenses ''FixedDeltas
 > makeLenses ''Recon
 > makeLenses ''Segments

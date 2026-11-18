@@ -30,22 +30,10 @@ Garden an instrument collection ================================================
 
 > data InstZoneRecord                      =
 >   InstZoneRecord {
->     zswFile            :: !Int
->   , zswInst            :: !Int
->   , zswChanges         :: ChangeName F.Inst
->   , zsSmashup          :: Maybe (Smashing Word)}
-> instance Show InstZoneRecord where
->   show zrec                              =
->     unwords ["InstZoneRecord", show (zrec.zswFile, zrec.zswInst)]
-> makeZRec               :: PerGMKey → ChangeName F.Inst → InstZoneRecord
-> makeZRec pergm changes                   =
->   InstZoneRecord 
->     pergm.pgkwFile 
->     (fromIntegral pergm.pgkwInst)
->     changes Nothing
-> instKey                :: InstZoneRecord → PerGMKey
-> instKey zrec                             = stdPerGMKey zrec.zswFile zrec.zswInst
->
+>     _zswFile           :: !Int
+>   , _zswInst           :: !Int
+>   , _zswChanges        :: ChangeName F.Inst
+>   , _zsSmashup         :: Maybe (Smashing Word)}
 > data Pairing                             =
 >   Pairing {
 >     _fwSamplePairings  :: IntMap Int                   {- [SampleIndex → SampleIndex]            -}
@@ -59,9 +47,9 @@ Garden an instrument collection ================================================
 >
 > data PairingSlot                         =
 >   PairingSlot {
->     psInst             :: Maybe Word
->   , psKeyRange         :: !(Word, Word)
->   , psVelRange         :: !(Word, Word)}
+>     _psInst            :: !(Maybe Word)
+>   , _psKeyRange        :: !(Word, Word)
+>   , _psVelRange        :: !(Word, Word)}
 >   deriving (Eq, Ord, Show)
 >
 > data PairsSurvey                         =
@@ -112,10 +100,44 @@ Garden an instrument collection ================================================
 >     Map.empty
 >     defMatches
 >     virginrd
+>
+> data SFFileRuntime                       =
+>   SFFileRuntime {
+>     _zWordFRuntime     :: !Int
+>   , _zPerInstrument    :: IntMap PerInstrument
+>   , _zPreZonesRuntime  :: LazyI PreZone
+>   , _zSampleDB         :: SampleArrays}
+>
+> data SFFileBoot                          =
+>   SFFileBoot {
+>     _zWordFBoot        :: !Int
+>   , _zFilename         :: Text
+>   , _zFileArrays       :: FileArrays
+>   , _zPreZonesBoot     :: LazyI PreZone
+>   , _zSquirrelDB       :: SampleArrays}
+>
 > makeLenses ''FileSurvey
 > makeLenses ''FileWork
+> makeLenses ''InstZoneRecord
 > makeLenses ''Pairing
+> makeLenses ''PairingSlot
 > makeLenses ''PairsSurvey
+> makeLenses ''SFFileBoot
+> makeLenses ''SFFileRuntime
+>
+> instance Show InstZoneRecord where
+>   show zrec                              =
+>     unwords ["InstZoneRecord", show (zrec ^. zswFile, zrec ^.zswInst)]
+>
+> makeZRec               :: PerGMKey → ChangeName F.Inst → InstZoneRecord
+> makeZRec pergm changes                   =
+>   InstZoneRecord 
+>     pergm.pgkwFile 
+>     (fromIntegral pergm.pgkwInst)
+>     changes Nothing
+>
+> instKey                :: InstZoneRecord → PerGMKey
+> instKey zrec                             = stdPerGMKey (zrec ^. zswFile) (zrec ^. zswInst)
 >
 > reduceFileWork         :: FileWork → IO FileSurvey
 > reduceFileWork fWork                     = return $
@@ -124,20 +146,5 @@ Garden an instrument collection ================================================
 >     (fWork ^. fwPerInstruments)
 >     (fWork ^. fwMatches)
 >     (fWork ^. fwRd)
->
-> data SFFileBoot                          =
->   SFFileBoot {
->     zWordFBoot         :: !Int
->   , zFilename          :: Text
->   , zFileArrays        :: FileArrays
->   , zPreZonesBoot      :: LazyI PreZone
->   , zSquirrelDB        :: SampleArrays}
->
-> data SFFileRuntime                       =
->   SFFileRuntime {
->     zWordFRuntime      :: !Int
->   , zPerInstrument     :: IntMap PerInstrument
->   , zPreZonesRuntime   :: LazyI PreZone
->   , zSampleDB          :: SampleArrays}
 
 The End

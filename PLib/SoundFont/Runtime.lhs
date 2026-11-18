@@ -35,7 +35,7 @@ February 1, 2025
 > import PLib.Music.SirenWork
 > import PLib.Repro.RenderWork
 > import PLib.Repro.Smashing
-> import PLib.Repro.Synthesizer ( eutBridge )
+> import PLib.Repro.Synthesizer ( synthesize )
 > import PLib.Repro.Zone
 > import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Boot
@@ -60,7 +60,7 @@ February 1, 2025
 > instance Show SFFileRuntime where
 >   show sffile                            =
 >     unwords [  "SFFileRuntime"
->              , show sffile.zPerInstrument]
+>              , show (sffile ^. zPerInstrument)]
 
 cache SoundFont data that is only needed for Runtime ==================================================================
 
@@ -68,7 +68,7 @@ cache SoundFont data that is only needed for Runtime ===========================
 > buildRuntime dives rost vFilesBoot_      = do
 >   (vFilesBoot, FileSurvey _ perIs matches rd)
 >                                          ← surveyInstruments dives rost vFilesBoot_
->   (candI, candP)                         ← proposeCandidates dives rost (VB.map zPreZonesBoot vFilesBoot)
+>   (candI, candP)                         ← proposeCandidates dives rost (VB.map _zPreZonesBoot vFilesBoot)
 >                                                                perIs matches
 >   let (sortedI, sortedP)                 = BF.bimap
 >                                              (Map.map (sortOn (Down . pScore . pArtifactGrade)))
@@ -124,24 +124,24 @@ cache SoundFont data that is only needed for Runtime ===========================
 >     equipRuntime       :: VB.Vector SFFileBoot → Map PerGMKey PerInstrument → IntMap IntSet → IntMap SFFileRuntime
 >     equipRuntime vFiles perIs actions    = IntMap.fromList $ mapMaybe equipOne (VB.toList vFiles)
 >       where
->         equipOne sffile                  = sffile.zWordFBoot `IntMap.lookup` actions >>= runtimeize sffile
+>         equipOne sffile                  = (sffile ^. zWordFBoot) `IntMap.lookup` actions >>= runtimeize sffile
 >         runtimeize sffile insts          =    
 >           let
 >             getPerI    :: Int → PerInstrument
->             getPerI inst                 = perIs Map.! PerGMKey sffile.zWordFBoot (fromIntegral inst) Nothing
+>             getPerI inst                 = perIs Map.! PerGMKey (sffile ^. zWordFBoot) (fromIntegral inst) Nothing
 >
 >             newPerI                      = IntMap.fromSet getPerI insts
 >             pzdb                         = 
 >               if doCopyPzdb
 >                 then IntSet.foldl'      doSave   LazyI.empty          targets
->                 else LazyI.foldlWithKey doUpdate sffile.zPreZonesBoot sffile.zPreZonesBoot
+>                 else LazyI.foldlWithKey doUpdate (sffile ^. zPreZonesBoot) (sffile ^. zPreZonesBoot)
 >               where
 >                 targets                  = IntSet.foldl' lump IntSet.empty insts
 >                                              where lump m i = IntSet.union m (allBixen (newPerI IntMap.! i))
 >                 resolve pz               = pz{pzRecon = Just $ resolvePreZone dives.synthSwitches pz}
 >                 doSave m bix             =
 >                   let
->                     pz                   = sffile.zPreZonesBoot LazyI.! bix
+>                     pz                   = (sffile ^. zPreZonesBoot) LazyI.! bix
 >                   in
 >                     LazyI.insert bix (resolve pz) m
 >                 doUpdate m bix pz        =
@@ -152,12 +152,12 @@ cache SoundFont data that is only needed for Runtime ===========================
 >                   in
 >                     LazyI.update keep bix m
 >           in
->             Just ( sffile.zWordFBoot
+>             Just ( sffile ^. zWordFBoot
 >                  , SFFileRuntime 
->                      sffile.zWordFBoot
+>                      (sffile ^. zWordFBoot)
 >                      newPerI
 >                      pzdb
->                      sffile.zSquirrelDB)
+>                      (sffile ^. zSquirrelDB) )
 
 define signal functions and instrument maps to support rendering ======================================================
 
@@ -169,6 +169,7 @@ define signal functions and instrument maps to support rendering ===============
 >   where
 >     (zI, zP)                             = BF.bimap middle middle choices
 >                                              where middle = Map.mapMaybe gmPerGMKey
+>     imap               :: [(InstrumentName, Instr (Stereo AudRate))]
 >     imap                                 = Map.foldrWithKey imapFolder [] zI
 >     pmap                                 = Map.foldrWithKey pmapFolder [] zP
 >
@@ -194,11 +195,11 @@ define signal functions and instrument maps to support rendering ===============
 >                           → AbsPitch
 >                           → Volume
 >                           → [Double]
->                           → (Double, Signal p () (Double, Double))
+>                           → InstrReturn (Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
 >   | traceIf trace_ISF False              = undefined
 >   | otherwise                            =
->   eutBridge sw (reconX, mreconX) notevk (VB.fromList ps) durI sffile.zSampleDB
+>   synthesize sw (reconX, mreconX) notevk (VB.fromList ps) durI (sffile ^. zSampleDB)
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
@@ -208,7 +209,7 @@ define signal functions and instrument maps to support rendering ===============
 >     sw                                   = dives.synthSwitches
 >
 >     sffile                               = runt.zRuntimeFiles IntMap.! pergm.pgkwFile
->     perI                                 = sffile.zPerInstrument IntMap.! fromIntegral pergm.pgkwInst
+>     perI                                 = (sffile ^. zPerInstrument) IntMap.! fromIntegral pergm.pgkwInst
 >
 >     notevk                               = goodNoteVK dives.hackWildMidiValues volIn pchIn
 >
@@ -262,9 +263,9 @@ zone selection for rendering ===================================================
 >                   (lvu == 2)
 >                   (T.unwords [fName, "Leaf dimension", T.show lvu, "not two!?!"])
 >                   (vu VU.! 0, vu VU.! 1)
->         foundL                           = fromIntegral spL `LazyI.lookup` sffile.zPreZonesRuntime
->         foundR                           = fromIntegral spR `LazyI.lookup` sffile.zPreZonesRuntime
->
+>         foundL                           = fromIntegral spL `LazyI.lookup` (sffile ^. zPreZonesRuntime)
+>         foundR                           = fromIntegral spR `LazyI.lookup` (sffile ^. zPreZonesRuntime)
+
 >         pzL                              = deJust fName foundL
 >         pzR                              = deJust fName foundR
 

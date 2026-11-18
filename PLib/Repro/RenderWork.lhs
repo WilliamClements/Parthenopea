@@ -19,6 +19,7 @@ October 16, 2026
 > import Data.Text (Text)
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
+> import Euterpea.IO.Audio.Types
 > import Euterpea.Music
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
@@ -33,7 +34,7 @@ helps us keep track of the signal function associated with a note.
 In this particular implementation, 'a' is the signal function that plays the given note.
 
 > type Evt a                               = (Double, NoteEvt a) -- Timestamp in seconds, and the note event
-> data NoteEvt a                           =   NoteStarted NoteId (Double, a)
+> data NoteEvt a                           =   NoteStarted NoteId (InstrReturn a)
 >                                            | NoteReleased NoteId
 >                                            | NoteDead NoteId
 
@@ -41,10 +42,17 @@ Every instrument is a function that takes a duration, absolute
 pitch, volume, and a list of parameters (Doubles).  What the function 
 actually returns is implementation independent.
 
-> type Instr a                             = Dur → AbsPitch → Volume → [Double] → (Double, a)
+> type Instr a                             = Dur → AbsPitch → Volume → [Double] → InstrReturn a
 > 
 > type InstrMap a                          = [(InstrumentName, Instr a)]
-> 
+>
+> data InstrReturn a                       =
+>   InstrReturn {
+>      irLifetime        :: !Double
+>    , irSf              :: !a}
+>
+> type RSF                                 = AudSF () (Double, Double)
+>
 > lookupInstr            :: InstrumentName → InstrMap a → Instr a
 > lookupInstr ins im                       = fromMaybe (invokeError msg) (lookup ins im)
 >   where
@@ -85,7 +93,7 @@ actually returns is implementation independent.
 >                                              else (fromSample . (*fact)) aR
 >       in
 >         VU.unfoldrExactN (2 * VU.length vec) nextTick 0
-
+>
 > data RenderBlock                         =
 >   RenderBlock {
 >     _rbNumChannels     :: Int -- should always be two; maybe support one later for efficiency
@@ -93,12 +101,15 @@ actually returns is implementation independent.
 >   , _rbMyTick          :: Int -- the tick at which this note was started
 >   , _rbSample          :: Either (VU.Vector Double) (VU.Vector (Double, Double))}
 >   deriving Show
+>
 > data RenderSeed                          =
 >   RenderSeed {
 >     _rsCurrentTick     :: Int
 >   , _rsEvts            :: [Evt RSF]
 >   , _rsMap             :: IntMap RenderBlock}
+>
 > makeLenses ''RenderBlock
 > makeLenses ''RenderSeed
+
 
 The End

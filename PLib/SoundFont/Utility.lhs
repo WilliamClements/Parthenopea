@@ -213,8 +213,6 @@ Returns the amplitude
 
 Sampling ==============================================================================================================
 
-> type RSF                                 = AudSF () (Double, Double)
->
 > toVector               :: ∀ a p. (AudioSample a, VU.Unbox a, Clock p) ⇒ Double → Signal p () a → VU.Vector a
 > toVector secs rsf                        = 
 >   let

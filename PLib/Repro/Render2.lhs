@@ -1,4 +1,6 @@
 > {-# LANGUAGE Arrows #-}
+> {-# LANGUAGE OverloadedRecordDot #-}
+> {-# LANGUAGE ScopedTypeVariables #-}
 > {-# LANGUAGE UnicodeSyntax #-}
 
 This file is almost unchanged from its form in Euterpea, including doc.
@@ -29,12 +31,14 @@ Turn an Event into a NoteStarted and a matching NoteDead with the same NodeId.
 > eventToEvtPair imap (MEvent {eTime, eInst, ePitch, eDur, eVol, eParams}) nid
 >                                          =
 >   let
->     instr                                = lookupInstr eInst imap
->     tOn                :: Double         = fromRational eTime
->     tDur                                 = fromRational eDur
->     (lifetime, sf)                       = instr eDur ePitch eVol eParams
+>     !instr                               = lookupInstr eInst imap
+>     !tOn               :: Double         = fromRational eTime
+>     !tDur                                = fromRational eDur
+>
+>     !ir                                  = instr eDur ePitch eVol eParams
+>     !lifetime          :: Double         = ir.irLifetime
 >   in
->     [  (tOn,              NoteStarted nid (lifetime, sf))
+>     [  (tOn,              NoteStarted nid ir)
 >      , (tOn + tDur,       NoteReleased nid)
 >      , (tOn + lifetime,   NoteDead nid)]
 
@@ -64,7 +68,8 @@ are not used here, but they are expected to be the same.
 > modSF                  :: IntMap a → [Evt a] → IntMap a
 > modSF                                    = foldl' mod
 >   where
->     mod m (_, NoteStarted nid (_, sf))   = IntMap.insert nid sf m
+>     mod m (_, NoteStarted nid (InstrReturn _ !sf))
+>                                          = IntMap.insert nid sf m
 >     mod m (_, NoteReleased _)            = m
 >     mod m (_, NoteDead nid)              = IntMap.delete nid m
 

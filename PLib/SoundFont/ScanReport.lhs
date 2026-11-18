@@ -8,6 +8,7 @@ October 5, 2025
 
 > module PLib.SoundFont.ScanReport ( writeScanReport ) where
 >
+> import Control.Lens
 > import Data.List
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
@@ -162,9 +163,9 @@ executive ======================================================================
 >           [  Row Adjacent
 >            , Unblocked $ T.show k
 >            , Blanks 5
->            , Unblocked sffileBoot.zFilename
+>            , Unblocked (sffileBoot ^. zFilename)
 >            , Blanks 5
->            , Unblocked $ kname k sffileBoot.zFileArrays ]
+>            , Unblocked $ kname k (sffileBoot ^. zFileArrays) ]
 >       in
 >         if null ssOut
 >           then []

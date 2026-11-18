@@ -847,7 +847,7 @@ songlet We Hate Him ============================================================
 > songletTranspose                         = 0
 >
 > songletLead            :: BandPart
-> songletLead                              = makePitched HammondOrgan     songletTranspose        0        NF
+> songletLead                              = makePitched AcousticGuitarNylon     songletTranspose        0        NF
 >
 > songlet                :: Music (Pitch, [NoteAttribute])
 > songlet                                  =

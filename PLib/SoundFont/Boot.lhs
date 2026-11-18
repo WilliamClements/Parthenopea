@@ -152,7 +152,7 @@ Boot executive function ========================================================
 >                                              (Map.union cacheIn cacheOut)
 >                                              (combineMatches matchesIn matchesOut)
 >                                              (combinerd rdIn rdOut)
->       return (vFiles `VB.snoc` sffile{zPreZonesBoot = pzdb}, survey)
+>       return (vFiles `VB.snoc` (sffile & (zPreZonesBoot .~ pzdb)), survey)
 
 pre-sample task =======================================================================================================
           open and critique all Sample records in the file
@@ -167,7 +167,7 @@ pre-sample task ================================================================
 >     (preSamplesOut, rdOut)               =
 >       let
 >         ftuple                           = (fWork ^. fwPreSamples, fWork ^. fwRd)
->         sis            :: [Word]         = (uncurry deriveRange . bounds) sffile.zFileArrays.ssShdrs
+>         sis            :: [Word]         = (uncurry deriveRange . bounds) (sffile ^. zFileArrays).ssShdrs
 >       in
 >         foldl' (uncurry sample) ftuple sis
 >
@@ -178,9 +178,9 @@ pre-sample task ================================================================
 >                                              else Map.insert presk ps preSamplesIn
 >         rdIn'                            = dispose presk ssSample rdIn
 >
->         presk                            = PreSampleKey sffile.zWordFBoot si
+>         presk                            = PreSampleKey (sffile ^. zWordFBoot) si
 >         ps                               = ChangeName shdr changes name
->         shdr           :: F.Shdr         = sffile.zFileArrays.ssShdrs ! si
+>         shdr           :: F.Shdr         = (sffile ^. zFileArrays).ssShdrs ! si
 >
 >         raw                              = shdr.sampleName
 >         good                             = fixName raw
@@ -265,7 +265,7 @@ instrument task ================================================================
 >     (zrecsOut, rdOut)                    =
 >       let
 >         ftuple                           = (fWork ^. fwZRecs, fWork ^. fwRd)
->         iis            :: [Word]         = uncurry deriveRange (bounds sffile.zFileArrays.ssInsts)
+>         iis            :: [Word]         = uncurry deriveRange (bounds (sffile ^. zFileArrays).ssInsts)
 >       in
 >         foldl' (uncurry instInst) ftuple iis
 >
@@ -274,9 +274,9 @@ instrument task ================================================================
 >                                          = (zrecsIn', rdIn')
 >       | otherwise                        = invokeError "corrupt instBagNdx"
 >       where
->         pergm                            = PerGMKey sffile.zWordFBoot wInst Nothing
+>         pergm                            = PerGMKey (sffile ^. zWordFBoot) wInst Nothing
 >
->         loadInst ii                      = sffile.zFileArrays.ssInsts ! ii
+>         loadInst ii                      = (sffile ^. zFileArrays).ssInsts ! ii
 >         iinst                            = loadInst wInst
 >         jinst                            = loadInst (wInst + 1)
 >
@@ -286,7 +286,7 @@ instrument task ================================================================
 >
 >         zrecsIn'
 >           | dropped ssSurvey             = zrecsIn
->           | otherwise                    = LazyI.insert newZRec.zswInst newZRec zrecsIn
+>           | otherwise                    = LazyI.insert (newZRec ^. zswInst) newZRec zrecsIn
 >           where
 >             changes                      = if wasRescued BadName ssSurvey then singleton FixBadName else []
 >             finalName                    = if wasRescued BadName ssSurvey then good else raw
@@ -327,10 +327,10 @@ capture task ===================================================================
 >       in
 >         LazyI.foldl' capture ftuple (fWork ^. fwZRecs)
 >
->     ibags                                = sffile.zFileArrays.ssIBags
->     igens                                = sffile.zFileArrays.ssIGens
->     iinsts                               = sffile.zFileArrays.ssInsts
->     imods                                = sffile.zFileArrays.ssIMods
+>     ibags                                = (sffile ^. zFileArrays).ssIBags
+>     igens                                = (sffile ^. zFileArrays).ssIGens
+>     iinsts                               = (sffile ^. zFileArrays).ssInsts
+>     imods                                = (sffile ^. zFileArrays).ssIMods
 >
 
 Handle capture for one instrument =====================================================================================
@@ -340,12 +340,12 @@ Handle capture for one instrument ==============================================
 >       where
 >         pergm                            = instKey zrec
 >         rdMain                           = dispose (instKey zrec) ss rdIn
->         iName                            = zrec.zswChanges.cnName
+>         iName                            = (zrec ^. zswChanges).cnName
 >
 >         (zrecsIn', ss)                   =
 >           if any (isLeft . snd) judged
->             then (zrecsIn,                                 ssCaptured iName)
->             else (LazyI.delete zrec.zswInst zrecsIn,       ssBadZones)
+>             then (zrecsIn,                                   ssCaptured iName)
+>             else (LazyI.delete (zrec ^. zswInst) zrecsIn,    ssBadZones)
 
 produce and process judgements per zone ===============================================================================
 
@@ -400,7 +400,7 @@ produce and process judgements per zone ========================================
 >               (map (igens !) (deriveRange xgeni ygeni))
 >             
 >         digest                           = formDigest gens                                 
->         pz                               = makePreZone sffile.zWordFBoot pergm.pgkwInst bix digest pres.cnSource
+>         pz                               = makePreZone (sffile ^. zWordFBoot) pergm.pgkwInst bix digest pres.cnSource
 >
 >         prezk                            = extractZoneKey pz
 >         mpres                            = extractSampleKey pz `Map.lookup` (fWork ^. fwPreSamples)
@@ -434,7 +434,7 @@ consume zone ===================================================================
 >       where
 >         fName                            = "buildZone"
 >         trace_BZ                         =
->           T.unwords [fName, T.show (sffile.zWordFBoot, bix), zName, T.show (fromZone == defZone)]
+>           T.unwords [fName, T.show (sffile ^. zWordFBoot, bix), zName, T.show (fromZone == defZone)]
 >
 >         zName                            =
 >           case mpz of
@@ -444,7 +444,7 @@ consume zone ===================================================================
 >         gens           :: [F.Generator]  =
 >           profess
 >             (xgeni <= ygeni)
->             (T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt gens"])
+>             (T.unwords[fName, "SoundFont file", T.show (sffile ^. zWordFBoot), sffile ^. zFilename, "corrupt gens"])
 >             (map (igens !) (deriveRange xgeni ygeni))
 >           where
 >             xgeni                        = F.genNdx $ ibags ! bix
@@ -453,7 +453,7 @@ consume zone ===================================================================
 >         mods                             =
 >           profess
 >             (xmodi <= ymodi)
->             (T.unwords[fName, "SoundFont file", T.show sffile.zWordFBoot, sffile.zFilename, "corrupt mods"])
+>             (T.unwords[fName, "SoundFont file", T.show (sffile ^. zWordFBoot), sffile ^. zFilename, "corrupt mods"])
 >             (zip [baseId..] (map (imods !) (deriveRange xmodi ymodi)))
 >           where
 >             xmodi                        = F.modNdx $ ibags ! bix
@@ -761,7 +761,7 @@ vet task =======================================================================
 >
 >     vetter vetIn zrec                    =
 >       let
->         mbixen                           = zrec.zswInst `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
+>         mbixen                           = (zrec ^. zswInst) `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
 >       in
 >         maybe vetIn (uncurry vetActions vetIn zrec) mbixen
 >
@@ -786,7 +786,7 @@ vet task =======================================================================
 >           let
 >             pz                           = pzdb LazyI.! bix
 >             ssKill                       =
->               [Scan Violated BadStereoPartner fName zrec.zswChanges.cnName]
+>               [Scan Violated BadStereoPartner fName (zrec ^. zswChanges).cnName]
 >           in
 >             (LazyI.update (const Nothing) (wordB pz) pzdb, dispose (extractZoneKey pz) ssKill rd)
 
@@ -805,8 +805,8 @@ adopt task =====================================================================
 >         LazyI.foldl' adopter ftuple (fWork ^. fwZRecs)
 >
 >     adopter (zrecsIn, rdIn) zrec         =
->       case zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners) of
->         Nothing                          → (LazyI.delete zrec.zswInst zrecsIn, rdIn)
+>       case (zrec ^. zswInst) `IntMap.lookup` (fWork ^. fwZoneOwners) of
+>         Nothing                          → (LazyI.delete (zrec ^. zswInst) zrecsIn, rdIn)
 >         Just iset                        → (zrecsIn, IntSet.foldl' (adopt zrec) rdIn iset)
 >
 >     adopt zrec rdFold bix                =
@@ -814,7 +814,7 @@ adopt task =====================================================================
 >         pz                               = (fWork ^. fwPreZones) LazyI.! bix
 >         imp                              = if wasSwitchedToMono pz then AdoptedAsMono else Adopted
 >         ssAdopt                          =
->           [Scan Modified imp fName zrec.zswChanges.cnName]
+>           [Scan Modified imp fName (zrec ^. zswChanges).cnName]
 >       in
 >         dispose (extractSampleKey pz) ssAdopt rdFold
 
@@ -826,18 +826,18 @@ smash task =====================================================================
 >   where
 >     smasher zrec                         =
 >       let
->         tag                              = T.show zrec.zswInst
+>         tag                              = T.show (zrec ^. zswInst)
 >
 >         bixenOwned                       =
->           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners))
+>           fromMaybe IntSet.empty ((zrec ^. zswInst) `IntMap.lookup` (fWork ^. fwZoneOwners))
 >         bixenCrossing                    =
->           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneCrossing))
+>           fromMaybe IntSet.empty ((zrec ^. zswInst) `IntMap.lookup` (fWork ^. fwZoneCrossing))
 >
 >         smashVar                         =
->           zrec.zsSmashup
+>           (zrec ^. zsSmashup)
 >             <|> Just (computeInstSmashup tag (fWork ^. fwPreZones) (bixenOwned `IntSet.union` bixenCrossing))
 >       in
->         zrec{zsSmashup = smashVar}
+>         zrec & (zsSmashup .~ smashVar)
 >
 > computeInstSmashup     :: Text → LazyI PreZone → IntSet → Smashing Word
 > computeInstSmashup tag pzdb bixen
@@ -897,15 +897,15 @@ To build the map
 >     reorger zrecs rdFold zrec
 >       | rprobe                           = (zrecs,                            dispose pergm scansBlocked rdFold)
 >       | isNothing aprobe                 = (zrecs,                            rdFold)
->       | party == zrec.zswInst            = (zrecs,                            dispose pergm scansIng rdFold)
->       | otherwise                        = (LazyI.delete zrec.zswInst zrecs,  dispose pergm scansEd rdFold)
+>       | party == (zrec ^. zswInst)       = (zrecs,                            dispose pergm scansIng rdFold)
+>       | otherwise                        = (LazyI.delete (zrec ^. zswInst) zrecs,  dispose pergm scansEd rdFold)
 >       where
 >         fName                            = "reorger"
 >
 >         pergm                            = instKey zrec
 >
->         rprobe                           = zrec.zswInst `IntSet.member` dismissed
->         aprobe                           = zrec.zswInst `IntMap.lookup` absorptionMap
+>         rprobe                           = (zrec ^. zswInst) `IntSet.member` dismissed
+>         aprobe                           = (zrec ^. zswInst) `IntMap.lookup` absorptionMap
 >
 >         party                            = deJust "aprobe" aprobe
 >
@@ -922,7 +922,7 @@ To build the map
 >         groups                           = filter noSingletons (groupBy closeEnough instNames)
 >                                              where noSingletons x = 1 < length x
 >         instNames                        = LazyI.foldl' extract [] (fWork ^. fwZRecs)
->                                              where extract ns zrec = (zrec.zswChanges.cnName, zrec.zswInst) : ns
+>                                              where extract ns zrec = ((zrec ^. zswChanges).cnName, zrec ^. zswInst) : ns
 >         rewire ns                        =
 >           IntMap.insert ((snd . head) ns) (IntSet.fromList (map snd ns)) IntMap.empty
 >
@@ -937,7 +937,7 @@ To build the map
 >           | otherwise                    = False
 >           where
 >             zrecSmash  :: Int → Smashing Word
->             zrecSmash inst               = fromJust ((fWork ^. fwZRecs) LazyI.! inst).zsSmashup
+>             zrecSmash inst               = fromJust (((fWork ^. fwZRecs) LazyI.! inst) ^. zsSmashup)
 >             smashups                     = map zrecSmash (IntSet.toList memberIs)
 >             osmashup                     = (foldl' smashSmashings (head smashups) (tail smashups))
 >                                              {smashTag = T.unwords [T.show (leadI, memberIs)]}
@@ -994,7 +994,7 @@ match task =====================================================================
 >     iMatches                             =
 >       let
 >         computeFF m zrec                 = Lazy.insert (instKey zrec) (computem zrec) m
->         computem zrec                    = computeFFMatches procon zrec.zswChanges.cnName narrow
+>         computem zrec                    = computeFFMatches procon (zrec ^. zswChanges).cnName narrow
 >       in
 >         LazyI.foldl' computeFF Lazy.empty (fWork ^. fwZRecs)    
 
@@ -1004,8 +1004,8 @@ shrink task ====================================================================
 
 > shrinkTaskIf _ _ fWork                   = fWork & fwZRecs %~ LazyI.map shrinker
 >   where
->     shrinker zrec                        = if zrec.zswInst `IntSet.member` (fWork ^. fwDirtyIs)
->                                              then zrec{zsSmashup = Nothing}
+>     shrinker zrec                        = if (zrec ^. zswInst) `IntSet.member` (fWork ^. fwDirtyIs)
+>                                              then zrec & (zsSmashup .~ Nothing)
 >                                              else zrec
 
 clean task ============================================================================================================
@@ -1020,12 +1020,7 @@ clean task =====================================================================
 >     fName                                = "cleanTaskIf"
 >
 >     ownersOut          :: IntMap IntSet  =
->       let
->         pzdb                             = fWork ^. fwPreZones
->         dirtyIs                          = fWork ^. fwDirtyIs
->         owners                           = fWork ^. fwZoneOwners
->       in
->         repairOwners pzdb dirtyIs owners
+>       repairOwners (fWork ^. fwPreZones) (fWork ^. fwDirtyIs) (fWork ^. fwZoneOwners)
 >
 >     (zrecsOut, rdOut)                    =
 >       let
@@ -1037,9 +1032,9 @@ clean task =====================================================================
 >       let
 >         ssNoZones                        = [Scan Dropped NoZones fName noClue]
 >       in
->         if zrec.zswInst `IntMap.member` ownersOut
+>         if (zrec ^. zswInst) `IntMap.member` ownersOut
 >           then (zrecs, rdFold)
->           else (LazyI.delete zrec.zswInst zrecs, dispose (instKey zrec) ssNoZones rdFold)
+>           else (LazyI.delete (zrec ^. zswInst) zrecs, dispose (instKey zrec) ssNoZones rdFold)
 
 perI task =============================================================================================================
           generating PerInstrument map
@@ -1057,21 +1052,21 @@ perI task ======================================================================
 >         pergm          :: PerGMKey       = instKey zrec
 >
 >         owned                            =
->           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneOwners))
+>           fromMaybe IntSet.empty ((zrec ^. zswInst) `IntMap.lookup` (fWork ^. fwZoneOwners))
 >         crossing                         =
->           fromMaybe IntSet.empty (zrec.zswInst `IntMap.lookup` (fWork ^. fwZoneCrossing))
+>           fromMaybe IntSet.empty ((zrec ^. zswInst) `IntMap.lookup` (fWork ^. fwZoneCrossing))
 >         perI                             = 
 >           PerInstrument 
->             zrec.zswChanges 
+>             (zrec ^. zswChanges)
 >             owned
 >             crossing
->             (deJust fName zrec.zsSmashup)
+>             (deJust fName (zrec ^. zsSmashup))
 >
 >         ssInstrument                     =
 >           [Scan Accepted ToCache fName 
 >              (T.show (IntSet.size owned, IntSet.size crossing))]
 >         ssPreZone                        =
->           [Scan Accepted ToCache fName (T.show zrec.zswInst)]
+>           [Scan Accepted ToCache fName (T.show (zrec ^. zswInst))]
 >
 >         rdFold'                          =
 >           let
