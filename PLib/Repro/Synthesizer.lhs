@@ -150,7 +150,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                                              else procDriver calcNotLooping
 >       where
 >         lst, len       :: Double
->         (lst, len)                       = tracer "normalizeLooping" $ normalizeLooping reconL
+>         (lst, len)                       = normalizeLooping reconL
 >
 >         calcLooping, calcNotLooping
 >                        :: Double → Double

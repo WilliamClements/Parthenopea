@@ -19,17 +19,17 @@ October 5, 2026
 
 > data FixedDeltas where
 >   FixedDeltas          ::
->     {  _fdDelay        :: Double
->      , _fdAttack       :: Double
->      , _fdHold         :: Double} → FixedDeltas
+>     {  _fdDelay        :: !Double
+>      , _fdAttack       :: !Double
+>      , _fdHold         :: !Double} → FixedDeltas
 >   deriving (Eq, Show)
 > defDeltas              :: FixedDeltas
 > defDeltas                                = FixedDeltas 0 0 0
 >
 > data Decayer where
 >   Decayer              ::
->     {  _dyParam        :: Double
->      , _dyDelta        :: Double} → Decayer
+>     {  _dyParam        :: !Double
+>      , _dyDelta        :: !Double} → Decayer
 >   deriving (Eq, Show)
 >
 > data Decayers where
@@ -145,17 +145,5 @@ providing context for rendering.
 > makeLenses ''Recon
 > makeLenses ''Segments
 > makeLenses ''TimeFrame
->
-> getElapsed             :: DevVertex → Double
-> getElapsed dv                            =
->   let
->     x                                    = dv ^. dvConnex
->     t                                    = dv ^. dvDeltaT
->     extract            :: DevConnex → Double → Double
->     extract Stack tIn                    = tIn
->     extract Inferred tIn                 = tIn
->     extract Fluff _                      = 0
->   in
->     max minDeltaT (extract x t)
 
 The End

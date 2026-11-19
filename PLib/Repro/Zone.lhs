@@ -616,6 +616,13 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs
 >       let
 >         myDrop                           = foldl' addUp 0 (de ^. deVertices)
 >         addUp soFar dv                   = soFar + getElapsed dv
+>         getElapsed dv                    = max minDeltaT (extract x t)
+>           where
+>             x                            = dv ^. dvConnex
+>             t                            = dv ^. dvDeltaT
+>             extract Stack tIn            = tIn
+>             extract Inferred tIn         = tIn
+>             extract Fluff _              = 0
 >       in
 >         de & (deDropT .~ myDrop)
 >
@@ -629,15 +636,15 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs
 >             . ((ebRight . _1) %~ step)
 >             . ((ebRight . _2) %~ step)
 
-Receive final value of dropT. Further envelope development (of existing ones): cut vertices and propose Segments.
+Receive final value of dropT. Further (if existing) envelope development: cut vertices (again) and propose Segments.
    
 > emitDevEnv             :: SynthSwitches → Double → DevEnv → Maybe DevEnv
-> emitDevEnv !sw !dropT de
+> emitDevEnv sw !dropT de
 >   | traceIf trace_EDE False              = undefined
 >   | otherwise                            = Just $ emit de
 >   where
 >     fName                                = "emitDevEnv"
->     trace_EDE                            = T.unwords [fName, "dropT=" <> T.show dropT, showVXs (de ^. deVertices) ]
+>     trace_EDE                            = T.unwords [fName, "dropT=" <> T.show dropT, showVXs (de ^. deVertices)]
 >
 >     apply de fun                         = fun de
 >
@@ -666,7 +673,7 @@ First, cut vertex list at keyUpT.  This cut will fall during conceptually-infini
 earlier. We want to cause note to immediately commence the release phase, decaying at the specified rate. 
 
 After establishing a drop-dead time (dropT), we use that to - again - cut vertex list. The end-effect is to
-immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier than keyUpI.
+immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier than keyUpT.
 
 > cutVertices            :: DevCutType → Double → DevEnv → DevEnv
 > cutVertices cutType cutT de
@@ -751,7 +758,7 @@ reconL and/or reconR
   
 Discrete envelope checking ============================================================================================
 
-We realize/discretize the envelope's signal. The resulting block is checked for violations.
+We use the envelope's signal to fill up a bucket, which is then checked for violations.
 
 > discretizeEnvelope     :: Double → Double → Segments → DiscreteSig Double
 > discretizeEnvelope clockRate targetT segs    =
