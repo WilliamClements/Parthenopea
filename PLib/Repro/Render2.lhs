@@ -28,7 +28,7 @@ able to deal with instruments of arbitrary number of channels.
 Turn an Event into a NoteStarted and a matching NoteDead with the same NodeId.  
 
 > eventToEvtPair         :: InstrMap a → MEvent → Int → [Evt a]
-> eventToEvtPair imap (MEvent {eTime, eInst, ePitch, eDur, eVol, eParams}) nid
+> eventToEvtPair imap (MEvent {eTime, eInst, ePitch, eDur, eVol, eParams}) !nid
 >                                          =
 >   let
 >     !instr                               = lookupInstr eInst imap
@@ -68,10 +68,10 @@ are not used here, but they are expected to be the same.
 > modSF                  :: IntMap a → [Evt a] → IntMap a
 > modSF                                    = foldl' mod
 >   where
->     mod m (_, NoteStarted nid (InstrReturn _ !sf))
+>     mod m (_, NoteStarted !nid (InstrReturn _ !sf))
 >                                          = IntMap.insert nid sf m
 >     mod m (_, NoteReleased _)            = m
->     mod m (_, NoteDead nid)              = IntMap.delete nid m
+>     mod m (_, NoteDead !nid)             = IntMap.delete nid m
 
 Simplified version of a parallel switcher.  
 Note that this is tied to the particular implementation of SF, as it

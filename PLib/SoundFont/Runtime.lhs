@@ -198,8 +198,7 @@ define signal functions and instrument maps to support rendering ===============
 >                           → InstrReturn (Signal p () (Double, Double))
 > instrumentSF runt pergm durI pchIn volIn ps
 >   | traceIf trace_ISF False              = undefined
->   | otherwise                            =
->   synthesize sw (reconX, mreconX) notevk (VB.fromList ps) durI (sffile ^. zSampleDB)
+>   | otherwise                            = ir
 >   where
 >     fName_                               = "instrumentSF"
 >     trace_ISF                            =
@@ -208,6 +207,8 @@ define signal functions and instrument maps to support rendering ===============
 >     dives                                = runt.zDirectives
 >     sw                                   = dives.synthSwitches
 >
+>     !ir                                  =
+>       synthesize sw (reconX, mreconX) notevk (VB.fromList ps) durI (sffile ^. zSampleDB)
 >     sffile                               = runt.zRuntimeFiles IntMap.! pergm.pgkwFile
 >     perI                                 = (sffile ^. zPerInstrument) IntMap.! fromIntegral pergm.pgkwInst
 >
@@ -263,9 +264,10 @@ zone selection for rendering ===================================================
 >                   (lvu == 2)
 >                   (T.unwords [fName, "Leaf dimension", T.show lvu, "not two!?!"])
 >                   (vu VU.! 0, vu VU.! 1)
+>
 >         foundL                           = fromIntegral spL `LazyI.lookup` (sffile ^. zPreZonesRuntime)
 >         foundR                           = fromIntegral spR `LazyI.lookup` (sffile ^. zPreZonesRuntime)
-
+>
 >         pzL                              = deJust fName foundL
 >         pzR                              = deJust fName foundR
 

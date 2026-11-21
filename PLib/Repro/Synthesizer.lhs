@@ -47,19 +47,14 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → SampleArrays
 >                           → InstrReturn (Signal p () (Double, Double))
 > synthesize sw (reconL, mreconR) !notevk sweeps !dur samplea
->   | traceIf trace_EB False               = undefined
->   | otherwise                            = InstrReturn dropT sf 
+>                                          = InstrReturn dropT sf 
 >   where
 >     fName              :: Text           = "synthesize"
->     trace_EB                             =
->       T.unwords [fName, "notevk="       <>  T.show notevk
->                       , "dur="          <>  T.show dur] 
 >
->     !looping          :: Bool           = ((reconL ^. rSampleMode) /= A.NoLoop)
->                                            && sw.useLoopSwitching
+>     !looping           :: Bool           = ((reconL ^. rSampleMode) /= A.NoLoop) && sw.useLoopSwitching
 >
->     (!dropT, envBank)                    = armDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
->     (reconL', mreconR')                  = applyArms envBank (reconL, mreconR)
+>     (!dropT, envBank)                    = bankDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
+>     (!reconL', !mreconR')                = applyEnvBank envBank (reconL, mreconR)
 >
 >     sf                 :: Signal p () (Double, Double)
 >     !sf                                  = pipelines sw (reconL', mreconR') notevk tf deltaCalc sweeps samplea
@@ -126,9 +121,9 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     pumpMono                             =
 >       eutDriver
 >         >>> pumpMonoSample
->         >>> eutModulate         reconL notevk
->         >>> eutEffectsMono      sw (deJust fName (reconL ^. rEffects))
->         >>> eutAmplify          (tf ^. tfSecsToPlay) reconL sweeps notevk
+>         >>> eutModulate           reconL notevk
+>         >>> eutEffectsMono        sw (deJust fName (reconL ^. rEffects))
+>         >>> eutAmplify            (tf ^. tfSecsToPlay) reconL sweeps notevk
 >
 >     pumpStereo                           =
 >       let

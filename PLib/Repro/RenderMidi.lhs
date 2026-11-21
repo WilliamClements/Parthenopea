@@ -81,6 +81,7 @@ Adapts Euterpea code.
 >       let
 >         fName                            = "spewNoteEvts"
 >
+>         time1, time2   :: Double
 >         (time1, time2)                   = (time1_, time2_) & both %~ fromRational
 >         inst           :: InstrumentName = if instId < 0
 >                                              then Percussion

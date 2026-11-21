@@ -66,10 +66,15 @@ Envelopes-related tests ========================================================
 >         (20 * minUseful)
 >
 > de1                                      =
->   fromMaybe (invokeError "Failed to layoutDevEnv") (layoutDevEnv defSynthSwitches keyUpT deBase)
+>   fromMaybe
+>     (invokeError "Failed to layoutDevEnv")
+>     (prepareDevEnv deBase
+>       >>= layoutDevEnv defSynthSwitches keyUpT
+>       >>= emitDevEnv defSynthSwitches dropT)
 >   where
 >     fSusLevel                            = 0.75
->     keyUpT                               = 100 * minUseful
+>     keyUpT                               = 80 * minUseful
+>     dropT                                = 90 * minUseful
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv

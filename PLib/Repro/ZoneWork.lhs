@@ -84,10 +84,16 @@ October 5, 2026
 > instance Show DevVertex where
 >   show (DevVertex which connex onset deltaT amp0 amp1)
 >                                          =
->     unwords ["DevVertex", show which, show connex, "onset=", show onset, "deltaT=", show deltaT, "amp0=", show amp0, "amp1=", show amp1]
+>     unwords ["DevVertex", show which, show connex
+>                         , "onset="  , show onset
+>                         , "deltaT=" , show deltaT, "amp0=", show amp0, "amp1=", show amp1]
 > showVXs                :: [DevVertex] → Text
 > showVXs vxs                              = T.concat (map showVX vxs)
->                                              where showVX vx = "\n" `T.append` T.show vx
+>   where
+>     showVX (DevVertex which connex onset deltaT amp0 amp1)
+>                                          =
+>       "\n" `T.append` T.concat (map (T.justifyLeft 26 ' ')
+>                                     [which, T.show connex, T.show onset, T.show deltaT, T.show amp0, T.show amp1])
 >
 > data DevCutType                          =
 >   CutSoft | CutHard
