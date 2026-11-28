@@ -26,11 +26,9 @@ October 5, 2026
 > defDeltas              :: FixedDeltas
 > defDeltas                                = FixedDeltas 0 0 0
 >
-> data Decayer where
->   Decayer              ::
->     {  _dyParam        :: !Double
->      , _dyDelta        :: !Double} → Decayer
->   deriving (Eq, Show)
+> type Decayer                             = Double
+> calcDecayerTime        :: Decayer → Double → Double
+> calcDecayerTime dy drop                  = max minDeltaT (dy * drop)
 >
 > data Decayers where
 >   Decayers             ::
@@ -38,7 +36,7 @@ October 5, 2026
 >      , _dsRelease      :: Decayer} → Decayers
 >   deriving (Eq, Show)
 > defDecayers            :: Decayers
-> defDecayers                              = Decayers (Decayer 0 0) (Decayer 0 0)
+> defDecayers                              = Decayers 0 0
 >
 > data EnvBank                             =
 >   EnvBank
@@ -66,34 +64,52 @@ October 5, 2026
 >     VolumeEnv                            → Nothing
 >     ModulationEnv mt                     → Just mt
 >
-> data DevConnex where
->   Stack                :: DevConnex
->   Inferred             :: DevConnex
->   Fluff                :: DevConnex
+> data DevCx where
+>   Stack                :: DevCx
+>   Inferred             :: DevCx
+>   Fluff                :: DevCx
 >   deriving (Eq, Show)
 >
 > data DevVertex where
 >   DevVertex            ::
 >     {  _dvWhich        :: !Text
->      , _dvConnex       :: !DevConnex
+>      , _dvCx           :: !DevCx
 >      , _dvOnsetT       :: !Double
 >      , _dvDeltaT       :: !Double
 >      , _dvAmp0         :: !Double  
 >      , _dvAmp1         :: !Double} → DevVertex
 >   deriving Eq
 > instance Show DevVertex where
->   show (DevVertex which connex onset deltaT amp0 amp1)
+>   show (DevVertex which cx onset deltaT amp0 amp1)
 >                                          =
->     unwords ["DevVertex", show which, show connex
+>     unwords ["DevVertex", show which, show cx
 >                         , "onset="  , show onset
 >                         , "deltaT=" , show deltaT, "amp0=", show amp0, "amp1=", show amp1]
 > showVXs                :: [DevVertex] → Text
-> showVXs vxs                              = T.concat (map showVX vxs)
+> showVXs vxs                              = "\n" `T.append` T.concat rows
 >   where
->     showVX (DevVertex which connex onset deltaT amp0 amp1)
+>     rows               :: [Text]         = map showVX vxs
+>     weights                              = [10, 10] ++ repeat 25
+>     showVX             :: DevVertex → Text
+>     showVX (DevVertex which cx onset deltaT amp0 amp1)
 >                                          =
->       "\n" `T.append` T.concat (map (T.justifyLeft 26 ' ')
->                                     [which, T.show connex, T.show onset, T.show deltaT, T.show amp0, T.show amp1])
+>       let
+>         texts                            =
+>           [which, T.show cx, T.show onset, T.show deltaT, T.show amp0, T.show amp1]
+>         fields                           = zipWith render weights texts
+>         render weight                    = T.justifyLeft weight ' '
+>       in
+>         T.concat (fields ++ ["\n"])
+>
+> showSegments           :: Segments → Text
+> showSegments (Segments amps_ deltaTs_)   =
+>   let
+>     amps                                 = map (roundBy 100 . (* 1000)) amps_
+>     deltaTs                              = map (roundBy 100 . (* 1000)) deltaTs_
+>   in
+>       "\n" `T.append` T.concat (map (T.justifyLeft 10 ' ' . T.show) amps) `T.append` "\n"
+>            `T.append` T.replicate 4 " "
+>            `T.append` T.concat (map (T.justifyLeft 10 ' ' . T.show) deltaTs)
 >
 > data DevCutType                          =
 >   CutSoft | CutHard
@@ -142,7 +158,6 @@ providing context for rendering.
 >   deriving Eq
 >
 > makeLenses ''AppliedLimits
-> makeLenses ''Decayer
 > makeLenses ''Decayers
 > makeLenses ''DevEnv
 > makeLenses ''DevVertex

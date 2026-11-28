@@ -895,16 +895,16 @@ To build the map
 >         LazyI.foldl' (uncurry reorger) ftuple (fWork ^. fwZRecs)
 >
 >     reorger zrecs rdFold zrec
->       | rprobe                           = (zrecs,                            dispose pergm scansBlocked rdFold)
->       | isNothing aprobe                 = (zrecs,                            rdFold)
->       | party == (zrec ^. zswInst)       = (zrecs,                            dispose pergm scansIng rdFold)
+>       | rprobe                           = (zrecs,                                 dispose pergm scansRej rdFold)
+>       | isNothing aprobe                 = (zrecs,                                 rdFold)
+>       | party == (zrec ^. zswInst)       = (zrecs,                                 dispose pergm scansIng rdFold)
 >       | otherwise                        = (LazyI.delete (zrec ^. zswInst) zrecs,  dispose pergm scansEd rdFold)
 >       where
 >         fName                            = "reorger"
 >
 >         pergm                            = instKey zrec
 >
->         rprobe                           = (zrec ^. zswInst) `IntSet.member` dismissed
+>         rprobe                           = (zrec ^. zswInst) `IntSet.member` rejected
 >         aprobe                           = (zrec ^. zswInst) `IntMap.lookup` absorptionMap
 >
 >         party                            = deJust "aprobe" aprobe
@@ -912,7 +912,7 @@ To build the map
 >         ssTempl8 dispo imp clue          = [Scan dispo imp fName clue]
 >         scansIng                         = ssTempl8 Modified   Absorbing    noClue
 >         scansEd                          = ssTempl8 Dropped    Absorbed     (T.show party)
->         scansBlocked                     = ssTempl8 NoChange   NoAbsorption noClue
+>         scansRej                         = ssTempl8 NoChange   NoAbsorption noClue
 >
 >     unvetted, ready, nogood
 >                        :: IntMap IntSet                {- [InstIndex → [InstIndex]]              -}
@@ -953,8 +953,8 @@ To build the map
 >               Just rng                   → rng /= (0, qMidiWord128 - 1)
 >               Nothing                    → False
 >
->     dismissed          :: IntSet                       {- [InstIndex]                            -}
->     dismissed                            = IntMap.foldr IntSet.union IntSet.empty nogood
+>     rejected           :: IntSet                       {- [InstIndex]                            -}
+>     rejected                             = IntMap.foldr IntSet.union IntSet.empty nogood
 >
 >     absorptionMap      :: IntMap Int                   {- [InstIndex → InstIndex]                -}
 >     absorptionMap                        = IntMap.foldlWithKey fold1Fun IntMap.empty ready

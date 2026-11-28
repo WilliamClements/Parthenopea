@@ -74,7 +74,7 @@ Chart ==========================================================================
 >     ,  purple  `withOpacity` 2]
 >
 > chartEnvelope          :: Text → DevEnv → Double → IO Bool
-> chartEnvelope tag de clockRate        = do
+> chartEnvelope tag de clockRate           = -- WOX chartDevEnv (de ^. deSegments) tag
 >   case mdsig of
 >     Nothing                              → return False
 >     Just dsig                            →
@@ -83,7 +83,19 @@ Chart ==========================================================================
 >         return True
 >   where
 >     mdsig                                = envAsDiscreteSig clockRate de
->     nPoints            :: Int            = round $ clockRate * (de ^. deDropT + minUseful {- WOX -})
+>     nPoints            :: Int            = round $ clockRate * (de ^. deDropT + 0.1 {- WOX -})
+>
+> chartDevEnv       :: Segments → Text → IO Bool
+> chartDevEnv (Segments amps deltaTs) tag
+>                                          = chartPoints "DevEnv" tag [sec]
+>   where
+>     sec                                  = Section (opaque red) (zip ts amps)
+>     ts                                   = snd $ foldl' addUp (0, []) deltaTs
+>                                              where addUp sump d = (fst sump + d, snd sump ++ [fst sump + d])
+> {-
+>     addUp              :: (Double, [Double]) → Double → (Double, [Double])
+>     addUp (total, soFar) d               = (total + d, soFar ++ [total + d])
+> -}
 >
 > chartDiscreteSig       :: Double → Int → DiscreteSig Double → Text → IO Bool
 > chartDiscreteSig clockRate nPoints dsig tag

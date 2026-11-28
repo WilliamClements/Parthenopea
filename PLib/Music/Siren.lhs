@@ -847,7 +847,7 @@ songlet We Hate Him ============================================================
 > songletTranspose                         = 0
 >
 > songletLead            :: BandPart
-> songletLead                              = makePitched AcousticGuitarNylon     songletTranspose        0        NF
+> songletLead                              = makePitched AcousticGrandPiano     songletTranspose        0        NF
 >
 > songlet                :: Music (Pitch, [NoteAttribute])
 > songlet                                  =
@@ -860,8 +860,9 @@ songlet We Hate Him ============================================================
 >
 >    mel                 :: Music Pitch
 >    --                      We
->    mel = line [ d 4 qn, g 4 qn, b 3 qn, c 4 hn]
-
+>    mel = line [c 4 den,  e 4 sn, xNote, a 4 den, fs 4 sn, yNote]
+>    xNote   = Modify (Phrase [Art (Staccato (1/4))]) (g 4 qn)
+>    yNote   = Modify (Phrase [Art (Staccato (1/4))]) (d 4 qn)
 
 songlet Whelp Narp ===================================================================================================
 

@@ -10,7 +10,6 @@ June 22, 2024
 > import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
-> import qualified Data.Text.IO            as TIO
 > import PLib.Repro.Chart
 > import PLib.Repro.Zone
 > import PLib.Repro.ZoneWork
@@ -35,7 +34,6 @@ Envelopes-related tests ========================================================
 >
 > testEnvelope           :: DevEnv → Text → IO Bool
 > testEnvelope de name                      = do
->   TIO.putStrLn $ analyzeDevEnv de
 >   chartEnvelope ("ctr" `T.append` name) de testRate
 >
 > keyUpMissesEverything                    = testEnvelope de0 "keyUpMissesEverything"
@@ -51,7 +49,7 @@ Envelopes-related tests ========================================================
 > de0, de1, de2          :: DevEnv
 >
 > de0                                      =
->   fromMaybe (invokeError "Failed to layoutDevEnv") (layoutDevEnv defSynthSwitches keyUpT deBase)
+>   fromMaybe (invokeError "Failed to layoutDevEnv") (layoutDevEnv keyUpT deBase)
 >   where
 >     fSusLevel                            = 0.75
 >     keyUpT                               = 300 * minUseful
@@ -68,35 +66,40 @@ Envelopes-related tests ========================================================
 > de1                                      =
 >   fromMaybe
 >     (invokeError "Failed to layoutDevEnv")
->     (prepareDevEnv deBase
->       >>= layoutDevEnv defSynthSwitches keyUpT
+>     (Just deBase
+>       >>= layoutDevEnv keyUpT
 >       >>= emitDevEnv defSynthSwitches dropT)
 >   where
->     fSusLevel                            = 0.75
->     keyUpT                               = 80 * minUseful
->     dropT                                = 90 * minUseful
+>     fSusLevel                            = 0.6
+>     keyUpT                               = 100 * minUseful
+>     dropT                                = 120 * minUseful
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
 >         fSusLevel
->         (10 * minUseful)
->         (20 * minUseful)
->         (40 * minUseful)
->         (20 * minUseful)
->         (20 * minUseful)
+>         (1   * minUseful)
+>         (5   * minUseful)
+>         (40  * minUseful)
+>         (100 * minUseful)
+>         (175 * minUseful)
 >
 > de2                                      =
->   fromMaybe (invokeError "Failed to layoutDevEnv") (layoutDevEnv defSynthSwitches keyUpT deBase)
+>   fromMaybe
+>     (invokeError "Failed to layoutDevEnv")
+>     (Just deBase
+>       >>= layoutDevEnv keyUpT
+>       >>= emitDevEnv defSynthSwitches dropT)
 >   where
 >     fSusLevel                            = 0.25
->     keyUpT                               = 0.5
+>     keyUpT                               = 0.9
+>     dropT                                = 1.0
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
 >         fSusLevel
 >         minUseful
 >         0.1
->         0.2
+>         0.3
 >         0.9
 >         0.3
 > {-
