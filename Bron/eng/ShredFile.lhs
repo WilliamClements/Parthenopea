@@ -10,7 +10,6 @@ May 28, 2026
 >         rollupGenSums, shredFile ) where
 >
 > import qualified Codec.SoundFont         as F
-> import Control.Lens hiding ( element, ix )
 > import Data.Array.Unboxed
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
@@ -23,6 +22,7 @@ May 28, 2026
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Eng.GenSpec
+> import Optics.Core
 
 Getting down to business ==============================================================================================
    
@@ -167,7 +167,7 @@ The type GenSlate is Vector with the 61 GenDatas, one for each Generator.
 >           | otherwise                    = clip staticClip val_
 >
 >         isWild                           = maybe False (/= val) valMaybe
->         genData'                         = genData & (  (gOccur      +~ 1)
+>         genData'                         = genData & (  (gOccur      %~ (+1))
 >                                                       . (gHisto      %~ tickUp val)
 >                                                       . (gWildValues %~ if isWild then tickUp val_ else id))
 >           where

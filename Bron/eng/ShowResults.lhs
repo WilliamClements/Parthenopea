@@ -8,7 +8,6 @@ May 28, 2026
 > module Eng.ShowResults (
 >         showResults ) where
 >
-> import Control.Lens hiding ( element )
 > import qualified Control.Monad           as CM
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
@@ -22,6 +21,7 @@ May 28, 2026
 > import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Eng.GenSpec
+> import Optics.Core
   
 Modifiers to filter ouput =============================================================================================
 

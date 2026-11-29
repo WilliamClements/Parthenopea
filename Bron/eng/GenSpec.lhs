@@ -9,7 +9,6 @@ July 12, 2026
 > module Eng.GenSpec where
 >
 > import qualified Codec.SoundFont         as F
-> import Control.Lens hiding ( element, ix )
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Char
@@ -25,6 +24,8 @@ July 12, 2026
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
+> import Optics.Core
+> import Optics.TH
   
 The Generator types are numbered 0 to 60. =============================================================================
 

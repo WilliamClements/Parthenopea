@@ -97,7 +97,7 @@ October 5, 2026
 >         texts                            =
 >           [which, T.show cx, T.show onset, T.show deltaT, T.show amp0, T.show amp1]
 >         fields                           = zipWith render weights texts
->         render weight                    = T.justifyLeft weight ' '
+>                                              where render weight = T.justifyLeft weight ' '
 >       in
 >         T.concat (fields ++ ["\n"])
 >

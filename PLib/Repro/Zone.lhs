@@ -580,16 +580,14 @@ immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier th
 >                                              + de ^. deFixed . fdAttack
 >                                              + de ^. deFixed . fdHold
 >                                              + calcDecayerTime (de ^. deDecayers . dsDecay) (1 - (de ^. deSusLevel))
->     slipItIn de                          =
->       let
->         setSustainT    :: DevEnv → [DevVertex] → DevVertex → [DevVertex]
->         setSustainT de dvs dv            =
+>
+>     slipItIn de                          = de & (deVertices .~ reverse (foldl' setSustainT [] (de ^. deVertices)))
+>       where
+>         setSustainT dvs dv               =
 >           if (dv ^. dvCx) == Inferred
->             then dvs `snoc` (dv & (dvDeltaT .~ (de ^. deSustainT)))
->             else dvs `snoc` dv
->         newVerts                         = foldl' (setSustainT de) [] (de ^. deVertices)
->       in
->         de & (deVertices .~ newVerts)
+>             then (dv & (dvDeltaT .~ (de ^. deSustainT))) : dvs
+>             else dv : dvs
+>         
 >     cutAtKeyUp de                        = cutVertices CutSoft (de ^. deKeyUpT) de
 >     calculateDrop de                     =
 >       let
@@ -625,7 +623,7 @@ and map DevVertex's into Segments.
 
 > emitDevEnv             :: SynthSwitches → Double → DevEnv → Maybe DevEnv
 > emitDevEnv sw !dropT de
->   | traceNow trace_EDE False             = undefined
+>   | traceIf trace_EDE False              = undefined
 >   | otherwise                            = Just $ emit de                  
 >   where
 >     fName                                = "emitDevEnv"

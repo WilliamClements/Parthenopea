@@ -200,27 +200,24 @@ remark = something written to standard output in a structured way ==============
 >   return ()
 >   where
 >     blastItem bufferIn eor               = do
->       bufferOut                          ← either (blastTab bufferIn) (blastGroup bufferIn) eor
->       emit "\n" bufferOut 
->
->     blastTab bufferIn tab                = do
->       let buffer                         = renderTab tab
->       tabProgress (tab ^. tiName) (T.length buffer)
->       emit buffer bufferIn
->
->     blastGroup bufferIn tg               = do
->       let buffer                         = renderTabGroup tg
->       tabProgress (tg ^. tgName) (T.length buffer)
->       emit buffer bufferIn
->
->     emit new (count, old)                = do
->       flush (count + T.length new, old `T.append` new)      
+>       bufferOut                          ← either blastTab blastGroup eor
+>       emit "\n" bufferOut
+>       where 
+>         blastTab tab                     = do
+>           let buffer                     = renderTab tab
+>           tabProgress (tab ^. tiName) (T.length buffer)
+>           emit buffer bufferIn
+>         blastGroup tg                    = do
+>           let buffer                     = renderTabGroup tg
+>           tabProgress (tg ^. tgName) (T.length buffer)
+>           emit buffer bufferIn
+>         emit new (count, old)            = do
+>           flush (count + T.length new, old `T.append` new)      
 >
 >     flush (count, buffer)                = do
 >       if count >= dives.lotSize
 >         then forceFlush (count, buffer)
 >         else return (count, buffer)
->
 >     forceFlush (count, buffer)           = do
 >       CM.when (count > 0)
 >               (do
@@ -231,7 +228,6 @@ remark = something written to standard output in a structured way ==============
 >     tabProgress tName nLen               = do
 >        let inter                         = interTabRemark tName nLen
 >        TIO.putStr $ renderTab inter
->
 >     writeProgress tName nLen             = do
 >       utcNow                             ← getCurrentTime
 >       let inter                          = interWriteRemark tName nLen (formatDiffUTCTime utcNow dives.inception)
