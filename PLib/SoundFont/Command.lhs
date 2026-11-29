@@ -151,7 +151,7 @@ The next layer down is the Runtime
 >       let (durS, sf)                     = renderSF2 imap music
 >       if dives.synthSwitches.normalizingOutput
 >         then outFileNorm (T.unpack name ++ ".wav") durS sf
->         else outFile (T.unpack name ++ ".wav") durS sf
+>         else outFile     (T.unpack name ++ ".wav") durS sf
 >       return durS
 >     reMidi                               = do
 >       (durS, vecDD)                      ← renderMidi imap nms

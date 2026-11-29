@@ -10,6 +10,7 @@ June 22, 2024
 > import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
+> import Optics.Core
 > import PLib.Repro.Chart
 > import PLib.Repro.Zone
 > import PLib.Repro.ZoneWork
@@ -34,7 +35,7 @@ Envelopes-related tests ========================================================
 >
 > testEnvelope           :: DevEnv → Text → IO Bool
 > testEnvelope de name                      = do
->   chartEnvelope ("ctr" `T.append` name) de testRate
+>   chartEnvelope ("ctr" `T.append` name) de (de ^. deDropT) testRate
 >
 > keyUpMissesEverything                    = testEnvelope de0 "keyUpMissesEverything"
 >

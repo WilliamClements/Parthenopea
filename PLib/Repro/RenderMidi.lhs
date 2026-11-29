@@ -9,7 +9,6 @@ July 7, 2026
 > module PLib.Repro.RenderMidi where
 >
 > import qualified Codec.Midi              as M
-> import Control.Lens
 > import qualified Control.Monad           as CM
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
@@ -23,6 +22,7 @@ July 7, 2026
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
+> import Optics.Core
 > import PLib.Music.SirenWork
 > import PLib.Repro.RenderWork
 > import PLib.SoundFont.Utility

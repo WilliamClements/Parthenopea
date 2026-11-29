@@ -87,6 +87,8 @@ library
         lens                       >= 5.3.5,
         MemoTrie                   >= 0.6.11,
         monadplus                  >= 1.4.3,
+        optics-core                >= 0.4.2,
+        optics-th                  >= 0.4.1,
         prettychart                >= 0.3.0.1,
         pure-fft                   >= 0.2.0,
         random                     >= 1.2.1.3,

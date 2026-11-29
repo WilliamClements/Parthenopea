@@ -9,13 +9,13 @@ August 3, 2026
 
 > module PLib.Music.SirenWork where
 >
-> import Control.Lens hiding ( element )
 > import Data.Map.Strict ( Map )
 > import Data.Text (Text)
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.MEvent
 > import Euterpea.Music
+> import Optics.TH
 > import PLib.SoundFont.Utility
   
 Utilities =============================================================================================================

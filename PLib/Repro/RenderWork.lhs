@@ -10,7 +10,6 @@ October 16, 2026
 > module PLib.Repro.RenderWork where
 >
 > import qualified Codec.Wav               as W
-> import Control.Lens
 > import Data.Array.Unboxed                as UA
 > import Data.Audio                        as A
 > import Data.Int
@@ -21,6 +20,8 @@ October 16, 2026
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music
+> import Optics.Core
+> import Optics.TH
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Utility
 

@@ -1,5 +1,4 @@
 > {-# LANGUAGE UnicodeSyntax #-}
-> {-# LANGUAGE ScopedTypeVariables #-}
 
 Covers
 William Clements

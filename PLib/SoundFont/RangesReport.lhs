@@ -11,7 +11,6 @@ October 5, 2025
 >        , skipSong
 >        , writeRangesReport ) where
 >
-> import Control.Lens hiding ( element, strict )
 > import qualified Control.Monad           as CM
 > import Data.Array.Unboxed ( inRange )
 > import Data.Either
@@ -23,6 +22,7 @@ October 5, 2025
 > import Data.Time
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
+> import Optics.Core
 > import PLib.Debug
 > import PLib.Music.PassageTest ( passageTests )
 > import PLib.Music.Siren

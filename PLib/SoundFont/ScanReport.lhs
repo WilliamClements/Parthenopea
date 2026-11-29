@@ -8,7 +8,6 @@ October 5, 2025
 
 > module PLib.SoundFont.ScanReport ( writeScanReport ) where
 >
-> import Control.Lens
 > import Data.List
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
@@ -17,6 +16,7 @@ October 5, 2025
 > import qualified Data.Text               as T
 > import Data.Time
 > import qualified Data.Vector.Strict      as VB
+> import Optics.Core
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.Scoring

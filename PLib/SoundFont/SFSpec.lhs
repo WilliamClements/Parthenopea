@@ -9,7 +9,6 @@ April 16, 2023
 > module PLib.SoundFont.SFSpec where
 >
 > import qualified Codec.SoundFont         as F
-> import Control.Lens
 > import qualified Control.Monad           as CM
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
@@ -23,6 +22,7 @@ April 16, 2023
 > import Data.Time
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.IO.MIDI.GeneralMidi ( )
+> import Optics.Core
 > import PLib.Repro.Smashing
 > import PLib.SoundFont.Directives
 > import PLib.SoundFont.TabSection

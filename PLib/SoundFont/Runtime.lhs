@@ -10,7 +10,6 @@ February 1, 2025
 >          buildRuntime
 >        , SFRuntime(..) ) where
 >
-> import Control.Lens hiding ( element )
 > import qualified Control.Monad           as CM
 > import qualified Data.Bifunctor          as BF
 > import qualified Data.IntMap.Lazy        as LazyI
@@ -30,6 +29,7 @@ February 1, 2025
 > import qualified Data.Vector.Unboxed     as VU
 > import Euterpea.IO.Audio.Types ( AudRate, Stereo, Clock, Signal )
 > import Euterpea.Music
+> import Optics.Core
 > import PLib.Debug
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork

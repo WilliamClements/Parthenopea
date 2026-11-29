@@ -11,7 +11,6 @@ December 12, 2022
 >
 > import qualified Codec.Midi              as M
 > import Control.DeepSeq ( NFData )
-> import Control.Lens hiding ( element, strict )
 > import Data.Array.Unboxed
 > import qualified Data.Bifunctor          as BF
 > import Data.List hiding (transpose)
@@ -27,6 +26,7 @@ December 12, 2022
 > import Euterpea.IO.MIDI.Play
 > import Euterpea.IO.MIDI.ToMidi2
 > import Euterpea.Music
+> import Optics.Core
 > import PLib.Music.SirenWork
 > import PLib.Repro.RenderMidi
 > import PLib.SoundFont.Directives
@@ -101,7 +101,7 @@ Extracting passage information from Music1 =====================================
 >
 >     go _ as (Prim _)                     = as
 >
->     go pc as (Modify (Transpose k) m)    = go (pc & pcXpo +~ k) as m
+>     go pc as (Modify (Transpose k) m)    = go (pc & pcXpo %~ (+ k)) as m
 >     go pc as (Modify (Instrument i) m)   = go (pc & pcInst ?~ i) as m
 >     go pc as (Modify (Phrase [Dyn (StdLoudness _)]) m) 
 >                                          =
@@ -129,8 +129,8 @@ Extracting passage information from Music1 =====================================
 >             zipit k pn                   =
 >               if k == 0
 >                 then pn
->                 else pn & ((pnContext . pcInst) .~ Nothing)
->                         . ((pnNad . nadName) .~ Nothing)
+>                 else pn & ((pnContext % pcInst) .~ Nothing)
+>                         . ((pnNad % nadName) .~ Nothing)
 >           in
 >             zipWith zipit [0..] (feed m [])
 >
@@ -670,7 +670,7 @@ examine song for instrument and percussion usage ===============================
 >           (if (s1 ^. shHighNote) > (s2 ^. shHighNote)
 >             then s1 ^. shHighNote
 >             else s2 ^. shHighNote))
->      . (shCount +~ s2 ^. shCount)
+>      . (shCount %~ (+ (s2 ^. shCount)))
 >
 > captureSong           :: Song → IO Song
 > captureSong (Song name music _ nms)      = do

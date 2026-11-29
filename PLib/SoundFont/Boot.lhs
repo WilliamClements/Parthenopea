@@ -11,7 +11,6 @@ January 21, 2025
 >
 > import qualified Codec.SoundFont         as F
 > import Control.Applicative
-> import Control.Lens hiding ( element )
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Either
@@ -25,13 +24,13 @@ January 21, 2025
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
-> import Data.Ratio ( (%) )
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Text.IO            as TIO
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music ( InstrumentName )
 > import Numeric ( showHex )
+> import Optics.Core
 > import PLib.Debug
 > import PLib.Music.SirenWork
 > import PLib.Repro.Modulation
@@ -218,7 +217,7 @@ smell task =====================================================================
           create sample header partner map
           - note: all successful non-linkless PreZone pairings map their L and R to these shdr partners
 
-> smellTaskIf _ _ fWork                    = fWork & ((fwPairing . fwSamplePairings) .~ partnerMap)
+> smellTaskIf _ _ fWork                    = fWork & ((fwPairing % fwSamplePairings) .~ partnerMap)
 >                                                  . (fwRd .~ rdOut)
 >   where
 >     fName                                = "smellTaskIf"
@@ -593,7 +592,7 @@ convenience functions ==========================================================
 pair task =============================================================================================================
           store (1) reject action map (dirty zs), (2) dispo (3) dirty is (4) crossers, to be used later on
 
-> pairTaskIf _ _ fWork                     = fWork & (fwPairing . fwDirtyZs .~ dirtyZs)
+> pairTaskIf _ _ fWork                     = fWork & (fwPairing % fwDirtyZs .~ dirtyZs)
 >                                                  . (fwRd .~ (syFinal ^. psDispos))
 >                                                  . (fwDirtyIs .~ dirtyIs)
 >                                                  . (fwZoneCrossing .~ crossers)
@@ -641,9 +640,9 @@ Pairing algorithm phases =======================================================
 >     nominal, exotic, linkless
 >                        :: PairsSurvey → IntMap Int
 >     nominal sy                            =
->       IntMap.foldlWithKey (conduce False (sy ^. psUnpaired)) IntMap.empty (fWork ^. (fwPairing . fwSamplePairings))
+>       IntMap.foldlWithKey (conduce False (sy ^. psUnpaired)) IntMap.empty (fWork ^. (fwPairing % fwSamplePairings))
 >     exotic sy                             =
->       IntMap.foldlWithKey (conduce  True (sy ^. psUnpaired)) IntMap.empty (fWork ^. (fwPairing . fwSamplePairings))
+>       IntMap.foldlWithKey (conduce  True (sy ^. psUnpaired)) IntMap.empty (fWork ^. (fwPairing % fwSamplePairings))
 >     linkless sy                           =
 >       let
 >         (bixenL, bixenR)                  = IntSet.partition isLeft (sy ^. psUnpaired)
@@ -749,7 +748,7 @@ vet task =======================================================================
 
 > vetTaskIf _ _ fWork                      = fWork & (fwPreZones .~ pzdbOut)
 >                                                  . (fwRd .~ rdOut)
->                                                  . (fwPairing . fwDirtyZs .~ IntMap.empty)
+>                                                  . (fwPairing % fwDirtyZs .~ IntMap.empty)
 >   where
 >     dives                                = fWork ^. fwDirectives                     
 >
@@ -761,7 +760,7 @@ vet task =======================================================================
 >
 >     vetter vetIn zrec                    =
 >       let
->         mbixen                           = (zrec ^. zswInst) `IntMap.lookup` (fWork ^. (fwPairing . fwDirtyZs))
+>         mbixen                           = (zrec ^. zswInst) `IntMap.lookup` (fWork ^. (fwPairing % fwDirtyZs))
 >       in
 >         maybe vetIn (uncurry vetActions vetIn zrec) mbixen
 >
@@ -886,7 +885,7 @@ To build the map
 >       where
 >         mquery                           = T.commonPrefixes txt0 txt1
 >         measure        :: (Text, Text, Text) → Rational
->         measure (common, _, _)           = fromIntegral (T.length common) % fromIntegral (T.length txt1)
+>         measure (common, _, _)           = fromIntegral (T.length common) / fromIntegral (T.length txt1)
 >
 >     (zrecsOut, rdOut)                    =
 >       let

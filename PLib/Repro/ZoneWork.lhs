@@ -9,11 +9,11 @@ October 5, 2026
 
 > module PLib.Repro.ZoneWork where
 >
-> import Control.Lens
 > import qualified Data.Audio              as A
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import Euterpea.Music
+> import Optics.TH
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility
 

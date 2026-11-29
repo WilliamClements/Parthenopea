@@ -19,13 +19,14 @@ September 3, 2026
 >         , tgTabs
 >         , tiName ) where
 >
-> import Control.Lens
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Strict      as VB
+> import Optics.Core
+> import Optics.TH
 > import PLib.SoundFont.Utility
   
 Provide tabular output services =======================================================================================
@@ -203,7 +204,7 @@ Logic --------------------------------------------------------------------------
 >     updatedRow                           = lastRow  & (rowCells %~ (`VB.snoc` cell))
 >   in
 >     tab & (tiRows .~ snoc oldRows updatedRow)
->         & (tiCursor +~ (cell ^. cellStyle . cellWidth))
+>         & (tiCursor %~ (+ (cell ^. cellStyle % cellWidth)))
 >   where
 >     fName                                = "addCell"    
 

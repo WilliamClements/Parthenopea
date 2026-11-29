@@ -11,16 +11,15 @@ October 5, 2025
 >        , printRost
 >        , writeTournamentReport ) where
 >
-> import Control.Lens
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Maybe ( fromMaybe )
-> import Data.Ratio ( (%) )
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import Data.Time
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music ( InstrumentName )
+> import Optics.Core
 > import PLib.Music.SirenWork ( NPInstrumentName )
 > import PLib.SoundFont.BootWork
 > import PLib.SoundFont.Directives ( Directives )
@@ -121,7 +120,7 @@ AcousticGrandPiano
 >            , Row Clear
 >            , Under legend "weighted sum"         "(weights ->)"
 >            , Under legend "stereo"               (T.show 2)
->            , Under legend "resolution"           (T.show (3 % 2))
+>            , Under legend "resolution"           (T.show (3 / 2))
 >            , Under legend "conforms"             (T.show 3)
 >            , Under legend "fuzzy"                (T.show 3)]
 >         ex                               = VB.map empiricals (VB.fromList contestants)

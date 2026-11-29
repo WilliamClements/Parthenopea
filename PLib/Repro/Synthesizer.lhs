@@ -11,7 +11,6 @@ May 14, 2023
 >
 > import Control.Arrow
 > import Control.Arrow.Operations ( ArrowCircuit(delay) )
-> import Control.Lens hiding ( element )
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Int ( Int16, Int32 )
@@ -23,6 +22,7 @@ May 14, 2023
 > import Euterpea.IO.Audio.BasicSigFuns
 > import Euterpea.IO.Audio.Types
 > import Euterpea.Music ( Dur, AbsPitch )
+> import Optics.Core
 > import PLib.Debug
 > import PLib.Repro.RenderWork
 > import PLib.Music.Siren
@@ -86,7 +86,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >
 >     numPoints, deltaCalc, secsSampled
 >                        :: Double
->     !numPoints                           = fromIntegral $ reconL ^. (rApplied . rEnd) - (reconL ^. (rApplied . rStart))
+>     !numPoints                           = fromIntegral $ reconL ^. (rApplied % rEnd) - (reconL ^. (rApplied % rStart))
 >     !deltaCalc                           = 1 / (numPoints * freqFactor)
 >     !secsSampled                         = numPoints * freqRatio / sr
 >

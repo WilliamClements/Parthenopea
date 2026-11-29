@@ -10,7 +10,6 @@ October 5, 2025
 >          summarizeOnePassage
 >        , writePassageReport ) where
 >
-> import Control.Lens hiding ( element, strict )
 > import qualified Control.Monad           as CM
 > import Data.Maybe
 > import Data.Text ( Text )
@@ -18,6 +17,7 @@ October 5, 2025
 > import Data.Time
 > import qualified Data.Vector.Strict      as VB
 > import Euterpea.Music
+> import Optics.Core
 > import PLib.Music.Passage
 > import PLib.Music.Siren
 > import PLib.Music.SirenWork

@@ -11,7 +11,6 @@ July 20, 2026
 > module PLib.SoundFont.BootWork where
 >
 > import qualified Codec.SoundFont         as F
-> import Control.Lens hiding ( element )
 > import qualified Data.IntMap.Lazy as LazyI
 > import Data.IntMap.Strict ( IntMap )
 > import qualified Data.IntMap.Strict      as IntMap
@@ -20,6 +19,8 @@ July 20, 2026
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
 > import Data.Text ( Text )
+> import Optics.Core
+> import Optics.TH
 > import PLib.Repro.Smashing
 > import PLib.Repro.Zone
 > import PLib.SoundFont.Directives

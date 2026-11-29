@@ -11,7 +11,7 @@ June 17, 2024
 > import Data.Complex
 > import Data.Text ( Text )
 > import qualified Data.Vector.Unboxed     as VU
-> import Diagrams.Prelude hiding ( fc )
+> import Optics.TH
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility
 >

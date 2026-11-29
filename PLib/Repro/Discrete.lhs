@@ -12,7 +12,6 @@ June 17, 2024
 >
 > import qualified Codec.Wav               as W
 > import Control.Arrow.Operations
-> import Control.Lens.Setter
 > import Data.Array.Unboxed
 > import qualified Data.Audio              as A
 > import Data.Complex
@@ -21,10 +20,10 @@ June 17, 2024
 > import Data.Text ( Text )
 > import qualified Data.Text               as T
 > import qualified Data.Vector.Unboxed     as VU
-> import Diagrams.Prelude hiding ( fc )
 > import Euterpea.IO.Audio.Basics ( outA )
 > import Euterpea.IO.Audio.Types ( AudioSample(..), Clock(..), Signal )
 > import Numeric.FFT ( fft, ifft )
+> import Optics.Core
 > import PLib.Repro.DiscreteWork
 > import PLib.Repro.Modulation
 > import PLib.SoundFont.Utility
@@ -93,7 +92,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     baseLen                              = truncate (secsToPlay * rate (undefined :: p))
 >     fftLen                               = sampleUp baseLen
 >     
->     pairs              :: Vector (Double, Double)
+>     pairs              :: VU.Vector (Double, Double)
 >     pairs                                = toFftSamples fftLen sIn
 >
 >     dsigInL                              = fromRawVector "input left"  $ VU.map fst pairs
@@ -120,7 +119,7 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     rec
 >       ii' ← delay 0                      ⤙ ii
 >       let ii                             = ii' + 1
->     outA                                 ⤙ dsL.dsigVec VU.! (ii' `mod` dsL.dsigStats ^. dsigLength)
+>     outA                                 ⤙ dsL.dsigVec VU.! (ii' `mod` (dsL.dsigStats ^. dsigLength))
 >
 > toStereoSignal          :: ∀ p a. (Clock p, Coeff a, VU.Unbox a) ⇒
 >                            DiscreteSig a → DiscreteSig a → Signal p () (a, a)
@@ -150,10 +149,9 @@ Applying this filter to input signals is accomplished by sample point-wise multi
 >     finished                             = accounted & (stVariance %~ ascale (1 / (len-1)))
 >
 >     account            ::  DiscreteStats a → a → DiscreteStats a
->     account stats d                      = stats & (dsigLength +~ 1)
->                                                  . (stNumZeros +~ if aamp d < epsilon then 1 else 0)
->                                                  . (stNZ16th +~ if aamp d < epsilon && ((stats ^. dsigLength) < 512)
->                                                                   then 1 else 0)
+>     account stats d                      = stats & (dsigLength %~ (+ 1))
+>                                                  . (stNumZeros %~ (+ (if aamp d < epsilon then 1 else 0)))
+>                                                  . (stNZ16th %~ (+ (if aamp d < epsilon && ((stats ^. dsigLength) < 512) then 1 else 0)))
 >                                                  . (stDCOffset %~ aadd d)
 >                                                  . (stVariance %~ amul d)
 >                                                  . (stMaxAmp %~ frob)
