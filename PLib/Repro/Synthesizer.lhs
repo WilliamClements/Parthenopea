@@ -53,7 +53,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >
 >     !looping           :: Bool           = ((reconL ^. rSampleMode) /= A.NoLoop) && sw.useLoopSwitching
 >
->     (!dropT, envBank)                    = bankDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
+>     (!dropT, !envBank)                   = bankDevEnvs sw (fromRational dur) secsSampled looping (reconL, mreconR)
 >     (!reconL', !mreconR')                = applyEnvBank envBank (reconL, mreconR)
 >
 >     sf                 :: Signal p () (Double, Double)
@@ -67,7 +67,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     !sr                :: Double         =
 >       let
 >         !srL                             = reconL ^. rSampleRate
->         srR                              = fromJust mreconR ^. rSampleRate
+>         !srR                             = fromJust mreconR ^. rSampleRate
 >       in
 >         profess
 >           (isNothing mreconR || (srL == srR))
@@ -124,6 +124,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         >>> eutModulate           reconL notevk
 >         >>> eutEffectsMono        sw (deJust fName (reconL ^. rEffects))
 >         >>> eutAmplify            (tf ^. tfSecsToPlay) reconL sweeps notevk
+>     {-# SCC pumpMono #-}
 >
 >     pumpStereo                           =
 >       let

@@ -20,7 +20,7 @@ February 15, 2026
 >        , effPZShdr
 >        , emitDevEnv
 >        , envAsDiscreteSig
->        , extractSampleKey
+>        , extractSHdrKey
 >        , extractSpace
 >        , extractZoneKey
 >        , formDigest
@@ -200,8 +200,8 @@ February 15, 2026
 > isRightPZ pz                             = SampleTypeRight == toSampleType (effPZShdr pz).sampleType
 >
 >
-> extractSampleKey       :: PreZone → PreSampleKey
-> extractSampleKey pz                      = PreSampleKey pz.pzWordF pz.pzWordS
+> extractSHdrKey         :: PreZone → PreSHdrKey
+> extractSHdrKey pz                        = PreSHdrKey pz.pzWordF pz.pzWordS
 > extractInstKey         :: PreZone → PerGMKey
 > extractInstKey pz                        = stdPerGMKey pz.pzWordF (fromIntegral pz.pzWordI)
 > extractZoneKey         :: PreZone → PreZoneKey
@@ -682,27 +682,27 @@ being Fluff is illegal, though we do not check that here.)
 >     vxs                                  = cinit `snoc` interp clast
 >
 >     interp             :: DevVertex → DevVertex
->     interp dv                            =
+>     interp dv@(DevVertex _ _ onset dT amp0 amp1)
+>                                          =
 >       let
->         dT                               = dv ^. dvDeltaT
->         dT'                              = max minDeltaT (cutT - (dv ^. dvOnsetT))
->         ratio                            = dT' / dT
->         dA                               = (dv ^. dvAmp1) - (dv ^. dvAmp0)
->         newA                             = (dv ^. dvAmp0) + (ratio * dA)
+>         t0                               = notracer "t0"    $ cutT - onset
+>         ratio                            = notracer "ratio" $ t0 / dT
+>         dA                               = notracer "dA"    $ amp1 - amp0
+>         newA                             = notracer "newA"  $ amp0 + (ratio * dA)
 >       in
->         dv & (dvDeltaT .~ dT')
+>         dv & (dvDeltaT .~ t0)
 >            . (dvAmp1 .~ newA)
 >
 >     vertLast                             = last vxs
 >     ampLast                              = vertLast ^. dvAmp1
->     onset                                = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
+>     onset'                               = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
 >     release'                             =
 >       calcDecayerTime ((vertLast ^. dvAmp0) - (vertLast ^. dvAmp1)) (de ^. (deDecayers % dsRelease))
 >     added                                =
 >       if cutType == CutSoft
->         then [  DevVertex "release" Stack onset release' ampLast 0 ]
->         else [  DevVertex "drop0" Fluff onset minUseful ampLast 0
->               , DevVertex "drop1" Fluff (onset + minUseful) 1 0 0 ]
+>         then [  DevVertex "release" Stack onset' release' ampLast 0 ]
+>         else [  DevVertex "drop0" Fluff onset' minUseful ampLast 0
+>               , DevVertex "drop1" Fluff (onset' + minUseful) 1 0 0 ]
 
 Exploit symmetry of: L and R, volumeEnv and modulationEnv =============================================================
 The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones, "emit" those and apply back to

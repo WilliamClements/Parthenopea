@@ -153,7 +153,7 @@ use "matching as" cache ========================================================
 >
 > data Matches                             =
 >   Matches {
->     mSMatches          :: Lazy.Map PreSampleKey FFMatches
+>     mSMatches          :: Lazy.Map PreSHdrKey FFMatches
 >   , mIMatches          :: Lazy.Map PerGMKey FFMatches}
 > defMatches             :: Matches
 > defMatches                               = Matches Lazy.empty Lazy.empty
@@ -417,7 +417,7 @@ tournament starts here =========================================================
 >                 mffm   :: Maybe FFMatches
 >                                          =
 >                   mz >>= (zdSampleIndex . pzDigest)
->                      >>= Just . PreSampleKey pergmI.pgkwFile
+>                      >>= Just . PreSHdrKey pergmI.pgkwFile
 >                      >>= (`Lazy.lookup` matches.mSMatches)
 >                 ffm                      = deJust "mffm" mffm
 >
@@ -557,7 +557,7 @@ tournament starts here =========================================================
 >
 > data ResultDispositions                  =
 >   ResultDispositions {
->     preSampleDispos    :: Lazy.Map PreSampleKey     [Scan]
+>     preSampleDispos    :: Lazy.Map PreSHdrKey     [Scan]
 >   , preInstDispos      :: Lazy.Map PerGMKey         [Scan]
 >   , preZoneDispos      :: Lazy.Map PreZoneKey       [Scan]}
 > combinerd rd1 rd2                        =
@@ -575,9 +575,9 @@ tournament starts here =========================================================
 >   inspect              :: a → ResultDispositions → [Scan]
 >   dispose              :: a → [Scan] → ResultDispositions → ResultDispositions
 >
-> instance SFKeyType PreSampleKey where
+> instance SFKeyType PreSHdrKey where
 >   sfcat _                                = "SHdr"                               
->   sfkey                                  = PreSampleKey
+>   sfkey                                  = PreSHdrKey
 >   wfile k                                = k.pskwFile
 >   wblob k                                = k.pskwSampleIndex
 >   kname k farr                           = T.show (ssShdrs farr ! wblob k).sampleName
@@ -602,7 +602,7 @@ tournament starts here =========================================================
 >   wblob k                                = k.pzkwInst
 >   kname k farr                           =    kname (stdPerGMKey k.pzkwFile (fromIntegral k.pzkwInst)) farr
 >                                            `T.append` ","
->                                            `T.append` kname (PreSampleKey k.pzkwFile k.pzkwSampleIndex) farr
+>                                            `T.append` kname (PreSHdrKey k.pzkwFile k.pzkwSampleIndex) farr
 >   inspect prezk rd                       = fromMaybe [] (Lazy.lookup prezk rd.preZoneDispos)
 >   dispose prezk ss rd                    =
 >     rd{preZoneDispos = Lazy.insertWith (flip (++)) prezk ss rd.preZoneDispos}
@@ -697,7 +697,7 @@ Utilities ======================================================================
 >       EnglishHorn               → Just $ singleton "french"
 >       Flute                     → Just $ singleton "pan"
 >       FrenchHorn                → Just $ singleton "english"
->       FretlessBass              → Just            ["brass", "bassoon"]
+>       FretlessBass              → Just            ["brass", "drum", "bassoon"]
 >       GuitarFretNoise           → Just            ["clean", "nylon"]
 >       HammondOrgan              → Just            ["church", "rock", "rotary"]
 >       HonkyTonkPiano            → Just            ["grand", "rhodes"]
@@ -705,10 +705,10 @@ Utilities ======================================================================
 >       OrchestraHit              → Just $ singleton "kit"
 >       OverdrivenGuitar          → Just $ singleton "rever"
 >       RhodesPiano               → Just            ["upright", "grand"]
->       SlapBass1                 → Just            ["brass", "bassoon", "synth"]
->       SlapBass2                 → Just            ["brass", "bassoon", "synth"]
->       SynthBass1                → Just            ["brass", "bassoon", "slap"]
->       SynthBass2                → Just            ["brass", "bassoon", "slap"]
+>       SlapBass1                 → Just            ["brass", "drum", "bassoon", "synth"]
+>       SlapBass2                 → Just            ["brass", "drum", "bassoon", "synth"]
+>       SynthBass1                → Just            ["brass", "drum", "bassoon", "slap"]
+>       SynthBass2                → Just            ["brass", "drum", "bassoon", "slap"]
 >       SynthDrum                 → Just            ["bass"]
 >       TelephoneRing             → Just $ singleton "string"
 >       Trombone                  → Just            ["elec", "tom"]

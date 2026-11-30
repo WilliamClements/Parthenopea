@@ -128,7 +128,9 @@ useLFO
 >   , dReportVerbosity   :: ReportVerbosity}
 >   deriving (Eq, Show)
 
-Client to specify Directives overrides, especially "client". ==========================================================
+Client (elsewhere) can override Directives, especially the one named "client". ========================================
+defDirectives                              = operational defaults for all directives
+baseDives                                  = what defaults would be in a more perfect world
 
 > defDirectives          :: Directives
 > defDirectives                            =
@@ -162,25 +164,24 @@ Client to specify Directives overrides, especially "client". ===================
 >         allOff
 >
 > okDirectives           :: Directives → Bool
-> okDirectives dives
->                                          = 
+> okDirectives dives                       = 
 >   okReportVerbosity dives.dReportVerbosity
 >   && okSwitches dives.synthSwitches
->   && inARange (1 % 10, 10 % 1) dives.proConRatio     -- higher ratio attenuates the con component
->   && inARange (1 % 10,      1) dives.absorbThreshold -- lower threshold results in more absorptions permitted
+>   && inARange (1 % 10,  10 % 1           ) dives.proConRatio     -- higher ratio deadens effect of con component
+>   && inARange (1 % 10,       1           ) dives.absorbThreshold -- lower threshold increases absorptions
 >   && inARange (64, 536_870_912 {- 2^29 -}) dives.lotSize
 >
 > okSwitches             :: SynthSwitches → Bool
 > okSwitches sw                            =
->   (sw.useModulators || not sw.useDefModulators)
->   && inARange (0.1, 100) sw.chorusRate
->   && inARange (0.00001, 1.1) sw.chorusDepth
->   && inARange (0, 1) sw.dropFraction
+>   (sw.useModulators || not sw.useDefModulators)                  -- no default m8rs if no m8rs
+>   && inARange (0.1,        100           ) sw.chorusRate
+>   && inARange (0.00001,    1.1           ) sw.chorusDepth
+>   && inARange (0,            1           ) sw.dropFraction       -- higher value reduces sustain length
 
 Remarks on directives and defaults 18-Mar-2026:
 
 1. hackWildJumps and hackWildMidiValues are intended to be off by default. But, in practice, we trade off in favor
-   of a higher success rate. Typical glitches that are thus masked are usually not interesting. However, the harmful
+   of a higher "success" rate. Typical glitches that are thus masked are usually not interesting. However, the ugly
    side of the tradeoff is loss in diagnostic clarity when chasing actual bugs.
 2. dReportVerbosity is intended to be allOff by default for performance. Setting it to allOn for diagnostic value.
 3. synthSwitches are intended to be all on. Currently opting out of note bending. Troubleshooting experiments are

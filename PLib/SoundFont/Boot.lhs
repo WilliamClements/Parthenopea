@@ -92,7 +92,7 @@ d...If cross False, absorption True, cross pairing only accomplished implicitly 
 
 FileWork development ==================================================================================================
 
-> preSampleTaskIf, smellTaskIf, instrumentTaskIf, captureTaskIf, escrowTaskIf, pairTaskIf, vetTaskIf
+> preSHdrTaskIf, smellTaskIf, instrumentTaskIf, captureTaskIf, escrowTaskIf, pairTaskIf, vetTaskIf
 >                , adoptTaskIf, smashTaskIf, reorgTaskIf, matchTaskIf, cleanTaskIf, perITaskIf
 >                , shrinkTaskIf
 >                        :: SFFileBoot → ([InstrumentName], [NPInstrumentName]) → FileWork → FileWork
@@ -112,7 +112,7 @@ FileWork development ===========================================================
 >      , ("smash 2",    smash)
 >      , ("perI",       perI)]
 >   where
->     preSample                            = preSampleTaskIf    sffile rost
+>     preSample                            = preSHdrTaskIf      sffile rost
 >     smell                                = smellTaskIf        sffile rost
 >     instrument                           = instrumentTaskIf   sffile rost
 >     capture                              = captureTaskIf      sffile rost
@@ -128,7 +128,7 @@ FileWork development ===========================================================
 >     perI                                 = perITaskIf         sffile rost
 
 Boot executive function ===============================================================================================
-          returns overall PerInstrument map
+          returns overall File data vector and per-Instrument, per-Zone maps
 
 > surveyInstruments      :: Directives
 >                           → ([InstrumentName], [NPInstrumentName])
@@ -153,31 +153,31 @@ Boot executive function ========================================================
 >                                              (combinerd rdIn rdOut)
 >       return (vFiles `VB.snoc` (sffile & (zPreZonesBoot .~ pzdb)), survey)
 
-pre-sample task =======================================================================================================
-          open and critique all Sample records in the file
+pre-sample header task ================================================================================================
+          open and critique all Sample Header records in the file
 
-> preSampleTaskIf sffile _ fWork           = fWork & (fwPreSamples .~ preSamplesOut)
+> preSHdrTaskIf sffile _ fWork           = fWork & (fwPreSHdrs .~ preSHdrs)
 >                                                  . (fwRd .~ rdOut)
 >   where
->     fName                                = "preSampleTaskIf"
+>     fName                                = "preSHdrTaskIf"
 >
 >     dives                                = fWork ^. fwDirectives                     
 >
->     (preSamplesOut, rdOut)               =
+>     (preSHdrs, rdOut)                    =
 >       let
->         ftuple                           = (fWork ^. fwPreSamples, fWork ^. fwRd)
+>         ftuple                           = (fWork ^. fwPreSHdrs, fWork ^. fwRd)
 >         sis            :: [Word]         = (uncurry deriveRange . bounds) (sffile ^. zFileArrays).ssShdrs
 >       in
->         foldl' (uncurry sample) ftuple sis
+>         foldl' (uncurry judgeSHdr) ftuple sis
 >
->     sample preSamplesIn rdIn si          = (preSamplesIn', rdIn')
+>     judgeSHdr preSHdrsIn rdIn si         = (preSHdrsIn', rdIn')
 >       where
->         preSamplesIn'                    = if dropped ssSample
->                                              then preSamplesIn
->                                              else Map.insert presk ps preSamplesIn
+>         preSHdrsIn'                      = if dropped ssSample
+>                                              then preSHdrsIn
+>                                              else Map.insert presk ps preSHdrsIn
 >         rdIn'                            = dispose presk ssSample rdIn
 >
->         presk                            = PreSampleKey (sffile ^. zWordFBoot) si
+>         presk                            = PreSHdrKey (sffile ^. zWordFBoot) si
 >         ps                               = ChangeName shdr changes name
 >         shdr           :: F.Shdr         = (sffile ^. zFileArrays).ssShdrs ! si
 >
@@ -215,7 +215,7 @@ pre-sample task ================================================================
 
 smell task ============================================================================================================
           create sample header partner map
-          - note: all successful non-linkless PreZone pairings map their L and R to these shdr partners
+          - note: all successful non-linkless PreZone pairings strictly map their L and R to these shdr partners
 
 > smellTaskIf _ _ fWork                    = fWork & ((fwPairing % fwSamplePairings) .~ partnerMap)
 >                                                  . (fwRd .~ rdOut)
@@ -226,18 +226,18 @@ smell task =====================================================================
 >     (partnerMap, rdOut)                  =
 >       let
 >         ftuple                           = (IntMap.empty, fWork ^. fwRd)
->         allLeft                          = Map.filter isLeftPS (fWork ^. fwPreSamples)
+>         allLeft                          = Map.filter isLeftPS (fWork ^. fwPreSHdrs)
 >       in
 >         Map.foldlWithKey (uncurry smell) ftuple allLeft
 >
->     smell              :: IntMap Int → ResultDispositions → PreSampleKey → PreSample → (IntMap Int, ResultDispositions)
+>     smell              :: IntMap Int → ResultDispositions → PreSHdrKey → PreSample → (IntMap Int, ResultDispositions)
 >     smell m rdFold preskIn pres          =
 >       let
 >         siIn, siOut    :: Int
 >         siIn                             = fromIntegral preskIn.pskwSampleIndex
 >         siOut                            = fromIntegral (effPSShdr pres).sampleLink
 >         preskOut                         = preskIn{pskwSampleIndex = fromIntegral siOut}
->         mpresOut                         = preskOut `Map.lookup` (fWork ^. fwPreSamples)
+>         mpresOut                         = preskOut `Map.lookup` (fWork ^. fwPreSHdrs)
 >         backOk         :: PreSample → Maybe Bool
 >         backOk opres                     =
 >           if isRightPS opres && fromIntegral (effPSShdr opres).sampleLink == siIn
@@ -402,7 +402,7 @@ produce and process judgements per zone ========================================
 >         pz                               = makePreZone (sffile ^. zWordFBoot) pergm.pgkwInst bix digest pres.cnSource
 >
 >         prezk                            = extractZoneKey pz
->         mpres                            = extractSampleKey pz `Map.lookup` (fWork ^. fwPreSamples)
+>         mpres                            = extractSHdrKey pz `Map.lookup` (fWork ^. fwPreSHdrs)
 >         pres                             = deJust "pres" mpres
 >
 >         probeLimits                      =
@@ -815,7 +815,7 @@ adopt task =====================================================================
 >         ssAdopt                          =
 >           [Scan Modified imp fName (zrec ^. zswChanges).cnName]
 >       in
->         dispose (extractSampleKey pz) ssAdopt rdFold
+>         dispose (extractSHdrKey pz) ssAdopt rdFold
 
 smash task ============================================================================================================
           Lazy-compute smashups for each instrument.
@@ -988,7 +988,7 @@ match task =====================================================================
 >         computeFF m k v                  = Lazy.insert k (computem v) m
 >         computem v                       = computeFFMatches procon v.cnName narrow
 >       in
->         Map.foldlWithKey computeFF Lazy.empty (fWork ^. fwPreSamples)
+>         Map.foldlWithKey computeFF Lazy.empty (fWork ^. fwPreSHdrs)
 >
 >     iMatches                             =
 >       let

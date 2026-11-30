@@ -99,8 +99,8 @@ implementing SoundFont spec ====================================================
 >   , cnChanges          :: [ChangeNameItem]
 >   , cnName             :: Text}
 >
-> data PreSampleKey                        =
->   PreSampleKey {
+> data PreSHdrKey                          =
+>   PreSHdrKey {
 >     pskwFile           :: !Int
 >   , pskwSampleIndex    :: !Word}
 >   deriving (Eq, Ord, Show)

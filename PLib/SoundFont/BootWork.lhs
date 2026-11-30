@@ -69,7 +69,7 @@ Garden an instrument collection ================================================
 >   , _fwZoneOwners      :: IntMap IntSet                {- [InstIndex → [BagIndex]]               -}
 >   , _fwZoneCrossing    :: IntMap IntSet                {- [InstIndex → [BagIndex]]               -}
 >
->   , _fwPreSamples      :: Map PreSampleKey PreSample
+>   , _fwPreSHdrs        :: Map PreSHdrKey PreSample
 >   , _fwPerInstruments  :: Map PerGMKey PerInstrument
 >   , _fwMatches         :: Matches
 >   , _fwPairing         :: Pairing

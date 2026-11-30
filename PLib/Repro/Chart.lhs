@@ -92,10 +92,6 @@ Chart ==========================================================================
 >     sec                                  = Section (opaque red) (zip ts amps)
 >     ts                                   = snd $ foldl' addUp (0, []) deltaTs
 >                                              where addUp sump d = (fst sump + d, snd sump ++ [fst sump + d])
-> {-
->     addUp              :: (Double, [Double]) → Double → (Double, [Double])
->     addUp (total, soFar) d               = (total + d, soFar ++ [total + d])
-> -}
 >
 > chartDiscreteSig       :: Double → Int → DiscreteSig Double → Text → IO Bool
 > chartDiscreteSig clockRate nPoints dsig tag

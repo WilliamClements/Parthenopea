@@ -30,8 +30,8 @@ Main legends for Scan report ===================================================
 026-09-25 08:22:08.9117838 Eastern Daylight Time
 
 6869            Modified                Adopted                         adoptTaskIf
-2893            Accepted                ToProgram                       preSampleTaskIf
-5               Violated                BadSampleLimits                 preSampleTaskIf
+2893            Accepted                ToProgram                       preSHdrTaskIf
+5               Violated                BadSampleLimits                 preSHdrTaskIf
 
 687             Accepted                ToProgram                       instrumentTaskIf
 685             Modified                Captured                        captureTaskIf
@@ -68,11 +68,11 @@ Main legends for Scan report ===================================================
 
 *Example* scans for Scan report =======================================================================================
 
-PreSampleKey {pskwFile = 0, pskwSampleIndex = 0}     AspartameGM.sf2     "Brass_79E"
-Accepted                ToProgram                       preSampleTaskIf                                mono
+PreSHdrKey {pskwFile = 0, pskwSampleIndex = 0}     AspartameGM.sf2     "Brass_79E"
+Accepted                ToProgram                       preSHdrTaskIf                                mono
 Modified                Adopted                         adoptTaskIf                                    Trumpet/Brass
-PreSampleKey {pskwFile = 0, pskwSampleIndex = 1}     AspartameGM.sf2     "Brass_55E"
-Accepted                ToProgram                       preSampleTaskIf                                mono
+PreSHdrKey {pskwFile = 0, pskwSampleIndex = 1}     AspartameGM.sf2     "Brass_55E"
+Accepted                ToProgram                       preSHdrTaskIf                                mono
 Modified                Adopted                         adoptTaskIf                                    Trumpet/Brass
 
 > legendScan             :: TabSection
