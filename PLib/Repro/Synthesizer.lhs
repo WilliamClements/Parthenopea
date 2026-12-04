@@ -67,11 +67,10 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     !sr                :: Double         =
 >       let
 >         !srL                             = reconL ^. rSampleRate
->         !srR                             = fromJust mreconR ^. rSampleRate
 >       in
 >         profess
->           (isNothing mreconR || (srL == srR))
->           (T.unwords [fName, "unmatched L and R sample rates" , T.show (srL, srR)])
+>           (isNothing mreconR || (srL == fromJust mreconR ^. rSampleRate))
+>           (T.unwords [fName, "unmatched L and R sample rates" , T.show (srL, fromJust mreconR ^. rSampleRate)])
 >           srL
 >
 >     freqRatio, rateRatio, freqFactor
@@ -90,7 +89,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     !deltaCalc                           = 1 / (numPoints * freqFactor)
 >     !secsSampled                         = numPoints * freqRatio / sr
 >
-> pipelines          :: ∀ p . Clock p ⇒
+> pipelines              :: ∀ p . Clock p ⇒
 >                           SynthSwitches
 >                           → (Recon, Maybe Recon)
 >                           → NoteVK
@@ -100,14 +99,12 @@ Each Midi note, fully specified, comes here to be synthesized.
 >                           → SampleArrays
 >                           → Signal p () (Double, Double)
 > pipelines sw (reconL, mreconR) !notevk !tf !deltaCalc sweeps samplea
->   | traceIf trace_ES False               = undefined
->   | otherwise                            =
+>                                          =
 >   if isNothing mreconR
 >     then eutSplit <<< pumpMono
 >     else pumpStereo
 >   where
 >     fName              :: Text           = "pipelines"
->     trace_ES                             = T.unwords [fName, "notevk="       <>  T.show notevk]
 >
 >     pumpMono           :: Signal p () Double
 >     eutSplit           :: Signal p Double (Double, Double)
@@ -118,23 +115,26 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     pumpMonoSample     :: Signal p Double Double
 >     pumpStereoSample   :: Signal p Double (Double, Double)
 >
+>     reconR                               = deJust fName mreconR
+>     m8nL                                 = reconL ^. rM8n
+>     m8nR                                 = reconR ^. rM8n
+>     effectsL                             = deJust fName (reconL ^. rEffects)
+>     effectsR                             = deJust fName (reconR ^. rEffects)
+>
 >     pumpMono                             =
 >       eutDriver
 >         >>> pumpMonoSample
->         >>> eutModulate           reconL notevk
->         >>> eutEffectsMono        sw (deJust fName (reconL ^. rEffects))
->         >>> eutAmplify            (tf ^. tfSecsToPlay) reconL sweeps notevk
+>         >>> eutModulate                  reconL notevk
+>         >>> eutEffectsMono               sw effectsL
+>         >>> eutAmplify                   (tf ^. tfSecsToPlay) reconL sweeps notevk
 >     {-# SCC pumpMono #-}
 >
 >     pumpStereo                           =
->       let
->         reconR                           = deJust fName mreconR
->       in
->         eutDriver
->           >>> pumpStereoSample
->           >>> modulateStereo
->           >>> eutEffectsStereo    sw (deJust fName (reconL ^. rEffects)) (deJust fName (reconR ^. rEffects))
->           >>> ampStereo 
+>       eutDriver
+>         >>> pumpStereoSample
+>         >>> modulateStereo
+>         >>> eutEffectsStereo             sw effectsL effectsR
+>         >>> ampStereo 
 >     {-# SCC pumpStereo #-}
 >
 >     eutSplit                             =
@@ -157,7 +157,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         procDriver calcPhase             = proc () → do
 >           modSig                         ← eutModSignals reconL ToPitch                          ⤙ ()
 >           let delta                      =
->                 deltaCalc * evaluateModSignals "procDriver" (reconL ^. rM8n) ToPitch notevk modSig
+>                 deltaCalc * evaluateModSignals "procDriver" m8nL ToPitch notevk modSig
 >           rec
 >             let phase                    = calcPhase next
 >             next                         ← delay 0                                               ⤙ phase + delta                           
@@ -165,23 +165,17 @@ Each Midi note, fully specified, comes here to be synthesized.
 >     {-# SCC eutDriver #-}
 >
 >     modulateStereo                       =
->       let
->         reconR                           = deJust fName mreconR
->       in
->         proc (sL, sR) → do
->           mL                             ← eutModulate reconL notevk                             ⤙ sL
->           mR                             ← eutModulate reconR notevk                             ⤙ sR
->           outA                                                                                   ⤙ (mL, mR)
+>       proc (sL, sR) → do
+>         sL'                              ← eutModulate reconL notevk                             ⤙ sL
+>         sR'                              ← eutModulate reconR notevk                             ⤙ sR
+>         outA                                                                                     ⤙ (sL', sR')
 >     {-# SCC modulateStereo #-}
 >
 >     ampStereo                            =
->       let
->         reconR                           = deJust fName mreconR
->       in
->         proc (tL, tR) → do
->           mL                             ← eutAmplify (tf ^. tfSecsToPlay) reconL sweeps notevk  ⤙ tL
->           mR                             ← eutAmplify (tf ^. tfSecsToPlay) reconR sweeps notevk  ⤙ tR
->           outA                                                                                   ⤙ (mL, mR)
+>       proc (sL, sR) → do
+>         sL'                              ← eutAmplify (tf ^. tfSecsToPlay) reconL sweeps notevk  ⤙ sL
+>         sR'                              ← eutAmplify (tf ^. tfSecsToPlay) reconR sweeps notevk  ⤙ sR
+>         outA                                                                                     ⤙ (sL', sR')
 >     {-# SCC ampStereo #-}
 >
 >     pumpMonoSample                       =
@@ -195,7 +189,7 @@ Each Midi note, fully specified, comes here to be synthesized.
 >       where
 >         a                                = reconL ^. rApplied
 >         cAttenL        :: Double         =
->           fromCentibels ((reconL ^. rAttenuation) + evaluateMods ToInitAtten (reconL ^. rM8n).mModsMap notevk)
+>           fromCentibels ((reconL ^. rAttenuation) + evaluateMods ToInitAtten m8nL.mModsMap notevk)
 >         ampL                             = fromIntegral notevk.vkVel / 100 / cAttenL
 >     {-# SCC pumpMonoSample #-}
 >
@@ -209,10 +203,6 @@ Each Midi note, fully specified, comes here to be synthesized.
 >         let a1R        :: Double         = samplePointInterp offset (appliedR ^. rStart + ix)
 >         outA                             ⤙ (a1L * ampL, a1R * ampR)
 >       where
->         reconR                           = deJust fName mreconR
->         m8nL                             = reconL ^. rM8n
->         m8nR                             = reconR ^. rM8n
->
 >         Recon{_rAttenuation = attenL, _rApplied = appliedL}
 >                                          = reconL
 >         Recon{_rAttenuation = attenR, _rApplied = appliedR}
@@ -252,7 +242,7 @@ Microtones =====================================================================
 
 Account for custom frequency intervals = SoundFont scale tuning : 0 < x < 100 < 1200
 In this path to non-12-tones-to-the-octave music, multiple root pitches are incompatible.
-So handle the current note's pitch only.
+So don't fold the calculations - do the current note's pitch only.
 
 For example, input of 3 = key interval, 50 = scale tuning, yields ratio of: 1.09
 Multiply the root frequency by that to give output frequency
@@ -288,6 +278,7 @@ Modulation Signals =============================================================
 >     outA                                                                                         ⤙ msig
 >   where
 >     de                                   = snd $ recon ^. rVolAndModEnv
+>     kModEnvL           :: Maybe DevEnv
 >     kModLfoL, kVibLfoL :: Maybe LFO
 >     (kModEnvL, kModLfoL, kVibLfoL)       = case md of
 >       ToPitch                            → ( de,      (recon ^. rM8n).mModLfo,    (recon ^. rM8n).mVibLfo)
@@ -344,8 +335,8 @@ Amplification ==================================================================
 
 Effects ===============================================================================================================
 
-> eutEffectsMono       :: ∀ p . Clock p ⇒ SynthSwitches → Effects
->                         → Signal p Double Double
+> eutEffectsMono         :: ∀ p . Clock p ⇒ SynthSwitches → Effects
+>                           → Signal p Double Double
 > eutEffectsMono sw ef                     =
 >   proc aL → do
 >     chL ← eutChorus sw.chorusRate sw.chorusDepth ef.efChorus

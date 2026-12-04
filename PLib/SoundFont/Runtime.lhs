@@ -119,7 +119,7 @@ cache SoundFont data that is only needed for Runtime ===========================
   
 "supply" ==============================================================================================================
            transfer data from SFFileBoot collection to SFFileRuntime collection
-           the former needs lots of space and the latter benefits from data compactness
+           the former (collection) is volume-heavy but the latter benefits from compactness
 
 >     equipRuntime       :: VB.Vector SFFileBoot → Map PerGMKey PerInstrument → IntMap IntSet → IntMap SFFileRuntime
 >     equipRuntime vFiles perIs actions    = IntMap.fromList $ mapMaybe equipOne (VB.toList vFiles)
@@ -133,7 +133,7 @@ cache SoundFont data that is only needed for Runtime ===========================
 >             newPerI                      = IntMap.fromSet getPerI insts
 >             pzdb                         = 
 >               if doCopyPzdb
->                 then IntSet.foldl'      doSave   LazyI.empty          targets
+>                 then IntSet.foldl'      doSave   LazyI.empty               targets
 >                 else LazyI.foldlWithKey doUpdate (sffile ^. zPreZonesBoot) (sffile ^. zPreZonesBoot)
 >               where
 >                 targets                  = IntSet.foldl' lump IntSet.empty insts

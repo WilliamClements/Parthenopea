@@ -324,7 +324,7 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >                                               >>= addAmtSrc aSrc)
 >
 > evaluateMods           :: ModDestType → Map ModDestType [Modulator] → NoteVK → Double
-> evaluateMods md graph notevk               = sum $ maybe [] (map evaluateMod) (Map.lookup md graph)
+> evaluateMods md graph notevk             = sum $ maybe [] (map evaluateMod) (Map.lookup md graph)
 >   where
 >     evaluateMod m8r
 >       | traceNot trace_EM False          = undefined
@@ -346,7 +346,10 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 > evaluateModSignals tag m8n md notevk (ModSignals xenv xlfo xvib)
 >                                          = converter md (xmodEnv + xmodLfo + xvibLfo + xmods)
 >  where
->    fName                                 = "evaluateModSignals"
+>    xmodEnv                               = xenv * mco.xModEnvCo
+>    xmodLfo                               = xlfo * mco.xModLfoCo
+>    xvibLfo                               = xvib * mco.xVibLfoCo
+>    xmods                                 = evaluateMods md m8n.mModsMap notevk
 >
 >    converter                             =
 >      \case
@@ -359,12 +362,7 @@ Only one Modulator may occupy a spot for its ModKey per the opening slogan.
 >        ToFilterFc                        → m8n.toFilterFcCo
 >        ToVolume                          → m8n.toVolumeCo
 >        _                                 → invokeError $
->          T.unwords [fName, "only ToPitch, ToFilterFc, and ToVolume supported", tag, T.show md]
->
->    xmodEnv                               = xenv * mco.xModEnvCo
->    xmodLfo                               = xlfo * mco.xModLfoCo
->    xvibLfo                               = xvib * mco.xVibLfoCo
->    xmods                                 = evaluateMods md m8n.mModsMap notevk
+>          T.unwords ["ModSignals: only ToPitch, ToFilterFc, and ToVolume supported", tag, T.show md]
 
 Filters are complex AND have a large impact ===========================================================================
 

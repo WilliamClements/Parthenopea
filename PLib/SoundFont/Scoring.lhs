@@ -223,7 +223,7 @@ use "matching as" cache ========================================================
 > zoneConforms pz                          = not $ or unsupported
 >   where
 >     zone                                 = pz.pzSFZone
->     shdr                                 = effPZShdr pz
+>     shdr                                 = captiveSHdr pz
 >
 >     unsupported        :: [Bool]
 >     unsupported                          =
@@ -470,7 +470,7 @@ tournament starts here =========================================================
 >
 >         mnameZ         :: Maybe Text     = pergm.pgkwBag
 >                                            >>= Just . (pzdb LazyI.!) . fromIntegral
->                                            >>= \q → Just (T.pack $ F.sampleName (effPZShdr q))
+>                                            >>= \q → Just (T.pack $ F.sampleName (captiveSHdr q))
 >
 >         computeGrade   :: LazyI PreZone → ArtifactGrade
 >         computeGrade pzs                 = gradeEmpiricals (Grader ssWeights 500) empiricals
@@ -514,7 +514,7 @@ tournament starts here =========================================================
 >         durScoring     :: PreZone → Double
 >         durScoring pz                    = if score < 0.01 then -10 else 1
 >           where
->             shdr                         = effPZShdr pz
+>             shdr                         = captiveSHdr pz
 >             zd                           = pz.pzDigest
 >             score      :: Double         = sampleSize / fromIntegral shdr.sampleRate
 >

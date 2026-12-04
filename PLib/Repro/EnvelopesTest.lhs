@@ -15,6 +15,7 @@ June 22, 2024
 > import PLib.Repro.Zone
 > import PLib.Repro.ZoneWork
 > import PLib.SoundFont.Directives
+> import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
 
 Envelopes-related tests ===============================================================================================
@@ -54,9 +55,11 @@ Envelopes-related tests ========================================================
 >   where
 >     fSusLevel                            = 0.75
 >     keyUpT                               = 300 * minUseful
+>     fakepzk                              = PreZoneKey 0 0 0 0
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
+>         fakepzk
 >         fSusLevel
 >         (10 * minUseful)
 >         (20 * minUseful)
@@ -74,9 +77,11 @@ Envelopes-related tests ========================================================
 >     fSusLevel                            = 0.6
 >     keyUpT                               = 100 * minUseful
 >     dropT                                = 120 * minUseful
+>     fakepzk                              = PreZoneKey 0 0 0 0
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
+>         fakepzk
 >         fSusLevel
 >         (1   * minUseful)
 >         (5   * minUseful)
@@ -94,9 +99,11 @@ Envelopes-related tests ========================================================
 >     fSusLevel                            = 0.25
 >     keyUpT                               = 0.9
 >     dropT                                = 1.0
+>     fakepzk                              = PreZoneKey 0 0 0 0
 >     deBase                               =
 >       makeDevEnv
 >         VolumeEnv
+>         fakepzk
 >         fSusLevel
 >         minUseful
 >         0.1

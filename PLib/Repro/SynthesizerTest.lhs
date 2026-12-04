@@ -15,17 +15,22 @@ March 2, 2024
 > import PLib.Repro.Modulation
 > import PLib.Repro.Zone
 > import PLib.Repro.ZoneWork
+> import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
   
 Synthesizer-related tests =============================================================================================
 
 > defRecon               :: Recon
-> defRecon                                 = 
->   Recon
->     A.ContLoop 44100 defApplied
->     60 100
->     0 (Just $ defDevEnv VolumeEnv, Just $ defDevEnv (ModulationEnv defModTriple))
->     Nothing defModulation (Just defEffects)
+> defRecon                                 =
+>   let
+>     pzk                                  = PreZoneKey 0 0 0 0
+>   in
+>     Recon
+>       pzk
+>       A.ContLoop 44100 defApplied
+>       60   100
+>       0   (Just $ defDevEnv VolumeEnv pzk, Just $ defDevEnv (ModulationEnv defModTriple) pzk)
+>       Nothing defModulation (Just defEffects)
 >
 > defEffects             :: Effects
 > defEffects                               = Effects 0 0 0

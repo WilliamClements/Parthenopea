@@ -14,10 +14,10 @@ February 15, 2026
 >        , AppliedLimits(..)
 >        , applyEnvBank
 >        , bankDevEnvs
+>        , captiveSHdr
 >        , ChangeEar(..)
 >        , defApplied
 >        , defZone
->        , effPZShdr
 >        , emitDevEnv
 >        , envAsDiscreteSig
 >        , extractSHdrKey
@@ -49,7 +49,6 @@ February 15, 2026
 > import qualified Codec.SoundFont         as F
 > import Control.Applicative
 > import qualified Data.Audio              as A
-> import qualified Data.Bifunctor          as BF
 > import Data.Foldable
 > import qualified Data.IntMap.Lazy        as LazyI
 > import Data.IntSet ( IntSet )
@@ -196,8 +195,8 @@ February 15, 2026
 > isStereoPZ, isLeftPZ, isRightPZ
 >                        :: PreZone → Bool
 > isStereoPZ pz                            = isLeftPZ pz || isRightPZ pz
-> isLeftPZ pz                              = SampleTypeLeft == toSampleType (effPZShdr pz).sampleType
-> isRightPZ pz                             = SampleTypeRight == toSampleType (effPZShdr pz).sampleType
+> isLeftPZ pz                              = SampleTypeLeft == toSampleType (captiveSHdr pz).sampleType
+> isRightPZ pz                             = SampleTypeRight == toSampleType (captiveSHdr pz).sampleType
 >
 >
 > extractSHdrKey         :: PreZone → PreSHdrKey
@@ -215,8 +214,8 @@ February 15, 2026
 >       | isRightPZ pz                     = Just (1, 1)
 >       | otherwise                        = Just (0, 1)
 >
-> effPZShdr              :: PreZone → F.Shdr
-> effPZShdr PreZone{pzChanges}             =
+> captiveSHdr              :: PreZone → F.Shdr
+> captiveSHdr PreZone{pzChanges}             =
 >   if MakeMono `elem` pzChanges.ceChanges
 >     then pzChanges.ceSource{F.sampleType = fromSampleType SampleTypeMono, F.sampleLink = 0}
 >     else pzChanges.ceSource
@@ -282,7 +281,7 @@ February 15, 2026
 >     rOk                                  = okRange kLim && okRange vLim
 >     okRange (j, k)                       = (0 <= j) && j <= k && k < qMidiWord128
 
-Map a sample's index (time) range, including the loop indices, into the unit interval.
+Normalize integer sample indices into floating point unit interval ====================================================
 This simplifies life for eutDriver.
 
 > normalizeLooping       :: Recon → (Double, Double)
@@ -293,8 +292,8 @@ This simplifies life for eutDriver.
 >     denom, fullen, fullst, loopen, loopst
 >                        :: Double
 >
->     (fullst, fullen)                     = BF.bimap fromIntegral fromIntegral (a ^. rStart, a ^. rEnd)                        
->     (loopst, loopen)                     = BF.bimap fromIntegral fromIntegral (a ^. rLoopStart, a ^. rLoopEnd)
+>     (fullst, fullen)                     = (a ^. rStart, a ^. rEnd)           & both %~ fromIntegral
+>     (loopst, loopen)                     = (a ^. rLoopStart, a ^. rLoopEnd)   & both %~ fromIntegral
 >     denom                                = fullen - fullst
 
 reconcile zone and sample header ======================================================================================
@@ -314,11 +313,11 @@ reconcile zone and sample header ===============================================
 >   | otherwise                            = reconL
 >   where
 >     fName                                = "resolvePreZone"
->     trace_RPZ                            = T.unwords [fName, T.show zd, T.show (reconL ^. rApplied)]
+>     trace_RPZ                            = T.unwords [fName, T.show (reconL ^. rPreZoneKey)]
 >
 >     zd                                   = pz.pzDigest
 >     z                                    = pz.pzSFZone
->     shdr                                 = effPZShdr pz
+>     shdr                                 = captiveSHdr pz
 >     
 >     rrVolEnv, rrModEnv                   :: Maybe DevEnv
 >     (rrVolEnv, rrModEnv)                 = (vol, mod)
@@ -346,14 +345,15 @@ reconcile zone and sample header ===============================================
 >
 >     reconL                               =
 >       Recon
+>         (extractZoneKey pz)
 >         (fromMaybe A.NoLoop z.zSampleMode)
 >         (fromIntegral shdr.sampleRate)
 >
 >         (AppliedLimits
->                     ((+) (fromIntegral shdr.start)        zd.zdStart)
->                     ((+) (fromIntegral shdr.end)          zd.zdEnd)
->                     ((+) (fromIntegral shdr.startLoop)    zd.zdStartLoop)
->                     ((+) (fromIntegral shdr.endLoop)      zd.zdEndLoop))
+>                     ((+) (fromIntegral shdr.start) zd.zdStart)
+>                     ((+) (fromIntegral shdr.end) zd.zdEnd)
+>                     ((+) (fromIntegral shdr.startLoop) zd.zdStartLoop)
+>                     ((+) (fromIntegral shdr.endLoop) zd.zdEndLoop))
 >         
 >         (fromIntegral $ fromMaybe shdr.originalPitch z.zRootKey)
 >         (fromMaybe 100 z.zScaleTuning)
@@ -373,20 +373,22 @@ reconcile zone and sample header ===============================================
 >     reconAttenuation _                   = if sw.useAttenuation
 >                                              then maybe 0 fromIntegral z.zInitAtten
 >                                              else 0
+>
 > resolveModulation      :: SynthSwitches → Maybe DevEnv → SFZone → Modulation
 > resolveModulation sw nModEnv z           = resolveMods
 >                                              m8n
 >                                              z.zModulators
 >                                              (if sw.useDefModulators then defaultMods else [])
 >   where
->     m8n                                  = Modulation
->                                              (Lowpass resonanceType curKernelSpec)
->                                              nModLfo
->                                              nVibLfo
->                                              (summarize ToPitch)
->                                              (summarize ToFilterFc)
->                                              (summarize ToVolume)
->                                              Map.empty
+>     m8n                                  =
+>       Modulation 
+>         (Lowpass resonanceType curKernelSpec)
+>         nModLfo
+>         nVibLfo
+>         (summarize ToPitch)
+>         (summarize ToFilterFc)
+>         (summarize ToVolume)
+>         Map.empty
 >     curKernelSpec                        =
 >       KernelSpec
 >         (fromMaybe 13_500 z.zInitFc)
@@ -412,13 +414,11 @@ reconcile zone and sample header ===============================================
 >     deriveLFO          :: Maybe Int → Maybe Int → Maybe Int → Maybe Int → Maybe Int → Maybe LFO
 >     deriveLFO del mfreq toPitch toFilterFc toVolume
 >                                          =
->       if sw.useLFO && anyJust
+>       if sw.useLFO && any isJust [toPitch, toFilterFc, toVolume]
 >         then Just $ LFO (fromTimecents del)
 >                         (fromAbsoluteCents $ fromMaybe 0 mfreq)
 >                         (deriveModTriple toPitch toFilterFc toVolume)
 >         else Nothing
->       where
->         anyJust                          = isJust toPitch || isJust toFilterFc || isJust toVolume
 >
 > deriveEffects          :: SynthSwitches → Modulation → Maybe Int → Maybe Int → Maybe Int → NoteVK → Effects
 > deriveEffects sw m8n mChorus mReverb mPan notevk
@@ -445,9 +445,9 @@ Implement the SoundFont envelope model with specified:
   1. delay time                      0 → 0
   2. attack time                     0 → 1
   3. hold time                       1 → 1
-  4. decay time (ratio)              1 → sus
+  4. decay time (decay rate)         1 → sus
   5. sustain level                   ---
-  6. release time (ratio)            sus → 0
+  6. release time (decay rate)       sus → 0
           ______
          /      \
         /        \_____   5
@@ -464,14 +464,15 @@ Feeds Euterpea's straight-line envelope generator with amp levels versus the fol
    sustain
    release
    drop0 (smooths out a sudden drop-dead)
-   drop1 (added horizontal to avoid runaway)
+   drop1 (horizontal phase to avoid runaway)
 
-It is not costly to use an envelope that "goes on" longer than needed
+It is not costly to use an envelope that "goes on" longer than needed. Faithfully round out "pops"!
 
 > makeDevEnvForZone      :: PreZone → EnvType → Maybe DevEnv
 > makeDevEnvForZone pz envType             =
 >   Just $ makeDevEnv
 >     envType
+>     (extractZoneKey pz)
 >     (toSustainLevel wSustainL envType)
 >     (fromTimecents wDelay)
 >     (fromTimecents wAttack)
@@ -489,8 +490,8 @@ It is not costly to use an envelope that "goes on" longer than needed
 >         then (z.zDelayVolEnv, z.zAttackVolEnv, z.zHoldVolEnv, z.zDecayVolEnv, z.zSustainVolEnv, z.zReleaseVolEnv)
 >         else (z.zDelayModEnv, z.zAttackModEnv, z.zHoldModEnv, z.zDecayModEnv, z.zSustainModEnv, z.zReleaseModEnv)
 >
-> makeDevEnv             :: EnvType → Double → Double → Double → Double → Double → Double → DevEnv
-> makeDevEnv envType wSustainL wDelay wAttack wHold wDecayScale wReleaseScale
+> makeDevEnv             :: EnvType → PreZoneKey → Double → Double → Double → Double → Double → Double → DevEnv
+> makeDevEnv envType pzk wSustainL wDelay wAttack wHold wDecayScale wReleaseScale
 >                                          = deBase
 >   where
 >     fName                                = "makeDevEnv"
@@ -500,7 +501,7 @@ It is not costly to use an envelope that "goes on" longer than needed
 >     deBase                               =
 >       foldl'
 >         apply
->         (initDevEnv envType)
+>         (initDevEnv envType pzk)
 >         [  initSusLevel
 >          , initFixed
 >          , initDecayers
@@ -525,27 +526,27 @@ After retrieving cached Recon, apply keyUpT to its Vol and Mod DevEnvs.
 > proposeVertices        :: DevEnv → DevEnv
 > proposeVertices de                       = de & (deVertices .~ snd (foldl' derive (0, []) segInit))
 >   where
->     derive (onset, dvs) (which, cx, a0, deltaT, a1)
+>     derive (onset, dvs) (which, cx, a0, deltaT_, a1)
 >                                          =
 >       let
->         newDV                            = DevVertex which cx onset deltaT a0 a1
+>         deltaT         :: Double         = max minDeltaT (fromMaybe 0 deltaT_)
+>         newDV                            = DevVertex which cx onset (Just deltaT) a0 a1
 >       in
 >         (onset + deltaT, dvs `snoc` newDV)
 >
 >     --    which           cx          ampStart          deltaT           ampEnd
 >     segInit                              =
->       [  ("delay",        Stack,         0,             delay,            0)
->        , ("attack",       Stack,         0,             attack,           1)
->        , ("hold",         Stack,         1,             hold,             1)
->        , ("decay",        Stack,         1,             decay,            fSusL)
->        , ("sustain",      Inferred,      fSusL,         fSusT,            fSusL)]
+>       [  ("delay",        Stack,         0,             Just delay,            0)
+>        , ("attack",       Stack,         0,             Just attack,           1)
+>        , ("hold",         Stack,         1,             Just hold,             1)
+>        , ("decay",        Stack,         1,             Just decay,            fSusL)
+>        , ("sustain",      Inferred,      fSusL,         Nothing,               fSusL)]
 >       where
 >         delay                            = de ^. (deFixed % fdDelay)
 >         attack                           = de ^. (deFixed % fdAttack)
 >         hold                             = de ^. (deFixed % fdHold)
 >         decay                            = de ^. (deDecayers % dsDecay)
 >         fSusL                            = de ^. deSusLevel
->         fSusT                            = 1
 
 First, cut vertex list at keyUpT.  This cut will fall during conceptually-infinite-at-that-point sustain phase, or
 earlier. When playing, we want note to immediately commence the release phase, decaying at the specified rate. 
@@ -559,7 +560,9 @@ immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier th
 >   | otherwise                            = (Just . layout) de
 >   where
 >     fName                                = "layoutDevEnv"
->     trace_LDE                            = T.unwords [fName, "keyUpT=" <> T.show keyUpT, showVXs (de ^. deVertices)]
+>     trace_LDE                            = T.unwords [fName, "keyUpT=" <> T.show keyUpT
+>                                                            , "pzk=" <> T.show (de ^. dePreZoneKey)
+>                                                            , "vertices=" <> showVXs (de ^. deVertices)]
 >
 >     apply de fun                         = fun de
 >
@@ -570,7 +573,6 @@ immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier th
 >         deFold
 >         [  storeKeyUpT
 >          , storeSustainT
->          , slipItIn
 >          , cutAtKeyUp
 >          , calculateDrop]
 >
@@ -585,7 +587,7 @@ immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier th
 >       where
 >         setSustainT dvs dv               =
 >           if (dv ^. dvCx) == Inferred
->             then (dv & (dvDeltaT .~ (de ^. deSustainT))) : dvs
+>             then (dv & (dvDeltaT ?~ (de ^. deSustainT))) : dvs
 >             else dv : dvs
 >         
 >     cutAtKeyUp de                        = cutVertices CutSoft (de ^. deKeyUpT) de
@@ -596,7 +598,7 @@ immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier th
 >         getElapsed dv                    = max minDeltaT (extract x t)
 >           where
 >             x                            = dv ^. dvCx
->             t                            = dv ^. dvDeltaT
+>             t                            = deJust "calculateDrop" (dv ^. dvDeltaT)
 >             extract Stack tIn            = tIn
 >             extract Inferred tIn         = tIn
 >             extract Fluff _              = 0
@@ -604,7 +606,7 @@ immediately enter drop0 phase that ENDS on dropT. Yes, dropT could be earlier th
 >         de & (deDropT .~ myDrop)
 
 =======================================================================================================================
-Map given DevEnv-modifying (step) funs over the (1 up to 4) pertinent DevEnvs.
+Map DevEnv-modifying (step) funs over the (1 up to 4) pertinent DevEnvs.
 1. layoutDevEnv
 2. emitDevEnv
 
@@ -627,7 +629,9 @@ and map DevVertex's into Segments.
 >   | otherwise                            = Just $ emit de                  
 >   where
 >     fName                                = "emitDevEnv"
->     trace_EDE                            = T.unwords [fName, "dropT=" <> T.show dropT, showVXs (de ^. deVertices)]
+>     trace_EDE                            = T.unwords [fName, "dropT=" <> T.show dropT
+>                                                            , "pzk=" <> T.show (de ^. dePreZoneKey)
+>                                                            , "vertices=" <> showVXs (de ^. deVertices)]
 >
 >     apply de fun                         = fun de
 >
@@ -640,8 +644,10 @@ and map DevVertex's into Segments.
 >          , cutAtDrop
 >          , proposeSegments]
 >
+>     storeDropT, cutAtDrop, proposeSegments
+>                        :: DevEnv → DevEnv
+>
 >     storeDropT de                        = de & (deDropT .~ dropT)
->     cutAtDrop          :: DevEnv → DevEnv
 >     cutAtDrop de                         =
 >       let
 >         !gap                             = de ^. deDropT - de ^. deKeyUpT
@@ -655,10 +661,13 @@ and map DevVertex's into Segments.
 >       | otherwise                        = de & (deSegments .~ segments)
 >       where
 >         fName                            = "proposeSegments"
->         trace_PS                         = T.unwords [fName, showVXs (de ^. deVertices), showSegments segments]
+>         trace_PS                         = T.unwords [fName, "pzk="      <> T.show       pzk
+>                                                            , "vertices=" <> showVXs      dvxs
+>                                                            , "segments=" <> showSegments segments]
 >
+>         pzk                              = de ^. dePreZoneKey
 >         dvxs                             = de ^. deVertices
->         (amps, deltaTs)                  = (map _dvAmp1 dvxs, map _dvDeltaT dvxs)
+>         (amps, deltaTs)                  = (map _dvAmp1 dvxs, mapMaybe _dvDeltaT dvxs)
 >         segments                         = Segments (0 : amps) deltaTs
 
 =======================================================================================================================
@@ -666,43 +675,47 @@ The cut vertices function edits the vertex list to apply zone parameters for the
 
 > cutVertices            :: DevCutType → Double → DevEnv → DevEnv
 > cutVertices cutType cutT de
->   | traceIf trace_CV False               = undefined
->   | cutT < minDeltaT                     = invokeError $ T.unwords [fName, "bad cut", T.show cutT]
+>   | cutT < minDeltaT                     = invokeError $ T.unwords [fName, "negative cut", T.show cutT]
 >   | otherwise                            = de & (deVertices .~ (vxs ++ added))
 >   where
 >     fName                                = "cutVertices"
->     trace_CV                             = T.unwords [fName, T.show (cutType, cutT, length vxsCut)]
 
-Since cutT > 0 and first onset is 0, we are guaranteed to have at least one vertex in vxsCut. (First vertex
+Since cutT > 0 and first onset is 0, we are guaranteed to have at least one vertex in vxsCut. (First input vertex
 being Fluff is illegal, though we do not check that here.)
 
->     vxsCut                               = takeWhile isBefore (de ^. deVertices)
->                                              where isBefore vx = (vx ^. dvOnsetT) < cutT && (vx ^. dvCx) /= Fluff
->     (cinit, clast)                       = deJust fName (unsnoc vxsCut)
->     vxs                                  = cinit `snoc` interp clast
->
->     interp             :: DevVertex → DevVertex
->     interp dv@(DevVertex _ _ onset dT amp0 amp1)
->                                          =
+>     vxsCut                               =
 >       let
->         t0                               = notracer "t0"    $ cutT - onset
->         ratio                            = notracer "ratio" $ t0 / dT
->         dA                               = notracer "dA"    $ amp1 - amp0
->         newA                             = notracer "newA"  $ amp0 + (ratio * dA)
+>         doNotStop vx                     =
+>           ((vx ^. dvOnsetT) < cutT || abs (vx ^. dvAmp0 - vx ^. dvAmp1) < 8*minUseful) -- WOX
+>            && (vx ^. dvCx) /= Fluff
 >       in
->         dv & (dvDeltaT .~ t0)
->            . (dvAmp1 .~ newA)
+>         takeWhile doNotStop (de ^. deVertices)
+>     vxs                                  =
+>       let
+>         (!cinit, !clast)                 = deJust fName (unsnoc vxsCut)
 >
->     vertLast                             = last vxs
->     ampLast                              = vertLast ^. dvAmp1
->     onset'                               = vertLast ^. dvOnsetT + vertLast ^. dvDeltaT
->     release'                             =
->       calcDecayerTime ((vertLast ^. dvAmp0) - (vertLast ^. dvAmp1)) (de ^. (deDecayers % dsRelease))
->     added                                =
+>         interp             :: DevVertex → DevVertex
+>         interp dv@(DevVertex _ _ onset dT_ amp0 amp1)
+>                                          =
+>           dv & (dvDeltaT ?~ t0)
+>              . (dvAmp1 .~ newA)
+>           where
+>             dT         :: Double         = deJust fName dT_
+>             rate                         = (amp1 - amp0) / dT
+>             t0                           = cutT + (de ^. deSustainT) - onset
+>             newA                         = amp0 + rate * t0
+>       in
+>         cinit `snoc` interp clast
+>
+>     added              :: [DevVertex]    =
 >       if cutType == CutSoft
->         then [  DevVertex "release" Stack onset' release' ampLast 0 ]
->         else [  DevVertex "drop0" Fluff onset' minUseful ampLast 0
->               , DevVertex "drop1" Fluff (onset' + minUseful) 1 0 0 ]
+>         then []
+>         else
+>           [  DevVertex "drop0" Fluff onset' (Just minUseful) ampLast1 0
+>            , DevVertex "drop1" Fluff (onset' + minUseful) (Just 1) 0 0 ]
+>     vertLast                             = last vxs
+>     onset'                               = vertLast ^. dvOnsetT + deJust fName (vertLast ^. dvDeltaT)
+>     ampLast1                             = vertLast ^. dvAmp1
 
 Exploit symmetry of: L and R, volumeEnv and modulationEnv =============================================================
 The four "arms" each can be Nothing or Just DevEnv. "Layout" the Just ones, "emit" those and apply back to
@@ -737,17 +750,21 @@ EnvBank (True,False) (True,False)          = stereo, no modulation env
 EnvBank (True,True) (False,False)          = mono, yes modulation env
 EnvBank (True,False) (False,False)         = mono, no modulation env
 
+And these two should be unusual to the point of non-existence:
+EnvBank (True,True) (True,False)
+EnvBank (True,False) (True,True)
+   
 > applyEnvBank           :: EnvBank → (Recon, Maybe Recon) → (Recon, Maybe Recon)
 > applyEnvBank envBank (reconL, mreconR)
->   | traceIf trace_AA False               = undefined
+>   | traceNot trace_AA False              = undefined
 >   | otherwise                            = (reconL', mreconR')
 >   where
 >     fName                                = "applyEnvBank"
->     trace_AA                             = T.unwords [fName, T.show (BF.bimap isJust isJust (envBank ^. ebLeft))
->                                                            , T.show (BF.bimap isJust isJust (envBank ^. ebRight))]  
+>     trace_AA                             = T.unwords [fName, T.show ((envBank ^. ebLeft) & both %~ isJust)
+>                                                            , T.show ((envBank ^. ebRight) & both %~ isJust)]  
 >
->     reconL'                              = reconL & rVolAndModEnv .~ (envBank ^. ebLeft)
->     mreconR'                             =
+>     !reconL'                             = reconL & rVolAndModEnv .~ (envBank ^. ebLeft)
+>     !mreconR'                            =
 >       let
 >         assign reconR                    = Just (reconR & rVolAndModEnv .~ (envBank ^. ebRight))
 >       in

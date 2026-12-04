@@ -15,6 +15,7 @@ October 5, 2026
 > import Euterpea.Music
 > import Optics.TH
 > import PLib.Repro.Modulation
+> import PLib.SoundFont.SFSpec
 > import PLib.SoundFont.Utility
 
 > data FixedDeltas where
@@ -26,14 +27,14 @@ October 5, 2026
 > defDeltas              :: FixedDeltas
 > defDeltas                                = FixedDeltas 0 0 0
 >
-> type Decayer                             = Double
-> calcDecayerTime        :: Decayer → Double → Double
-> calcDecayerTime dy drop                  = max minDeltaT (dy * drop)
+> type DecayRate                           = Double
+> calcDecayerTime        :: DecayRate → Double → Double
+> calcDecayerTime drate ampDrop            = max minUseful (drate * ampDrop)
 >
 > data Decayers where
 >   Decayers             ::
->     {  _dsDecay        :: Decayer
->      , _dsRelease      :: Decayer} → Decayers
+>     {  _dsDecay        :: DecayRate
+>      , _dsRelease      :: DecayRate} → Decayers
 >   deriving (Eq, Show)
 > defDecayers            :: Decayers
 > defDecayers                              = Decayers 0 0
@@ -46,6 +47,7 @@ October 5, 2026
 > data DevEnv where
 >   DevEnv               ::
 >     {  _deEnvType      :: EnvType
+>      , _dePreZoneKey   :: PreZoneKey
 >      , _deSusLevel     :: !Double
 >      , _deFixed        :: FixedDeltas
 >      , _deDecayers     :: Decayers
@@ -55,8 +57,11 @@ October 5, 2026
 >      , _deVertices     :: [DevVertex]
 >      , _deSegments     :: Segments} → DevEnv
 >   deriving (Eq, Show)
-> initDevEnv, defDevEnv  :: EnvType → DevEnv
-> initDevEnv envType                       = DevEnv envType 0 defDeltas defDecayers 0 0 0 [] defSegments
+> initDevEnv, defDevEnv  :: EnvType → PreZoneKey → DevEnv
+> initDevEnv envType pzk                    = 
+>   DevEnv
+>     envType pzk 0
+>     defDeltas defDecayers 0 0 0 [] defSegments
 > defDevEnv                                = initDevEnv
 > getModTriple           :: EnvType → Maybe ModTriple
 > getModTriple envType                     =
@@ -75,7 +80,7 @@ October 5, 2026
 >     {  _dvWhich        :: !Text
 >      , _dvCx           :: !DevCx
 >      , _dvOnsetT       :: !Double
->      , _dvDeltaT       :: !Double
+>      , _dvDeltaT       :: !(Maybe Double)
 >      , _dvAmp0         :: !Double  
 >      , _dvAmp1         :: !Double} → DevVertex
 >   deriving Eq
@@ -140,12 +145,13 @@ October 5, 2026
 > defApplied             :: AppliedLimits
 > defApplied                               = AppliedLimits 0 0 0 0
 
-Recon is the reconciliation of sample header (independent of Instrument) and zone (direct dependent of Instrument),
-providing context for rendering.
+Recon is the reconciliation of sample header (independent of Instrument) and zone (direct dependent of Instrument).
+It provides sufficient context for rendering.
 
 > data Recon                               =
 >   Recon {
->     _rSampleMode       :: !A.SampleMode
+>     _rPreZoneKey       :: PreZoneKey
+>   , _rSampleMode       :: !A.SampleMode
 >   , _rSampleRate       :: !Double
 >   , _rApplied          :: !AppliedLimits
 >   , _rRootKey          :: !AbsPitch

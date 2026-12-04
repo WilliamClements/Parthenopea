@@ -43,8 +43,7 @@ Modulation-related tests =======================================================
 >   , supercededModulatorWillBeEliminated
 >   , unsupercededModulatorWillNotBeEliminated
 >   , canonicalOrderingWorks
->   , allMappingsOk
->                        :: IO Bool
+>   , allMappingsOk      :: IO Bool
 >
 > modulationTests        :: [IO Bool]
 > modulationTests                          = [vanillaModulatorWillNotBeEliminated
@@ -158,7 +157,9 @@ Modulation-related tests =======================================================
 >   let m8n1                               = resolveMods defModulation [m8r10, m8r11] []
 >   return $ aEqual m8n0 m8n1
 
-In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial Examples of Source Types
+allMappingsOk =========================================================================================================
+Distinguished unit test that cycles through, and charts, all 16 source controller mappings. View images and compare
+with: SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, 9.5.2 Pictorial Examples of Source Types
 
 > allMappingsOk                            = do
 >   drawings                               ← CM.zipWithM drawOne [0..] allMappings
@@ -178,7 +179,9 @@ In SoundFont spec, https://www.synthfont.com/SFSPEC21.PDF, see 9.5.2 Pictorial E
 >
 >   chartOne             :: (Section, Text, Text) → IO Bool
 >   chartOne (section, title, path)        = chartPoints title ("ping" `T.append` path) (singleton section)
->
+
+benching filters ======================================================================================================
+
 > bench, porch           :: IO ()
 > bench                                    = benchFilters measureResponse [ResonanceSVF] cutoffs kews freaks
 > porch                                    = benchFilters measureResponse [ResonanceSVF] cutoffs kews freaks

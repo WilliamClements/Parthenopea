@@ -410,7 +410,7 @@ produce and process judgements per zone ========================================
 >             then Nothing
 >             else Just $ T.unwords [sh stA, sh enA, sh stL, sh enL, T.show digest.zdSampleMode]
 >           where
->             shdr                         = effPZShdr pz
+>             shdr                         = captiveSHdr pz
 >             sh         :: Word → Text
 >             sh w                         = T.pack $ showHex w []
 >
@@ -438,7 +438,7 @@ consume zone ===================================================================
 >         zName                            =
 >           case mpz of
 >             Nothing                      → "<global>"
->             Just pz                      → T.show (effPZShdr pz).sampleName
+>             Just pz                      → T.show (captiveSHdr pz).sampleName
 >
 >         gens           :: [F.Generator]  =
 >           profess
@@ -540,7 +540,7 @@ consume zone ===================================================================
 >     ssRom                                = ssTempl8 Violated   RomBased
 >     ssApplied                            = ssTempl8 Violated   BadAppliedLimits
 >
->     stype pz                             = F.sampleType (effPZShdr pz)
+>     stype pz                             = F.sampleType (captiveSHdr pz)
 >     hasRom pz                            = stype pz >= 0x8000
 >     romClue pz                           = T.pack $ showHex (stype pz) []
 >     rangeClue pz                         = T.show (pz.pzDigest.zdKeyRange, pz.pzDigest.zdVelRange)

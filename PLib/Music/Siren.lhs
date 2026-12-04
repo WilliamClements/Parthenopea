@@ -12,7 +12,6 @@ December 12, 2022
 > import qualified Codec.Midi              as M
 > import Control.DeepSeq ( NFData )
 > import Data.Array.Unboxed
-> import qualified Data.Bifunctor          as BF
 > import Data.List hiding (transpose)
 > import Data.Map.Strict ( Map )
 > import qualified Data.Map.Strict         as Map
@@ -70,8 +69,8 @@ note-on data = pair of Velocity and KeyNumber ==================================
 
 > data NoteVK                              =
 >   NoteVK {
->     vkVel              :: Velocity
->   , vkKey              :: KeyNumber} deriving (Eq, Ord, Show)
+>     vkVel              :: !Velocity
+>   , vkKey              :: !KeyNumber} deriving (Eq, Ord, Show)
 >
 > goodNoteVK             :: Bool → Velocity → KeyNumber → NoteVK
 > goodNoteVK hack volIn pchIn              = NoteVK (safeMidiValue volIn) (safeMidiValue pchIn)
@@ -400,7 +399,7 @@ also
    https://philharmonia.co.uk/resources/instruments/
    https://omeka-s.grinnell.edu/s/MusicalInstruments
 
-> instrumentAbsPitchRange inst             = instrumentPitchRange inst >>= Just . BF.bimap absPitch absPitch
+> instrumentAbsPitchRange inst             = instrumentPitchRange inst >>= Just . over both absPitch
 >
 > instrumentPitchRange   :: InstrumentName → Maybe (Pitch, Pitch)
 > instrumentPitchRange inst                =
